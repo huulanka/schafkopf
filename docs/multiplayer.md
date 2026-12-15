@@ -1,0 +1,111 @@
+# Multiplayer concept
+
+Status: **concept, not implemented.** This document describes how online play could work while the game stays a single
+static HTML file on GitHub Pages, with no server of our own to run.
+
+## Does online play need a server?
+
+Not for the game itself. Browsers can talk directly to each other over **WebRTC** data channels. What they cannot do on
+their own is _find_ each other: before a direct connection exists, both sides have to exchange connection offers
+(SDP and ICE candidates). This step is called **signaling**, and it needs some meeting point. That meeting point does not
+have to be ours:
+
+| Signaling option                                                                                                                        | Own server | Notes                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------- |
+| Public decentralised networks: BitTorrent trackers, Nostr relays, MQTT brokers (e.g. via [Trystero](https://github.com/dmotz/trystero)) | no         | **Preferred.** Free, no account, nothing to maintain; several relays give redundancy. |
+| Manual exchange: the offer is compressed into a link or QR code and sent through a messenger                                            | no         | Truly infrastructure-free, but every guest needs a round trip. Good as a fallback.    |
+| Backend-as-a-service free tiers: Firebase, Supabase Realtime, Cloudflare Durable Objects / PartyKit                                     | no         | Most reliable, but ties the project to a provider account.                            |
+
+**NAT traversal.** Public STUN servers are enough for most connections. Roughly 10–20 % fail behind symmetric NATs or
+carrier-grade NAT (common on mobile networks) and need a **TURN** relay. Several providers offer free TURN quotas; a
+whole Schafkopf session is a few kilobytes, so it stays far inside any free tier. TURN credentials must not be hard-coded
+long-lived secrets in a public bundle; use a provider that issues short-lived credentials, or accept that some players
+cannot connect.
+
+## Architecture: authoritative host
+
+One player opens the table and becomes the **host**. The host's browser runs the existing engine; the others are thin
+clients.
+
+```mermaid
+sequenceDiagram
+  participant G as Guest
+  participant H as Host (runs engine)
+  G->>H: action { seat, type: "play", card: "GO" }
+  H->>H: validate with legalMoves() / illegalReason()
+  H->>H: apply to Round
+  H-->>G: viewFor(guestSeat)
+  H-->>G: event { seat, card, trickWinner? }
+```
+
+- **Guests send intents, never state.** Every action ("bid Herz-Solo", "Kontra", "play Gras-Ober") is checked by the
+  same rule code the single-player game uses. A modified client cannot play an illegal card or see another hand.
+- **Each guest only receives what they may see:** their own hand, the current trick, announcements, scores.
+- **No conflict resolution needed.** CRDT/local-first tools (Yjs, Automerge) are built for concurrent edits of shared
+  documents. A turn-based game with hidden information wants a single authority instead, so they are not a fit here.
+
+### Prerequisite refactor (the real work)
+
+Today `engine/Round` covers dealing and trick play, while the sequence around it (Klopfen, bidding, Kontra/Re, the next
+deal) lives in `ui/game.ts` and is duplicated in `sim/simulate.ts`. Multiplayer needs that sequence as pure, serialisable
+logic:
+
+1. **`engine/table.ts`**: a `Table` state machine over a whole session that accepts typed actions
+   (`klopf`, `bid`, `kontra`, `re`, `play`, `ready`) and emits events. The UI, the simulator and the network host all
+   drive this one class.
+2. **`viewFor(seat)`**: a redacted snapshot of the table for one seat. It is useful even offline: the AI and the trainer
+   could be restricted to it, which makes "the AI does not cheat" checkable by type.
+3. **Serialisable state**: seed plus action log, so a table can be rebuilt after a reload.
+
+All three are testable in Node without any networking, and the existing simulation tests can run through them.
+
+### Network layer
+
+- `net/transport.ts`: a small interface (`send`, `onMessage`, `onPeerJoin`, `onPeerLeave`) with a Trystero
+  implementation and an in-memory implementation for tests.
+- `net/host.ts` / `net/guest.ts`: map messages to `Table` actions and `viewFor` snapshots. Messages are versioned and
+  validated at the boundary.
+- Trystero is the only new runtime dependency (roughly 30–40 KB). The page stays a static file; the service worker and
+  offline single-player mode are unaffected.
+
+## Player experience
+
+- **Open a table:** creates a link such as `…/schafkopf/#tisch=k7f3x` plus a QR code. The room id is random and the
+  traffic between peers is encrypted by WebRTC anyway.
+- **Empty seats are filled by the Stammtisch.** Two friends can play against Sepp and Resi.
+- **AI takes over on disconnect.** If a guest drops, their character keeps playing immediately; when the guest rejoins
+  with the same link, they get the seat back with the current `viewFor` snapshot.
+- **Private trainer.** The Wirt's feedback runs locally for each player and is never sent to the table.
+- **Replays.** Because the engine is deterministic, seed plus action log reproduces any online game. A replay can be
+  shared as a link and opened in trainer mode for review.
+
+## Fairness
+
+The host's machine holds the full deck, so the levels of trust are:
+
+1. **Trusted host (MVP).** Fine among friends: the host UI simply does not show other hands.
+2. **Commit–reveal shuffle.** Each player picks a random value and first sends only its SHA-256 hash; once all hashes
+   are in, everyone reveals their value and the deck seed is derived from all of them. The host can no longer choose the
+   deal, and every player can verify the seed after the game. Cheap to build because dealing already runs from a seed.
+3. **Mental poker (optional).** With commutative encryption (SRA) every player encrypts and shuffles the deck in turn,
+   and each card is only decrypted for its owner. Then nobody, including the host, knows the other hands. It is feasible
+   in the browser with WebCrypto and `BigInt`, but adds several message rounds per deal. Overkill for a game among
+   friends; interesting as a showcase.
+
+## Host migration
+
+If the host leaves, the table is lost unless state is replicated. The simple approach: the host broadcasts the action
+log (not the hands) after every trick; with commit–reveal, every guest can also recompute the deck, so the next seat in
+order can take over. Without commit–reveal, a dropped host ends the session and everyone gets the replay.
+
+## Roadmap
+
+| Step | Content                                                                         | Testable offline    |
+| ---- | ------------------------------------------------------------------------------- | ------------------- |
+| 1    | `Table` state machine, typed actions, `viewFor`, UI and simulator moved onto it | yes                 |
+| 2    | Transport interface, Trystero transport, host/guest, table link and QR code     | in-memory transport |
+| 3    | AI fills seats and takes over on disconnect, rejoin                             | yes                 |
+| 4    | Commit–reveal shuffle, shareable replays, host migration                        | yes                 |
+| 5    | Optional: mental poker                                                          | yes                 |
+
+Most of the effort is in steps 1 and 3, not in the networking code.

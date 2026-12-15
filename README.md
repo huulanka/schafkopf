@@ -107,7 +107,7 @@ src/
 └── styles/      CSS split by area
 ```
 
-The layers only depend downwards: `engine` knows nothing about AI or UI, `ai` and `training` use only `engine`, and the UI is the only part that touches the DOM. That keeps the rules and the AI testable in Node and lets the benchmark run thousands of games without a browser. More in [docs/architecture.md](docs/architecture.md) and [docs/ai.md](docs/ai.md).
+The layers only depend downwards: `engine` knows nothing about AI or UI, `ai` and `training` use only `engine`, and the UI is the only part that touches the DOM. That keeps the rules and the AI testable in Node and lets the benchmark run thousands of games without a browser. More in [docs/architecture.md](docs/architecture.md) and [docs/ai.md](docs/ai.md); a concept for serverless online play is in [docs/multiplayer.md](docs/multiplayer.md).
 
 ## AI & benchmarks
 
