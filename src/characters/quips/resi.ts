@@ -1,0 +1,82 @@
+import type { QuipPool } from '../types';
+
+/** Resi, d'Wirtin. Lines with "!" are rude. */
+export const RESI: QuipPool = {
+  greet: [
+    'Griaß di, Schatzi! A Hoibe kimmt glei.',
+    'Hock di her, de Buam beißn ned. Meistens.',
+    "!Setz di, aber wennst verlierst, spülst du heit d'Gläser.",
+    'Bei mir wird ned angschriebn – außer beim Kartln.',
+  ],
+  pass: [
+    'Weiter, Schatzi.',
+    'I bin raus.',
+    'Ned mit dene Kartn.',
+    '!Mit dem Blattl kannst da höchstens an Hintern abwischen.',
+    '!Des Blatt is so schiach wia da Sepp in da Fruah.',
+    'Weiter. I muass eh no zapfa.',
+  ],
+  play: ['I spui!', "Platz da, jetzt kimmt d'Resi.", 'Aufpassen, Buam!', 'Des spui i, und es kost euch a Runde.'],
+  playSolo: [
+    "Solo, meine Herrn. Haltet's eich fest.",
+    'Alloa. I brauch koan Mo – aa ned beim Kartln.',
+    '!Solo – und wer jammert, kriagt Hausverbot.',
+  ],
+  klopf: [
+    '*klopf* – des Bier zahlt heut da Verlierer.',
+    'I klopf. Is ja ned mei Geld.',
+    "!*klopf* – und jetzt scheißt's eich ned an.",
+  ],
+  kontra: [
+    'Kontra, Schatzi!',
+    'Kontra – des glaub i dir ned.',
+    '!Kontra, du Angeber!',
+    '!Kontra. Du spuist ja wia mei verstorbener Mo – und der war a Rindviech.',
+  ],
+  re: ['Re, mei Liaba!', "Re – jetzt werd's lustig.", '!Re! Und jetzt hoit dei Goschn.'],
+  trickBig: [
+    'Des nimm i mit.',
+    "Danke, des kimmt in d'Kassn.",
+    'Mei, is des a scheena Stich.',
+    '!Des is fetter ois da Sepp nach da Brotzeit.',
+  ],
+  trickLost: ['Ja Kruzifix!', 'Des hob i ned gseng.', '!Du Hundsbeidl, du ganz a gscherter!'],
+  smear: ['Do, für di!', 'Schmier ma eam wos nei.', 'A bisserl wos, Schatzi.'],
+  search: ['Wo hast denn dei Sau versteckt?', "Sauerei, wo is s'Viech?", '!Raus mit da Sau, sonst hol i an Metzger.'],
+  reveal: ["Überraschung, i bin's!", 'Mir zwoa, Schatzi.', 'Mit mir host an guadn Fang gmacht.'],
+  winRound: [
+    'Zahln bittschee!',
+    'Von wegen Weiberleit kenna ned kartln.',
+    'Ois ins Sparschweinderl.',
+    "!Zahln, und dann schleicht's eich.",
+  ],
+  loseRound: ['Jessasmaria!', 'Ja Sakra!', '!Herrgott, so a Schmarrn!', '!Kreuzbirnbaum und Hollerstaudn!'],
+  schneiderWin: [
+    'Schneider, Buam! Des kost a Runde.',
+    "Schneider – ihr seid's ja nackert.",
+    '!Schneider. Do hods eich de Hosn auszogn.',
+  ],
+  schneiderLose: ['Des hob i ned gseng.', 'Ui, des war a Watschn.', 'Des schreib i ned auf, des wisch i weg.'],
+  schwarz: ['Schwarz! Wie da Kaffee vom Sepp.', "!Schwarz – ihr seid's so leer wia mei Zapfhahn um zwoa in da Fruah."],
+  laufende: ["Laufende – schreib's auf, Sepp, du host de Kreid."],
+  humanWins: ["Bravo, Schatzi – aber übertreib's ned.", 'Ja mei, wer hätt des denkt.', 'Schau, der Neue ko wos.'],
+  humanLoses: [
+    'Ned traurig sei, a Bier geht imma.',
+    'Des nächste Moi, Schatzi.',
+    '!Kartln is hoid nix für Zugroaste.',
+    '!Du spuist wia mei Spüllappen – nass und ohne Plan.',
+  ],
+  humanMistake: ['Schatzi … na.', 'Mei, des lernst scho no.', '!Herrgott, bist du a Dodl!'],
+  idle: [
+    "Hallo? D'Kartn wern ned besser vom Oschaun.",
+    'I muass no Bier zapfa, gell.',
+    '!Is der eigschlafa?',
+    '!Wennst so langsam spuist wia du denkst, sperr i um Mitternacht zua.',
+  ],
+  ramsch: ["Ramsch! Jetzt gilt's: bloß nix nehma.", "Ramsch. Wer z'vui nimmt, zahlt – wia im richtigen Lebn."],
+  ramschLose: ['Ausgrechnet i. Des gibt a Freibier – für mi.', '!So a Glump, i hob mehr Augn ois a Kartoffl.'],
+  jungfrau: ["Jungfrau! Des hod's in dem Haus scho lang nimmer gebn."],
+  zam: ['Na dann – zamschmeißn und neu gebn.', '!Lauter Waschlappn am Tisch.'],
+  tout: ["Tout, Buam! Ihr kriagt's nix."],
+  bettel: ['Bettel. Do bettel i, und ihr zahlt.'],
+};

@@ -1,0 +1,310 @@
+#dlg {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(15, 8, 3, 0.72);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+#dlg.an {
+  display: flex;
+}
+#dlg .box {
+  width: min(660px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  border-radius: 12px;
+  padding: 20px 22px 18px;
+  position: relative;
+  background: radial-gradient(ellipse at 30% 10%, #3d4a44, #202825);
+  border: 12px solid #6b4220;
+  box-shadow:
+    0 20px 60px rgba(0, 0, 0, 0.7),
+    inset 0 0 30px rgba(0, 0, 0, 0.5);
+  color: var(--chalk);
+  user-select: text;
+  animation: dlgauf 0.25s ease;
+}
+#dlg .box.breit {
+  width: min(940px, 100%);
+}
+@keyframes dlgauf {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+#dlg h2 {
+  font-family: var(--fraktur);
+  font-weight: 400;
+  font-size: clamp(30px, 5vw, 44px);
+  line-height: 1.05;
+  margin: 0 40px 10px 0;
+  color: #f3d48a;
+}
+#dlg h3 {
+  font-family: var(--kreide);
+  font-size: 20px;
+  margin: 16px 0 4px;
+}
+#dlg p,
+#dlg li {
+  font-size: 16px;
+  max-width: 70ch;
+}
+#dlg .kreide {
+  font-family: var(--kreide);
+  font-size: 17px;
+}
+#dlg table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--kreide);
+  font-size: 17px;
+  margin: 8px 0;
+}
+#dlg td,
+#dlg th {
+  padding: 4px 6px;
+  text-align: left;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.25);
+}
+#dlg td.r,
+#dlg th.r {
+  text-align: right;
+}
+#dlg .pos {
+  color: #c7f0b8;
+}
+#dlg .neg {
+  color: #ffb3a8;
+}
+#dlg .zu {
+  position: absolute;
+  right: 10px;
+  top: 8px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 28px;
+  line-height: 1;
+}
+#dlg .unten {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+#dlg .spruch {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-style: italic;
+  font-size: 17px;
+  color: #f3d48a;
+  margin: 12px 0 0;
+}
+#dlg .spruch .bild {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex: none;
+  border: 3px solid #c9a35a;
+}
+#dlg .karten {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 10px 0;
+}
+#dlg .karten figure {
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  width: calc(var(--cw) + 40px);
+}
+#dlg .karten figcaption small {
+  display: block;
+  color: #d9c3a0;
+  font-size: 12.5px;
+  line-height: 1.25;
+  margin-top: 2px;
+}
+#dlg .einst {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 16px;
+  align-items: center;
+  font-size: 16px;
+}
+#dlg .einst h4 {
+  grid-column: 1 / -1;
+  margin: 10px 0 0;
+  font-family: var(--kreide);
+  font-size: 18px;
+  color: #f3d48a;
+  border-bottom: 1px dashed #ffffff33;
+}
+#dlg select,
+#dlg input[type='number'] {
+  font: inherit;
+  font-size: 16px;
+  min-height: 40px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid #8a6a32;
+  background: #f6ead2;
+  color: #2a1a0c;
+  width: 9em;
+}
+#dlg input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  accent-color: #c9a35a;
+}
+.start-karten {
+  display: flex;
+  justify-content: center;
+  margin: 6px 0 14px;
+}
+.start-karten .card {
+  margin-left: -28px;
+  transform: rotate(var(--r));
+}
+.start-karten .card:first-child {
+  margin-left: 0;
+}
+.menue {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+  margin: 10px 0;
+}
+.menue .bt {
+  min-height: 64px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.menue .bt small {
+  font-weight: 400;
+  font-size: 13px;
+  opacity: 0.8;
+}
+.weisheit {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-left: 4px solid var(--gold);
+  background: #0003;
+  border-radius: 4px;
+}
+.weisheit b {
+  font-family: var(--kreide);
+  font-size: 18px;
+  color: #f3d48a;
+  display: block;
+}
+/* Stammtisch-Auswahl */
+.stammtisch {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.figur {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 10px;
+  text-align: left;
+  padding: 10px;
+  border-radius: 12px;
+  border: 2px solid #6b4220;
+  background: #0003;
+  color: inherit;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.figur[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: #e9b92322;
+  box-shadow: 0 0 0 3px #e9b92333;
+}
+.figur .bild {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid #c9a35a;
+}
+.figur .bild svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.figur b {
+  font-size: 17px;
+  color: #f3d48a;
+}
+.figur .tag {
+  display: inline-block;
+  font-size: 12px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: #ffffff1f;
+  margin: 2px 0;
+}
+.figur .stil {
+  grid-column: 1 / -1;
+  font-style: italic;
+  color: #d9c3a0;
+}
+/* Statistik */
+.kacheln {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+.kachel {
+  background: #0003;
+  border-radius: 10px;
+  padding: 8px 10px;
+  text-align: center;
+}
+.kachel b {
+  display: block;
+  font-family: var(--kreide);
+  font-size: 26px;
+  color: #f3d48a;
+}
+.balken {
+  display: grid;
+  grid-template-columns: 9em 1fr 4.5em;
+  gap: 6px 10px;
+  align-items: center;
+  font-size: 15px;
+}
+.balken .b {
+  height: 14px;
+  border-radius: 7px;
+  background: #ffffff1a;
+  overflow: hidden;
+}
+.balken .b i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #3f8f2f, #9fd08a);
+}
+.verlauf {
+  width: 100%;
+  height: 120px;
+  background: #0003;
+  border-radius: 10px;
+}

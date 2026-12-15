@@ -1,0 +1,151 @@
+/**
+ * Takes the README screenshots and the gameplay GIF from the production build.
+ *
+ *   npm run build && npm run screenshots
+ *
+ * Writes docs/images/*.png, docs/images/gameplay.gif (needs ffmpeg on PATH)
+ * and the PWA icons public/icon-192.png and public/icon-512.png.
+ */
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readdirSync, rmSync, renameSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { chromium, type Browser, type Page } from 'playwright';
+import { preview } from 'vite';
+
+const OUT = 'docs/images';
+const VIDEO = 'test-results/video';
+const DESKTOP = { width: 1280, height: 800 };
+const MOBILE = { width: 390, height: 844 };
+
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+async function open(browser: Browser, base: string, query: string, viewport = DESKTOP, mobile = false): Promise<Page> {
+  const ctx = await browser.newContext({
+    viewport,
+    deviceScaleFactor: mobile ? 2 : 1.25,
+    isMobile: mobile,
+    hasTouch: mobile,
+  });
+  // A fresh table: no stored settings, and the welcome dialog stays closed for game shots.
+  const page = await ctx.newPage();
+  await page.goto(`${base}/${query}`);
+  await page.waitForLoadState('networkidle');
+  return page;
+}
+
+async function shot(page: Page, name: string): Promise<void> {
+  await page.screenshot({ path: join(OUT, `${name}.png`) });
+  console.log(`  ✓ ${name}.png`);
+  await page.context().close();
+}
+
+/** Wait until the game shows a trick with at least `n` cards on the table. */
+async function untilTrick(page: Page, n: number): Promise<void> {
+  // Exactly n cards and none in flight, so the shot never catches a trick being collected.
+  await page.waitForFunction(
+    k => document.querySelectorAll('#stich .card').length === k && !document.querySelector('.card.fly'),
+    n,
+    { timeout: 60_000, polling: 50 },
+  );
+}
+
+async function icons(browser: Browser): Promise<void> {
+  const page = await browser.newPage();
+  for (const size of [192, 512]) {
+    await page.setViewportSize({ width: size, height: size });
+    await page.goto(`file://${process.cwd()}/public/icon.svg`);
+    await page.screenshot({ path: `public/icon-${size}.png`, omitBackground: true });
+    console.log(`  ✓ public/icon-${size}.png`);
+  }
+  await page.close();
+}
+
+async function gif(browser: Browser, base: string): Promise<void> {
+  rmSync(VIDEO, { recursive: true, force: true });
+  const ctx = await browser.newContext({ viewport: DESKTOP, recordVideo: { dir: VIDEO, size: DESKTOP } });
+  const page = await ctx.newPage();
+  await page.goto(`${base}/?seed=11&autoplay=1`);
+  await wait(16_000);
+  await ctx.close();
+  const file = readdirSync(VIDEO).find(f => f.endsWith('.webm'));
+  if (!file) throw new Error('no video recorded');
+  renameSync(join(VIDEO, file), join(VIDEO, 'game.webm'));
+  const filter =
+    'fps=10,scale=680:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=4';
+  execFileSync('ffmpeg', [
+    '-y',
+    '-loglevel',
+    'error',
+    '-ss',
+    '2',
+    '-t',
+    '13',
+    '-i',
+    join(VIDEO, 'game.webm'),
+    '-vf',
+    filter,
+    join(OUT, 'gameplay.gif'),
+  ]);
+  console.log('  ✓ gameplay.gif');
+}
+
+async function main(): Promise<void> {
+  if (!existsSync('dist/index.html')) throw new Error('Run `npm run build` first.');
+  mkdirSync(OUT, { recursive: true });
+  const server = await preview({ preview: { port: 4179, strictPort: true }, logLevel: 'silent' });
+  const base = 'http://localhost:4179';
+  const browser = await chromium.launch();
+  try {
+    console.log('Screenshots:');
+    await icons(browser);
+
+    let p = await open(browser, base, '');
+    await p.waitForSelector('#dlg.an');
+    await wait(600);
+    await shot(p, 'menu');
+
+    p = await open(browser, base, '?seed=7&autoplay=1&tempo=schnell');
+    await p.waitForFunction(() => document.querySelectorAll('#hand .card').length <= 6, null, { timeout: 60_000 });
+    await untilTrick(p, 3);
+    await shot(p, 'table');
+
+    p = await open(browser, base, '?seed=4&autoplay=1&tempo=schnell');
+    await p.waitForFunction(() => document.querySelectorAll('#protokoll-liste li').length >= 10, null, {
+      timeout: 60_000,
+    });
+    await untilTrick(p, 3);
+    await shot(p, 'explain');
+
+    p = await open(browser, base, '?open=stammtisch');
+    await p.waitForSelector('#dlg.an');
+    await wait(500);
+    await shot(p, 'stammtisch');
+
+    p = await open(browser, base, '?open=schule');
+    await wait(500);
+    await shot(p, 'school');
+
+    p = await open(browser, base, '?open=lektion:trumpf');
+    await wait(400);
+    await p.click('[data-s^="quiz:"]');
+    await wait(300);
+    await p.locator('#schule [data-q]').first().click();
+    await wait(400);
+    await shot(p, 'quiz');
+
+    p = await open(browser, base, '?seed=5&autoplay=1&tempo=schnell', MOBILE, true);
+    await untilTrick(p, 2);
+    await shot(p, 'mobile');
+
+    console.log('GIF:');
+    await gif(browser, base);
+  } finally {
+    await browser.close();
+    server.httpServer.close();
+  }
+}
+
+main().catch(e => {
+  console.error(e);
+  process.exit(1);
+});

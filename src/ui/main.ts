@@ -1,0 +1,151 @@
+import '../styles/index.css';
+import { CARD_DEFS } from '../art/cards';
+import { PORTRAIT_DEFS } from '../art/portraits';
+import { GEWEIH, HERRGOTTSWINKEL, fenster } from '../art/props';
+import { $, setSpeed, sleep } from './dom';
+import { S, SPEED, PARAMS, saveSettings } from './state';
+import { SND, ambience } from './sound';
+import { seatTable, renderSeats, renderTafel, renderFilz, renderHand, say, charAt } from './table';
+import { quipFor } from '../characters';
+import { initHandInput, waitingForHuman } from './input';
+import {
+  dlg,
+  rulesHTML,
+  settingsDialog,
+  lastTrickHTML,
+  histHTML,
+  statsHTML,
+  stammtischDialog,
+  menuHTML,
+} from './dialogs';
+import { openSchool } from './school';
+import { banner } from './anim';
+import { live, runde, tipp } from './game';
+
+function decorate(): void {
+  $('#defs defs').innerHTML = CARD_DEFS + PORTRAIT_DEFS;
+  const h = new Date().getHours();
+  $('#fenster').innerHTML = fenster(h < 7 || h >= 19);
+  $('#geweih').innerHTML = GEWEIH;
+  $('#herrgott').innerHTML = HERRGOTTSWINKEL;
+}
+
+function syncSettings(): void {
+  setSpeed(PARAMS.get('tempo') === 'schnell' ? 0.35 : SPEED[S.tempo]);
+  const ton = $('#kn-ton');
+  ton.setAttribute('aria-pressed', String(S.ton));
+  ton.textContent = S.ton ? 'Ton an' : 'Ton aus';
+  ambience(S.ambiente);
+  if (live.R && waitingForHuman()) renderHand(live.R, true);
+}
+
+let dlgBusy = false;
+async function open(fn: () => Promise<unknown>): Promise<void> {
+  if (dlgBusy) return;
+  dlgBusy = true;
+  try {
+    await fn();
+  } finally {
+    dlgBusy = false;
+  }
+}
+
+/** The main menu. Resolves when the player wants to (continue to) play. */
+async function menu(inGame: boolean): Promise<void> {
+  for (;;) {
+    const v = await dlg(menuHTML(inGame), { wide: true });
+    if (v === 'spielen' || v === 'zu') return;
+    if (v === 'schule')
+      return new Promise(res =>
+        openSchool(() => {
+          S.trainer = true;
+          saveSettings();
+          banner('Übungsspiel', "Da Wirt schaut dir über d'Schulter", 2200);
+          res();
+        }),
+      );
+    if (v === 'stammtisch') {
+      await stammtischDialog();
+      if (!live.R) {
+        seatTable();
+        renderSeats();
+        renderTafel();
+      }
+    }
+    if (v === 'statistik') await dlg(statsHTML(), { wide: true });
+    if (v === 'einst') await settingsDialog(syncSettings);
+    if (v === 'regeln') await dlg(rulesHTML());
+  }
+}
+
+function wireButtons(): void {
+  $('#kn-menu').onclick = () => open(() => menu(true));
+  $('#kn-stich').onclick = () => open(() => dlg(lastTrickHTML(live.R, live.reasons)));
+  $('#kn-tipp').onclick = tipp;
+  $('#kn-log').onclick = () => {
+    const p = $('#protokoll');
+    const on = p.classList.toggle('an');
+    $('#kn-log').setAttribute('aria-pressed', String(on));
+  };
+  $('#kn-ton').onclick = () => {
+    S.ton = !S.ton;
+    saveSettings();
+    syncSettings();
+    if (S.ton) SND.klirr();
+  };
+  const hist = () => open(() => dlg(histHTML()));
+  $('#tafel').onclick = hist;
+  $('#tafel').onkeydown = e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      hist();
+    }
+  };
+}
+
+function registerServiceWorker(): void {
+  if ('serviceWorker' in navigator && location.protocol === 'https:')
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+async function main(): Promise<void> {
+  decorate();
+  seatTable();
+  renderSeats();
+  renderTafel();
+  renderFilz(null);
+  initHandInput();
+  wireButtons();
+  syncSettings();
+  registerServiceWorker();
+  const view = PARAMS.get('open');
+  if (live.autoplay) {
+    // Demo mode shows the AI's reasoning, unless the screen is too small for it.
+    if (matchMedia('(min-width: 700px)').matches) $('#protokoll').classList.add('an');
+  } else if (view === 'schule' || view?.startsWith('lektion:')) {
+    await new Promise<void>(res => openSchool(res, view));
+  } else if (view === 'stammtisch') {
+    await stammtischDialog();
+  } else if (view === 'statistik') {
+    await dlg(statsHTML(), { wide: true });
+  } else {
+    await menu(false);
+  }
+  SND.klirr();
+  seatTable();
+  renderSeats();
+  const greeter = (1 + Math.floor(Math.random() * 3)) as 1 | 2 | 3;
+  say(greeter, quipFor(charAt(greeter), 'greet', S.derb), 3600);
+  await sleep(800);
+  for (;;) {
+    try {
+      await runde();
+    } catch (e) {
+      console.error(e);
+      banner('Hoppala', 'A Fehler – neu gebn', 2000);
+      await sleep(2000);
+    }
+  }
+}
+
+void main();

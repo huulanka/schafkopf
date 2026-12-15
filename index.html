@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Schafkopf im Wirtshaus</title>
+    <meta
+      name="description"
+      content="Bayerisches Schafkopf im Browser: Stammtisch mit sechs Originalen, erklärbare KI, Schafkopf-Schule mit Lektionen, Quiz und Trainer. Läuft offline als eine einzige HTML-Datei."
+    />
+    <meta name="theme-color" content="#2a1608" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Alegreya:wght@400;700;800&family=Cabin+Sketch:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <svg id="defs" width="0" height="0" style="position: absolute" aria-hidden="true"><defs></defs></svg>
+    <div id="app">
+      <div id="wand" aria-hidden="true">
+        <div id="fenster"></div>
+        <div id="geweih"></div>
+        <div id="herrgott"></div>
+        <div id="lampe"></div>
+        <div id="licht"></div>
+        <div id="rauch"><i></i><i></i><i></i></div>
+      </div>
+      <div id="tisch"></div>
+      <header id="kopf">
+        <div id="schild">Zum Gold'nen Ochsn<small>Stammtisch · Schafkopf</small></div>
+        <nav id="knoepfe" aria-label="Spielmenü">
+          <button class="kn" id="kn-tipp" type="button" disabled>Tipp</button>
+          <button class="kn" id="kn-stich" type="button">Letzter Stich</button>
+          <button class="kn" id="kn-log" type="button" aria-pressed="false">Warum?</button>
+          <button class="kn" id="kn-ton" type="button" aria-pressed="true">Ton</button>
+          <button class="kn kn-menu" id="kn-menu" type="button">Menü</button>
+        </nav>
+      </header>
+      <div id="tafel" role="button" tabindex="0" aria-label="Kontostände, Klick für die Liste"></div>
+      <div id="filz"><div class="in" id="filz-in"></div></div>
+      <div class="sitz" id="s1"></div>
+      <div class="sitz" id="s2"></div>
+      <div class="sitz" id="s3"></div>
+      <div id="stich">
+        <div class="slot slot0"></div>
+        <div class="slot slot1"></div>
+        <div class="slot slot2"></div>
+        <div class="slot slot3"></div>
+      </div>
+      <div id="hand" class="hilfe"></div>
+      <div class="blase" id="b0"></div>
+      <div class="blase" id="b1"></div>
+      <div class="blase" id="b2"></div>
+      <div class="blase" id="b3"></div>
+      <aside id="protokoll" aria-label="Warum? – Gedanken der Mitspieler">
+        <h3>Warum?</h3>
+        <ol id="protokoll-liste"></ol>
+      </aside>
+      <div id="wirt" role="status" aria-live="polite"></div>
+      <div id="feld" role="dialog" aria-live="polite"></div>
+      <div id="banner"></div>
+    </div>
+    <div id="dlg" role="dialog" aria-modal="true"><div class="box" id="dlg-box"></div></div>
+    <div id="schule" role="dialog" aria-modal="true" aria-label="Schafkopf-Schule"></div>
+    <script type="module" src="/src/ui/main.ts"></script>
+  </body>
+</html>

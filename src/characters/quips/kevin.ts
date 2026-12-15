@@ -1,0 +1,42 @@
+import type { QuipPool } from '../types';
+
+/** Kevin, da Zuagroaste aus Berlin. Lines with "!" are rude. */
+export const KEVIN: QuipPool = {
+  greet: [
+    'Moin! Ich hab das gestern auf YouTube gelernt.',
+    'Hallo zusammen! Ich bin der Kevin, ich mach was mit UX.',
+    'Servus? Sagt man so? Servus!',
+  ],
+  pass: [
+    'Ich … passe? Weiter? Wie heißt das noch mal?',
+    'Weiter, glaub ich.',
+    'Nee, lass mal.',
+    'Ist das ein gutes Blatt? Egal, weiter.',
+  ],
+  play: ['Ich spiel! Glaub ich.', 'Ick spiele, wa?', 'Okay, ich mach das jetzt einfach.'],
+  playSolo: ['Solo! Das ist doch das mit dem … genau!', "Solo, Digga. Let's go."],
+  klopf: ['*klopf* … war das richtig?', '*klopf* – hab ich mal so gesehen.'],
+  kontra: ['Kontra! Heißt das so?', 'Kontra! Das fühlt sich gut an!', '!Kontra, ihr Spießer!'],
+  re: ['Re! Was auch immer das heißt.'],
+  trickBig: ['Yes! Läuft bei mir.', 'Krass, alles meins.', 'Ick freu mir!'],
+  trickLost: ['Hä? Warum gehört der dir?', 'Moment, das versteh ich nicht.', '!Alter, wat soll der Scheiß?'],
+  smear: ['Hier, Bro!', 'Ich geb dir mal was ab.'],
+  search: ['Wo ist denn das Schwein? Sorry, die Sau.'],
+  reveal: ['Ich bin dein Partner! High five!', 'Überraschung! Team Kevin!'],
+  winRound: ['Läuft! Kann man das mit Karte zahlen?', 'Gewonnen! Ist das gut?', 'Ich poste das auf Insta.'],
+  loseRound: ['Hä? Was ist passiert?', 'Na Mahlzeit.', '!Ach du Scheiße.'],
+  schneiderWin: ['Schneider? Ist das was Gutes? Geil!'],
+  schneiderLose: ['Schneider … das klingt nicht gut.', 'Ich glaub, ich brauch Therapie.'],
+  schwarz: ['Schwarz! Wie mein Kaffee. Oat Flat White natürlich.'],
+  laufende: ['Laufende? Ich hab Laufende? Cool!'],
+  humanWins: ['Glückwunsch! Kannst du mir das erklären?', 'Wow, voll gut!'],
+  humanLoses: ['Willkommen im Club!', 'Mach dir nix draus, ich verlier auch immer.'],
+  humanMistake: ['Sogar ich hätte das anders gespielt.', 'Hm, war das Absicht?'],
+  idle: ['Ich hol mir mal ein Club Mate, okay?', 'Hallo-ho?', 'Darf man hier eigentlich vapen?'],
+  ramsch: ['Ramsch? Ist das wie Uno?'],
+  ramschLose: ['Ich hab die meisten Punkte! Moment … das ist schlecht?'],
+  jungfrau: ['Jungfrau? Das ist jetzt aber ein komisches Wort.'],
+  zam: ['Nochmal mischen? Okay!'],
+  tout: ['Tout! Das hab ich in einem Reel gesehen.'],
+  bettel: ['Bettel. Ich bin ja aus Berlin, ich kenn mich aus.'],
+};

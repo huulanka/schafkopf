@@ -1,0 +1,46 @@
+import type { QuipPool } from '../types';
+
+/** Wastl, da Jungbauer. Lines with "!" are rude. */
+export const WASTL: QuipPool = {
+  greet: [
+    "Servus! I kimm grad vom Stall, ned dass'd di wunderst.",
+    'Pfiad di Kuah, griaß di Kartn.',
+    '!Griaß di. Wennst verlierst, mistest morgen mein Stall aus.',
+  ],
+  pass: [
+    'Weiter. Des is a Blattl wia a Mistgabel ohne Zinkn.',
+    'Na, des werd nix.',
+    'Weiter, des Blatt is a Totgeburt.',
+    '!So a Glump, do is ja mei Güllefass mehr wert.',
+  ],
+  play: ['I spui, Buam!', 'Gas geben!', 'Des fahr i hoam wia an Fendt im Fünften.'],
+  playSolo: ['Solo! Des is wia Mähen mit Rückenwind.', '!Solo, und wer jammert, kriagt a Gülle-Dusche.'],
+  klopf: ['*klopf* – des ko ma macha.', '*klopf klopf* – wia da Bulldog bei minus zehn.'],
+  kontra: [
+    'Kontra! Des glaub i dir ned, Stadterer.',
+    '!Kontra, du Hirnamputierter!',
+    'Kontra – des is wia Melken ohne Kuah.',
+  ],
+  re: ['Re, freilich!', '!Re – und jetzt hoit dei Mei.'],
+  trickBig: ['Des ghert in mein Silo.', 'Erntedank!', 'Des is a Fuhre!'],
+  trickLost: ['Mistviech!', '!Zefix, Herrgott, Kreizdeifi!', 'Do is ma de Kuah ausn Stall.'],
+  smear: ['Do host a Futter.', 'Schmier, schmier, wia beim Melkfett.'],
+  search: ['Wo is de Sau? I hob dahoam zwoahundert.', 'Sau, Sau, kimm raus!'],
+  reveal: ['Ja servus, Partner!', 'I bin dabei – des werd a Ernte!'],
+  winRound: ['Des gibt a neue Melkmaschin.', 'Zahlts, Buam!', "!Zahlt's, ihr Stadtgockel."],
+  loseRound: ['Ja Kruzifix!', 'Des war a Missernte.', '!Himmiherrgott, so a Scheißdreck!'],
+  schneiderWin: ['Schneider! Wia a frisch gmahte Wiesn.'],
+  schneiderLose: ['Schneider … des sag i koana Kuah.', "!Do hods mi gscheit auf d'Gosch ghaut."],
+  schwarz: ['Schwarz – wia de Erd im Frühjahr!'],
+  laufende: ['Laufende! Wia de Kälber im Frühling.'],
+  humanWins: ['Respekt, des hätt i dir ned zuatraut.', "Ja leck, der ko's!"],
+  humanLoses: ['Kimm, des wird scho.', '!Du spuist wia a Kuah Tango tanzt.'],
+  humanMistake: ['Ui, des war nix.', '!Wos war denn des für a Mist?'],
+  idle: ['Spui, i muass um fünfe in Stall!', '!Mei Kuah denkt schneller ois du.'],
+  ramsch: ['Ramsch, des is wia Hagel im August.'],
+  ramschLose: ['Ausgrechnet i. Wia immer.'],
+  jungfrau: ['A Jungfrau – wia a Kalbin vorm erstn Moi.'],
+  zam: ['Neu mischen, wia beim Mist umsetzn.'],
+  tout: ['Tout – i mäh euch alle zsamm!'],
+  bettel: ['Bettel. Bauern san des Betteln gwohnt.'],
+};

@@ -1,0 +1,74 @@
+# Architecture
+
+The game is a static single-page app written in strict TypeScript without a UI framework.
+Development happens in small modules; `vite build` with `vite-plugin-singlefile` inlines all
+scripts and styles into one `dist/index.html`.
+
+## Layers
+
+```mermaid
+flowchart TD
+  UI["ui/ – DOM, animation, input, dialogs, sound, game flow"]
+  ART["art/ – SVG cards, portraits, props"]
+  CHAR["characters/ – roster, sayings, banter"]
+  TRAIN["training/ – lessons, quiz, trainer"]
+  STATS["stats/"]
+  AI["ai/ – evaluation, bidding, heuristic, Monte Carlo"]
+  SIM["sim/ – headless self-play"]
+  ENG["engine/ – cards, games, rules, round, scoring"]
+
+  UI --> ART & CHAR & TRAIN & STATS & AI & ENG
+  TRAIN --> AI --> ENG
+  SIM --> AI
+  CHAR --> ENG
+  STATS --> ENG
+```
+
+Dependencies point downwards only. `engine`, `ai`, `training`, `characters`, `stats` and `sim`
+contain no DOM code, so they run unchanged in Vitest and in the Node benchmark script.
+
+## Engine
+
+| Module       | Responsibility                                                                                                                |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `cards.ts`   | Suits, ranks, points (_Augen_), names, deck, seats                                                                            |
+| `games.ts`   | Game types (Sauspiel, Solo, Wenz, Geier, Farbwenz, Bettel, Ramsch, Tout), rule options, ranking for the bidding               |
+| `context.ts` | A `GameContext` per game: which cards are trump, card strength, who wins a trick, sorting                                     |
+| `rules.ts`   | Legal moves including the called-ace (_Rufsau_) rules, and a human-readable reason why a card is illegal                      |
+| `round.ts`   | The `Round` state machine: dealing, knocking, bidding result, Kontra/Re, tricks, known voids, early end, `clone()` for search |
+| `scoring.ts` | Settlement: base tariff, Schneider/Schwarz, _Laufende_, doublings, Ramsch payouts – always zero-sum                           |
+| `rng.ts`     | Seeded `mulberry32` RNG so every deal is reproducible (`?seed=`)                                                              |
+
+A round never trusts its caller: `Round.play()` rejects illegal cards, and the tests run
+1 500 AI-vs-AI games asserting 120 points per game, legal play and a zero-sum balance.
+
+## AI
+
+See [ai.md](ai.md). Every decision function returns `Decision<T> = { value, reason }`; the
+UI shows the reasons in the _Warum?_ panel and the trainer reuses them for its feedback.
+
+## Training
+
+- `lessons.ts` – eight lessons as data (text with `**bold**` and inline cards `[[EO,GO]]`,
+  quiz kinds, optional games to draw questions from, optional practice game).
+- `quiz.ts` – generators for eight exercise kinds (points, trump, trump count, trick winner,
+  following suit, called-ace rules, bidding, scoring). Each question carries its explanation.
+- `trainer.ts` – grades a played card by Monte-Carlo evaluation of all legal moves
+  (_gut_ / _ok_ / _Fehler_ by utility gap) and a bid by comparing it with the AI's choice.
+
+## UI
+
+`main.ts` wires everything; `game.ts` runs one round as an `async` function that awaits the
+human (`input.ts`, `panel.ts`) and animations (`anim.ts`). A global pause gate in `dom.ts`
+stops the game loop while a dialog or the school is open. State that survives reloads
+(settings, balance, statistics, lesson progress) lives in `localStorage` (`state.ts`).
+
+Graphics are generated: `art/cards.ts` draws all 32 cards as SVG (cached), `art/portraits.ts`
+builds the character faces from parameters with five moods plus blink/talk animation.
+Sounds are synthesised with WebAudio in `sound.ts` – the build contains no binary assets.
+
+## Build & deploy
+
+- `npm run build` → `dist/index.html` (+ `manifest.webmanifest`, `sw.js`, icons for the PWA)
+- `.github/workflows/ci.yml` – lint, type-check, test and build on every push and PR
+- `.github/workflows/pages.yml` – builds and deploys `main` to GitHub Pages

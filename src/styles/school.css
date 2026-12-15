@@ -1,0 +1,187 @@
+/* Schafkopf-Schule */
+#schule {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: none;
+  background: radial-gradient(ellipse at 30% 0%, #3d4a44, #1b2220 70%);
+  color: var(--chalk);
+  overflow: auto;
+  user-select: text;
+}
+#schule.an {
+  display: block;
+  animation: dlgauf 0.25s ease;
+}
+.schule-kopf {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  background: linear-gradient(#2a1608, #2a1608ee);
+  border-bottom: 3px solid #6b4220;
+}
+.schule-kopf h2 {
+  margin: 0;
+  font-family: var(--fraktur);
+  font-weight: 400;
+  font-size: clamp(26px, 4vw, 38px);
+  color: #f3d48a;
+  flex: 1;
+}
+.schule-inhalt {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 18px;
+}
+.lektionen {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+.lektion {
+  text-align: left;
+  padding: 14px;
+  border-radius: 12px;
+  border: 2px solid #6b4220;
+  background: #0003;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 112px;
+}
+.lektion:hover {
+  border-color: #c9a35a;
+}
+.lektion b {
+  font-family: var(--kreide);
+  font-size: 19px;
+  color: #f3d48a;
+}
+.lektion .sterne {
+  margin-top: auto;
+  color: var(--gold);
+  letter-spacing: 2px;
+  font-size: 18px;
+}
+.lektion.fertig {
+  border-color: #3f8f2f;
+}
+.schule-inhalt h3 {
+  font-family: var(--kreide);
+  font-size: 22px;
+  color: #f3d48a;
+  margin: 22px 0 6px;
+}
+.lesetext p {
+  font-size: 17.5px;
+  line-height: 1.55;
+  max-width: 70ch;
+}
+.lesetext b {
+  color: #ffe7a8;
+}
+.uebung {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+}
+.frage {
+  background: #0003;
+  border-radius: 14px;
+  padding: 16px;
+  margin-top: 10px;
+}
+.frage .kontext {
+  font-size: 14px;
+  color: #d9c3a0;
+  margin-bottom: 4px;
+}
+.frage .text {
+  font-size: 20px;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+.frage .karten {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+.frage .karten .card {
+  --cw: clamp(52px, 9vw, 86px);
+  width: var(--cw);
+  height: calc(var(--cw) * 1.6);
+}
+.frage .karten button.card {
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 8px;
+  transition: transform 0.15s;
+}
+.frage .karten button.card:hover {
+  transform: translateY(-6px);
+}
+.frage .karten button.card[aria-pressed='true'] {
+  transform: translateY(-12px);
+  filter: drop-shadow(0 0 8px #ffe08a) drop-shadow(0 3px 4px #0008);
+}
+.frage .karten button.card.richtig {
+  outline: 4px solid #5aa04a;
+  outline-offset: 2px;
+}
+.frage .karten button.card.falsch {
+  outline: 4px solid #e0475c;
+  outline-offset: 2px;
+}
+.frage .karten figure {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  color: #d9c3a0;
+}
+.antworten {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.antworten .bt.richtig {
+  background: linear-gradient(#5aa04a, #2f6b2a);
+  color: #fff;
+}
+.antworten .bt.falsch {
+  background: linear-gradient(#e0475c, #a3172b);
+  color: #fff;
+}
+.erklaerung {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 16.5px;
+}
+.erklaerung.ja {
+  background: #2f6b2a55;
+  border-left: 5px solid #5aa04a;
+}
+.erklaerung.nein {
+  background: #a3172b44;
+  border-left: 5px solid #e0475c;
+}
+.fortschritt {
+  height: 8px;
+  background: #ffffff1a;
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 6px 0 14px;
+}
+.fortschritt i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  transition: width 0.3s;
+}

@@ -1,0 +1,94 @@
+import { DEFAULT_RULES, type RuleOptions, type Seat } from '../engine';
+import type { Strength } from '../ai';
+import { DEFAULT_TABLE } from '../characters';
+import { type Stats, emptyStats } from '../stats/stats';
+
+/** Persistent settings, account and progress (localStorage, versioned keys). */
+
+export type Tempo = 'langsam' | 'normal' | 'schnell';
+export interface Settings extends RuleOptions {
+  sau: number;
+  solo: number;
+  tempo: Tempo;
+  derb: boolean;
+  hilfe: boolean;
+  ton: boolean;
+  ambiente: boolean;
+  haptik: boolean;
+  trainer: boolean;
+  /** "figur" = every character plays at their own strength. */
+  staerke: 'figur' | Strength;
+  table: string[];
+}
+
+export const DEFAULTS: Settings = {
+  ...DEFAULT_RULES,
+  sau: 10,
+  solo: 50,
+  tempo: 'normal',
+  derb: true,
+  hilfe: true,
+  ton: true,
+  ambiente: false,
+  haptik: true,
+  trainer: false,
+  staerke: 'figur',
+  table: DEFAULT_TABLE.slice(),
+};
+
+export interface Konto {
+  bal: number[];
+  runde: number;
+  hist: { n: number; g: string; d: number[] }[];
+  dealer: Seat;
+}
+
+export interface Progress {
+  /** Best quiz score per lesson (0..1). */
+  lessons: Record<string, number>;
+  practiceStreak: number;
+}
+
+const store = {
+  get<T>(k: string, d: T): T {
+    try {
+      const v = localStorage.getItem(k);
+      return v ? { ...d, ...JSON.parse(v) } : d;
+    } catch {
+      return d;
+    }
+  },
+  set(k: string, v: unknown): void {
+    try {
+      localStorage.setItem(k, JSON.stringify(v));
+    } catch {
+      /* storage unavailable (private mode, file preview) – play on without saving */
+    }
+  },
+};
+
+const K = { s: 'schafkopf.einst.v2', k: 'schafkopf.konto.v2', st: 'schafkopf.stats.v1', p: 'schafkopf.lernen.v1' };
+
+export const S: Settings = store.get(K.s, structuredClone(DEFAULTS));
+export const KONTO: Konto = store.get<Konto>(K.k, { bal: [0, 0, 0, 0], runde: 0, hist: [], dealer: 3 });
+export const STATS: Stats = store.get<Stats>(K.st, emptyStats());
+export const PROGRESS: Progress = store.get<Progress>(K.p, { lessons: {}, practiceStreak: 0 });
+
+export const saveSettings = (): void => store.set(K.s, S);
+export const saveKonto = (): void => store.set(K.k, KONTO);
+export const saveStats = (): void => store.set(K.st, STATS);
+export const saveProgress = (): void => store.set(K.p, PROGRESS);
+
+export function resetKonto(): void {
+  Object.assign(KONTO, { bal: [0, 0, 0, 0], runde: 0, hist: [] });
+  saveKonto();
+}
+export function resetStats(): void {
+  Object.assign(STATS, emptyStats());
+  saveStats();
+}
+
+export const SPEED: Record<Tempo, number> = { langsam: 1.5, normal: 1, schnell: 0.5 };
+
+/** URL switches for demos and the screenshot script: ?seed=1&autoplay=1&tempo=schnell&open=schule */
+export const PARAMS = new URLSearchParams(location.search);

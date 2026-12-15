@@ -1,0 +1,56 @@
+{
+  "name": "schafkopf",
+  "version": "1.0.0",
+  "description": "Bavarian Schafkopf in the browser: full rules, explainable AI opponents, a training mode and a rowdy Wirtshaus — shipped as a single HTML file.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "author": "huulanka",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/huulanka/schafkopf.git"
+  },
+  "homepage": "https://huulanka.github.io/schafkopf/",
+  "keywords": [
+    "schafkopf",
+    "card-game",
+    "bavaria",
+    "typescript",
+    "vite",
+    "game-ai",
+    "single-file"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit",
+    "simulate": "tsx scripts/simulate.ts",
+    "screenshots": "tsx scripts/screenshots.ts",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
+    "playwright": "^1.66.0",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.3",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}
