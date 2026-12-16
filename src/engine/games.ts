@@ -19,9 +19,23 @@ export interface RuleOptions {
   geier: boolean;
   farbwenz: boolean;
   bettel: boolean;
+  /** Kurzer Schafkopf: 24 cards without 8s and 7s, six per hand. */
+  kurz?: boolean;
+  /** Bockrunden: after a Re, a 60:60 or a Sie the next four games count double. */
+  bock?: boolean;
+  /** Stock: when the cards are thrown in, everybody pays into a pot that the next winning party takes. */
+  stock?: boolean;
 }
 
-export const DEFAULT_RULES: RuleOptions = { ramsch: true, geier: true, farbwenz: false, bettel: false };
+export const DEFAULT_RULES: RuleOptions = {
+  ramsch: true,
+  geier: true,
+  farbwenz: false,
+  bettel: false,
+  kurz: false,
+  bock: false,
+  stock: false,
+};
 
 const BASE_RANK: Record<Exclude<GameType, 'ramsch'>, number> = {
   sau: 1,

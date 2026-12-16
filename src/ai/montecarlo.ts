@@ -1,4 +1,4 @@
-import { type Card, type Seat, SEATS, fullDeck, shuffle, cardName } from '../engine/cards';
+import { type Card, type Seat, SEATS, shuffle, cardName } from '../engine/cards';
 import type { Round } from '../engine/round';
 import { type Rng, mulberry32 } from '../engine/rng';
 import { heuristicPlay } from './heuristic';
@@ -29,7 +29,7 @@ export function sampleWorld(R: Round, seat: Seat, rng: Rng): Round | null {
   const w = R.clone();
   const own = new Set(R.hands[seat]);
   const unseen = shuffle(
-    fullDeck().filter(c => !R.played.has(c) && !own.has(c)),
+    R.deck.filter(c => !R.played.has(c) && !own.has(c)),
     rng,
   );
   const others = SEATS.filter(s => s !== seat);

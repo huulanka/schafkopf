@@ -33,6 +33,8 @@ As described in [multiplayer.md](multiplayer.md#prerequisite-refactor-the-real-w
 
 ### 1.2 New house rules
 
+_Status: done. AI thresholds for the short game tuned by self-play (Sauspiel ≈ 74 %, solo ≈ 79 % declarer wins)._
+
 | Rule                 | Content                                                                                                                                             |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Kurzer Schafkopf** | 24 cards (no 7s and 8s), six per hand, dealt 3 + 3. Adjusted Laufende thresholds and bidding evaluation. Deck size becomes a parameter everywhere.  |

@@ -29,7 +29,14 @@ export class Round {
   /** Seats in playing order, forehand ("Vorhand") first. */
   readonly order: Seat[];
   hands: Card[][];
-  readonly first4: Card[][];
+  /** The cards of the first packet (four, or three in the short game): all a player sees before Klopfen. */
+  readonly firstPacket: Card[][];
+  /** All cards of the deck in play, in a fixed order (32, or 24 in the short game). */
+  readonly deck: readonly Card[];
+  /** Cards per hand and number of tricks: 8, or 6 in the short game. */
+  readonly perHand: number;
+  /** Bockrunden: the game value is doubled this many times (set by the table). */
+  bock = 0;
   initialHands: Card[][] = [];
   klopf = [false, false, false, false];
   game: Game | null = null;
@@ -59,16 +66,23 @@ export class Round {
    */
   counts: number[] | null = null;
 
-  constructor(dealer: Seat, rng: Rng = Math.random, deck?: Card[]) {
+  /**
+   * Deal a new game. `short` deals the 24-card short game; a given `deck` (32 or 24 cards) is dealt as is.
+   */
+  constructor(dealer: Seat, rng: Rng = Math.random, deck?: Card[], short = false) {
     this.dealer = dealer;
-    const d = deck ?? shuffle(fullDeck(), rng);
+    const d = deck ?? shuffle(fullDeck(short), rng);
+    if (d.length !== 32 && d.length !== 24) throw new Error(`A deck has 32 or 24 cards, not ${d.length}`);
+    this.deck = fullDeck(d.length === 24);
+    this.perHand = d.length / 4;
     this.order = [1, 2, 3, 4].map(k => nextSeat(dealer, k));
     this.hands = [[], [], [], []];
     let k = 0;
-    // Dealt in two packets of four, like at the table.
+    // Dealt in two packets (4 + 4, or 3 + 3), like at the table.
+    const packet = this.perHand / 2;
     for (let pass = 0; pass < 2; pass++)
-      for (const s of this.order) for (let j = 0; j < 4; j++) this.hands[s]!.push(d[k++]!);
-    this.first4 = this.hands.map(h => h.slice(0, 4));
+      for (const s of this.order) for (let j = 0; j < packet; j++) this.hands[s]!.push(d[k++]!);
+    this.firstPacket = this.hands.map(h => h.slice(0, packet));
     this.leader = this.order[0]!;
   }
 
@@ -133,7 +147,7 @@ export class Round {
     const own = <T>(arr: T[][], empty: () => T[]) => arr.map((x, s) => (s === viewer ? x.slice() : empty()));
     r.hands = own(this.hands, () => []);
     r.initialHands = own(this.initialHands, () => []);
-    (r as { first4: Card[][] }).first4 = own(this.first4, () => []);
+    (r as { firstPacket: Card[][] }).firstPacket = own(this.firstPacket, () => []);
     if (this.game?.type === 'sau' && !this.revealed && viewer !== this.partner) r.partner = null;
     return r;
   }
@@ -180,7 +194,7 @@ export class Round {
   }
 
   private checkEnd(): void {
-    if (this.tricks.length === 8) {
+    if (this.tricks.length === this.perHand) {
       this.done = true;
       return;
     }
@@ -198,7 +212,7 @@ export class Round {
 
   /** Number of "Laufende": consecutive top trumps held by one party at the start. */
   laufende(): number {
-    const tr = this.ctx.trumps;
+    const tr = this.ctx.trumps.filter(c => this.deck.includes(c));
     if (!tr.length || this.player == null) return 0;
     const team = new Set(this.teamOf(this.player));
     const holder = (c: Card) => this.initialHands.findIndex(h => h.includes(c)) as Seat;

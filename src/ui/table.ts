@@ -96,8 +96,15 @@ export function renderTafel(): void {
         `<div class="z"><span>${esc(nameOf(i))}</span><span class="${cls(KONTO.bal[i]!)}">${eurPlain(KONTO.bal[i]!)}</span></div>`,
     )
     .join('');
+  const extra: string[] = [];
+  const bock = KONTO.bock ?? [];
+  if (bock.length)
+    extra.push(
+      `${bock.length > 1 ? 'Doppelbock' : 'Bock'}: no ${Math.max(...bock)} Spiel${Math.max(...bock) > 1 ? 'e' : ''}`,
+    );
+  if (KONTO.stock) extra.push(`Stock: ${eurPlain(KONTO.stock)}`);
   $('#tafel').innerHTML =
-    `<h3>Kreidetafel</h3>${rows}<div class="klein">Runde ${KONTO.runde} · Geber: ${esc(nameOf(KONTO.dealer))}</div>`;
+    `<h3>Kreidetafel</h3>${rows}${extra.map(x => `<div class="z bock"><span>${x}</span></div>`).join('')}<div class="klein">Runde ${KONTO.runde} · Geber: ${esc(nameOf(KONTO.dealer))}</div>`;
 }
 
 export function renderFilz(R: Round | null): void {
@@ -113,6 +120,7 @@ export function renderFilz(R: Round | null): void {
   if (k) m.push(k + '× klopft');
   if (R.kontra) m.push('Kontra');
   if (R.re) m.push('Re');
+  if (R.bock) m.push(R.bock > 1 ? 'Doppelbock' : 'Bock');
   let who = g.type === 'ramsch' ? 'Jeder gega jeden' : 'Spieler: ' + nameOf(R.player!);
   if (g.type === 'sau' && R.revealed) who += ' + ' + nameOf(R.partner!);
   f.innerHTML = `<b>${esc(gname(g))}</b>${esc(who)}<br>Deine Augn: ${R.taken[0]}${m.length ? '<br>' + m.map(x => `<span class="m">${x}</span>`).join('') : ''}`;

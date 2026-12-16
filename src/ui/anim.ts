@@ -70,7 +70,7 @@ export async function dealAnim(R: Round, pass: 0 | 1): Promise<void> {
   const jobs: Promise<void>[] = [];
   let d = 0;
   for (const s of R.order) {
-    for (let j = 0; j < 4; j++) {
+    for (let j = 0; j < R.perHand / 2; j++) {
       jobs.push(fly(BACK, deck, seatRect(s), { dur: 320, delay: d, r1: Math.random() * 20 - 10 }));
       d += 28;
     }
@@ -78,9 +78,9 @@ export async function dealAnim(R: Round, pass: 0 | 1): Promise<void> {
     d += 40;
   }
   await Promise.all(jobs);
-  for (const s of [1, 2, 3] as const) setBacks(s, pass ? 8 : 4);
+  for (const s of [1, 2, 3] as const) setBacks(s, pass ? R.perHand : R.perHand / 2);
   if (pass) renderHand(R, false);
-  else renderHandCards(sortHand(R.first4[0]!));
+  else renderHandCards(sortHand(R.firstPacket[0]!));
 }
 
 export async function playAnim(s: Seat, c: Card, from: Box, slam = false): Promise<void> {

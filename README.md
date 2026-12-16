@@ -65,11 +65,12 @@ Most Schafkopf apps are either online card rooms or bare-bones rule engines. Thi
 
 ## Rules
 
-Full _Schafkopfordnung_ for the short deck of 32 cards:
+Full _Schafkopfordnung_ for the deck of 32 cards, optionally the short game with 24:
 
 - **Sauspiel** (called ace, including _davonlaufen_ rules), **Farb-Solo**, **Wenz**, each also as **Tout**; **Sie** is detected automatically
 - Optional: **Ramsch** (with _Jungfrau_ and _Durchmarsch_), **Geier**, **Farbwenz**, **Bettel**
 - **Klopfen**, **Kontra** and **Re**, Schneider, Schwarz, _Laufende_
+- House rules: **Kurzer Schafkopf** (24 cards, six per hand), **Bockrunden** (after Re, 60:60 or Sie; up to Doppelbock) and the **Stock** (the pot when the cards are thrown in)
 - Configurable tariff (default 10 ct / 50 ct), running balance stored locally
 
 ## Getting started

@@ -1,4 +1,4 @@
-import type { Seat } from '../engine';
+import { type Seat, BOCK_GAMES } from '../engine';
 import type { Round } from '../engine/round';
 import { STRENGTH_LABEL } from '../ai';
 import { ROSTER, SAYINGS, byId } from '../characters';
@@ -78,6 +78,7 @@ ${S.farbwenz ? '<li><b>Farbwenz</b>: De Unter plus a Farb san Trumpf.</li>' : ''
 <li>Wer de Rufsau hod, derf de Ruffarb nur mit da Sau ausspuin – außer er hod vier oder mehr Kartn vo dera Farb (davonlaufa).</li></ul>
 <h3>Klopfen, Kontra, Re</h3><p>Nach de erstn vier Kartn derf jeder klopfa. Vor'm erstn Ausspuin derf de Gegenpartei Kontra gebn, de Spielpartei drauf Re. Jedes Moi verdoppelt sich da Wert.</p>
 <h3>Abrechnung</h3><p>Sauspiel ${eurPlain(S.sau)}, Solo ${eurPlain(S.solo)}. Schneider (30 Augn oder weniger) und Schwarz (koa Stich) kostn jeweils ${eurPlain(S.sau)} extra, genauso jeder Laufende ab drei (Wenz und Geier ab zwoa).</p>
+${S.kurz || S.bock || S.stock ? `<h3>Hausregeln</h3><ul>${S.kurz ? "<li><b>Kurzer</b>: Gspuit werd mit 24 Kartn, ohne Achter und Siebener. Jeder kriagt sechs (drei und drei), klopft werd nach de erstn drei. A Sie gibt's ned. Augn san's weiterhin 120.</li>" : ''}${S.bock ? `<li><b>Bockrundn</b>: Nach am Re, am 60 zu 60 oder ana Sie zählen de nächstn ${BOCK_GAMES} Spiele doppelt. Kimmt dabei no oana dazu, is Doppelbock (vierfach).</li>` : ''}${S.stock ? `<li><b>Stock</b>: Werd zamgschmissn, zahlt jeder ${eurPlain(S.sau)} in Stock. De nächste Spielpartei, de gwinnt, räumt'n ab.${S.ramsch ? ' (Gilt nur ohne Ramsch.)' : ''}</li>` : ''}</ul>` : ''}
 ${S.ramsch ? `<h3>Ramsch</h3><p>Spuit koaner, werd gramscht: Trumpf wie im Sauspiel, jeder für si. Wer de meistn Augn hod, zahlt an jeden ${eurPlain(S.sau)}. Jungfrau (koa Stich) verdoppelt. Durchmarsch (alle Stich) gwinnt den Solopreis.</p>` : '<p>Spuit koaner, werd zamgschmissn und neu gebn.</p>'}
 <p class="kreide">Du willst's richtig lerna? De Schafkopf-Schule im Menü hod Lektionen, Übungen und an Trainer.</p>${ok}`;
 }
@@ -93,6 +94,8 @@ export function settingsHTML(): string {
 <label for="e-solo">Solo (Cent)</label><input type="number" id="e-solo" data-k="solo" min="1" max="5000" value="${S.solo}">
 <h4>Spiele</h4>
 ${cb('ramsch', 'Ramsch, wenn koaner spuit')}${cb('geier', 'Geier erlaubt')}${cb('farbwenz', 'Farbwenz erlaubt')}${cb('bettel', 'Bettel erlaubt')}
+<h4>Hausregeln</h4>
+${cb('kurz', 'Kurzer (24 Kartn, ohne 7er und 8er)')}${cb('bock', 'Bockrundn (nach Re, 60:60, Sie)')}${cb('stock', 'Stock (wenn zamgschmissn werd, nur ohne Ramsch)')}
 <h4>Mitspieler</h4>
 ${sel('staerke', 'Spielstärke', [
   ['figur', 'Wia de Figur'],

@@ -1,4 +1,4 @@
-/** Cards of the Bavarian deck (Bayerisches Blatt, 32 cards). */
+/** Cards of the Bavarian deck (Bayerisches Blatt, 32 cards; 24 in the short game). */
 
 export const SUITS = ['E', 'G', 'H', 'S'] as const;
 export const RANKS = ['A', '10', 'K', 'O', 'U', '9', '8', '7'] as const;
@@ -34,9 +34,13 @@ export const cardName = (c: Card): string => `${SUIT_NAME[suitOf(c)]}-${RANK_NAM
 export const card = (s: Suit, r: Rank): Card => `${s}${r}`;
 export const nextSeat = (s: Seat, k = 1): Seat => ((s + k) % 4) as Seat;
 
-export function fullDeck(): Card[] {
+/** Ranks of the short deck ("Kurzer Schafkopf"): without the 8s and 7s, 24 cards, still 120 points. */
+export const SHORT_RANKS: readonly Rank[] = RANKS.filter(r => r !== '8' && r !== '7');
+
+/** All cards, in a fixed order: 32 for the long deck, 24 for the short one. */
+export function fullDeck(short = false): Card[] {
   const d: Card[] = [];
-  for (const s of SUITS) for (const r of RANKS) d.push(card(s, r));
+  for (const s of SUITS) for (const r of short ? SHORT_RANKS : RANKS) d.push(card(s, r));
   return d;
 }
 

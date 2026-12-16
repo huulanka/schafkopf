@@ -36,7 +36,19 @@ export type TableEvent =
   /** `searched` / `revealed`: this card led the called suit / was the called ace (Sauspiel). */
   | { type: 'play'; seat: Seat; card: Card; searched: boolean; revealed: boolean }
   | { type: 'trick'; winner: Seat; pts: number }
+  /** Money moved into the Stock (`pot` grows) or out of it to the winners (`pot` is 0 again). */
+  | { type: 'stock'; deltas: number[]; pot: number }
+  /** A new Bockrunde was triggered; `games` lists the remaining games of every running Bockrunde. */
+  | { type: 'bock'; reason: BockReason; games: number[] }
   | { type: 'end'; settlement: Settlement };
+
+/** What starts a Bockrunde. */
+export type BockReason = 're' | 'sechzig' | 'sie';
+
+/** Games in one Bockrunde (one round of dealers). */
+export const BOCK_GAMES = 4;
+/** Overlapping Bockrunden count at most twice (Doppelbock, ×4). */
+export const MAX_BOCK = 2;
 
 export interface TableConfig {
   rules: RuleOptions;
@@ -47,6 +59,10 @@ export interface TableConfig {
   dealer?: Seat;
   /** Starting balances in cents (default all zero). */
   balances?: number[];
+  /** Remaining games of running Bockrunden at the start (default none). */
+  bock?: number[];
+  /** Money in the Stock at the start, in cents (default 0). */
+  stock?: number;
 }
 
 /** A whole session as data: replay it with `Table.load`. */
@@ -63,9 +79,11 @@ export interface SeatView {
   dealer: Seat;
   games: number;
   balances: number[];
+  bock: number[];
+  stock: number;
   rules: RuleOptions;
   tarif: Tarif;
-  /** The own cards; during Klopfen only the first four. */
+  /** The own cards; during Klopfen only the first packet. */
   hand: Card[];
   handSizes: number[];
   klopf: boolean[];
@@ -101,6 +119,10 @@ export class Table {
   tarif: Tarif;
   dealer: Seat;
   balances: number[];
+  /** Remaining games of each running Bockrunde; the next game is doubled `min(length, MAX_BOCK)` times. */
+  bock: number[];
+  /** Money in the Stock (cents). Balances plus Stock always sum to zero. */
+  stock: number;
   /** Finished (settled) deals. */
   games = 0;
   phase: Phase = 'idle';
@@ -122,6 +144,8 @@ export class Table {
     this.tarif = { ...config.tarif };
     this.dealer = config.dealer ?? 3;
     this.balances = config.balances?.slice() ?? [0, 0, 0, 0];
+    this.bock = config.bock?.slice() ?? [];
+    this.stock = config.stock ?? 0;
     this.deckRng = mulberry32(config.seed);
   }
 
@@ -189,7 +213,8 @@ export class Table {
         this.tarif = { ...a.tarif };
         return [{ type: 'rules', rules: { ...a.rules }, tarif: { ...a.tarif } }];
       case 'deal': {
-        const R = new Round(this.dealer, this.deckRng);
+        const R = new Round(this.dealer, this.deckRng, undefined, !!this.rules.kurz);
+        R.bock = this.bockFactor;
         this.round = R;
         this.bids = [];
         this.best = null;
@@ -255,7 +280,7 @@ export class Table {
           },
         ];
         if (res.done) ev.push({ type: 'trick', winner: res.winner!, pts: res.pts! });
-        if (R.done) ev.push(this.finish());
+        if (R.done) ev.push(...this.finish());
         return ev;
       }
     }
@@ -268,14 +293,21 @@ export class Table {
     if (!this.best && !this.rules.ramsch) {
       this.dealer = nextSeat(this.dealer, 1);
       this.phase = 'idle';
-      return [{ type: 'zam' }];
+      const ev: TableEvent[] = [{ type: 'zam' }];
+      if (this.rules.stock) {
+        const deltas = SEATS.map(() => -this.tarif.sau);
+        deltas.forEach((d, i) => (this.balances[i]! += d));
+        this.stock += 4 * this.tarif.sau;
+        ev.push({ type: 'stock', deltas, pot: this.stock });
+      }
+      return ev;
     }
     const game: Game = this.best ?? { type: 'ramsch' };
     R.setGame(game, this.bidder);
     const ev: TableEvent[] = [{ type: 'game', game, player: this.bidder }];
     if (R.done) {
       // Sie: nothing to play.
-      ev.push(this.finish());
+      ev.push(...this.finish());
     } else if (game.type === 'ramsch') {
       this.phase = 'play';
     } else {
@@ -285,26 +317,49 @@ export class Table {
     return ev;
   }
 
-  private finish(): TableEvent {
-    const s = this.round!.settle(this.tarif);
+  /** How many times the next game is doubled by running Bockrunden. */
+  get bockFactor(): number {
+    return Math.min(this.bock.length, MAX_BOCK);
+  }
+
+  private finish(): TableEvent[] {
+    const R = this.round!;
+    const s = R.settle(this.tarif);
     s.deltas.forEach((d, i) => (this.balances[i]! += d));
+    const ev: TableEvent[] = [];
+    // The Stock goes to the next party that wins a game it announced.
+    if (this.stock > 0 && s.won && s.team) {
+      const each = this.stock / s.team.length;
+      const deltas = SEATS.map(x => (s.team!.includes(x) ? each : 0));
+      deltas.forEach((d, i) => (this.balances[i]! += d));
+      s.stock = { seats: s.team.slice(), each };
+      this.stock = 0;
+      ev.push({ type: 'stock', deltas, pot: 0 });
+    }
+    // This game used up one game of every running Bockrunde; then it may start a new one.
+    this.bock = this.bock.map(n => n - 1).filter(n => n > 0);
+    const reason = this.rules.bock ? bockReason(s) : null;
+    if (reason) {
+      this.bock.push(BOCK_GAMES);
+      ev.push({ type: 'bock', reason, games: this.bock.slice() });
+    }
     this.games++;
     this.dealer = nextSeat(this.dealer, 1);
     this.last = s;
     this.phase = 'idle';
     this.queue = [];
-    return { type: 'end', settlement: s };
+    return [{ type: 'end', settlement: s }, ...ev];
   }
 
   /**
    * The current deal as `seat` may know it: other hands emptied, the partner hidden until known,
-   * and during Klopfen only the first four own cards. Give this to the AI and the trainer.
+   * and during Klopfen only the own first packet. Give this to the AI and the trainer.
    */
   roundFor(seat: Seat): Round {
     const r = this.round!.redact(seat);
     if (this.phase === 'klopf') {
-      r.hands[seat] = this.round!.first4[seat]!.slice();
-      r.counts = SEATS.map(() => 4);
+      r.hands[seat] = this.round!.firstPacket[seat]!.slice();
+      r.counts = SEATS.map(() => this.round!.perHand / 2);
     }
     return r;
   }
@@ -320,6 +375,8 @@ export class Table {
       dealer: this.dealer,
       games: this.games,
       balances: this.balances,
+      bock: this.bock,
+      stock: this.stock,
       rules: this.rules,
       tarif: this.tarif,
       hand: r ? r.hands[seat]! : [],
@@ -336,4 +393,18 @@ export class Table {
       last: this.last,
     });
   }
+}
+
+/** Does this game start a Bockrunde? A Re, a 60:60 or a Sie do. */
+export function bockReason(s: Settlement): BockReason | null {
+  if (s.game.sie) return 'sie';
+  if (s.re) return 're';
+  const plain = s.game.type !== 'ramsch' && s.game.type !== 'bettel' && !s.game.tout;
+  if (plain && s.tPts === 60) return 'sechzig';
+  return null;
+}
+
+/** What each seat won or lost in a finished game, including a Stock it took. */
+export function totalDeltas(s: Settlement): number[] {
+  return s.deltas.map((d, i) => d + (s.stock?.seats.includes(i as Seat) ? s.stock.each : 0));
 }
