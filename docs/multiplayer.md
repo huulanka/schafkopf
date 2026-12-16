@@ -1,6 +1,6 @@
 # Multiplayer concept
 
-Status: **concept, not implemented.** This document describes how online play could work while the game stays a single
+Status: **concept; step 1 (the `Table` state machine) is implemented.** This document describes how online play could work while the game stays a single
 static HTML file on GitHub Pages, with no server of our own to run.
 
 ## Does online play need a server?
@@ -46,9 +46,9 @@ sequenceDiagram
 
 ### Prerequisite refactor (the real work)
 
-Today `engine/Round` covers dealing and trick play, while the sequence around it (Klopfen, bidding, Kontra/Re, the next
-deal) lives in `ui/game.ts` and is duplicated in `sim/simulate.ts`. Multiplayer needs that sequence as pure, serialisable
-logic:
+_Done: see `src/engine/table.ts`._ Before, `engine/Round` covered dealing and trick play, while the sequence around it
+(Klopfen, bidding, Kontra/Re, the next deal) lived in `ui/game.ts` and was duplicated in `sim/simulate.ts`. Multiplayer
+needs that sequence as pure, serialisable logic:
 
 1. **`engine/table.ts`**: a `Table` state machine over a whole session that accepts typed actions
    (`klopf`, `bid`, `kontra`, `re`, `play`, `ready`) and emits events. The UI, the simulator and the network host all

@@ -29,18 +29,32 @@ contain no DOM code, so they run unchanged in Vitest and in the Node benchmark s
 
 ## Engine
 
-| Module       | Responsibility                                                                                                                |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `cards.ts`   | Suits, ranks, points (_Augen_), names, deck, seats                                                                            |
-| `games.ts`   | Game types (Sauspiel, Solo, Wenz, Geier, Farbwenz, Bettel, Ramsch, Tout), rule options, ranking for the bidding               |
-| `context.ts` | A `GameContext` per game: which cards are trump, card strength, who wins a trick, sorting                                     |
-| `rules.ts`   | Legal moves including the called-ace (_Rufsau_) rules, and a human-readable reason why a card is illegal                      |
-| `round.ts`   | The `Round` state machine: dealing, knocking, bidding result, Kontra/Re, tricks, known voids, early end, `clone()` for search |
-| `scoring.ts` | Settlement: base tariff, Schneider/Schwarz, _Laufende_, doublings, Ramsch payouts – always zero-sum                           |
-| `rng.ts`     | Seeded `mulberry32` RNG so every deal is reproducible (`?seed=`)                                                              |
+| Module       | Responsibility                                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cards.ts`   | Suits, ranks, points (_Augen_), names, deck, seats                                                                                                |
+| `games.ts`   | Game types (Sauspiel, Solo, Wenz, Geier, Farbwenz, Bettel, Ramsch, Tout), rule options, ranking for the bidding                                   |
+| `context.ts` | A `GameContext` per game: which cards are trump, card strength, who wins a trick, sorting                                                         |
+| `rules.ts`   | Legal moves including the called-ace (_Rufsau_) rules, and a human-readable reason why a card is illegal                                          |
+| `round.ts`   | The `Round` state machine: dealing, knocking, bidding result, Kontra/Re, tricks, known voids, early end, `clone()` for search                     |
+| `scoring.ts` | Settlement: base tariff, Schneider/Schwarz, _Laufende_, doublings, Ramsch payouts – always zero-sum                                               |
+| `table.ts`   | The `Table` state machine over a whole session: typed actions, events, balances, redacted `roundFor` / `viewFor` per seat, replay from seed + log |
+| `rng.ts`     | Seeded `mulberry32` RNG so every deal is reproducible (`?seed=`)                                                                                  |
 
 A round never trusts its caller: `Round.play()` rejects illegal cards, and the tests run
 1 500 AI-vs-AI games asserting 120 points per game, legal play and a zero-sum balance.
+
+### Table
+
+`Table.apply(action)` is the only way to change a session. An action is plain data
+(`deal`, `klopf`, `bid`, `kontra`, `re`, `play`, `rules`); the table checks it against the phase,
+the seat whose turn it is and the rules, throws a `TableError` without changing anything if it is
+not allowed, and otherwise returns events (`dealt`, `game`, `play`, `trick`, `end`, …) for the UI
+to animate. The seed and the action log (`save()` / `Table.load()`) rebuild any session exactly.
+
+`roundFor(seat)` is a copy of the current deal with every other hand emptied and the Sauspiel
+partner hidden until the viewer can know it; `viewFor(seat)` is the same as plain data. The AI
+(`ai/agent.ts`) and the trainer only ever get `roundFor`, and a test checks that their decisions
+are identical to the ones on the full deal – the AI provably does not look into other hands.
 
 ## AI
 
@@ -58,7 +72,7 @@ UI shows the reasons in the _Warum?_ panel and the trainer reuses them for its f
 
 ## UI
 
-`main.ts` wires everything; `game.ts` runs one round as an `async` function that awaits the
+`main.ts` wires everything; `game.ts` drives the session `Table` through one deal as an `async` function that awaits the
 human (`input.ts`, `panel.ts`) and animations (`anim.ts`). A global pause gate in `dom.ts`
 stops the game loop while a dialog or the school is open. State that survives reloads
 (settings, balance, statistics, lesson progress) lives in `localStorage` (`state.ts`).

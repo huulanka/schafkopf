@@ -19,6 +19,9 @@ beginners, a living Stammtisch and a cinematic 3D tavern.
 
 ### 1.1 Table state machine (prerequisite for almost everything)
 
+_Status: `Table`, `roundFor` / `viewFor`, seed + action log and the move of the UI and the simulator are done. Still
+open: the `TableView` interface (best done together with the stage-4 prototype) and resuming a session after a reload._
+
 As described in [multiplayer.md](multiplayer.md#prerequisite-refactor-the-real-work):
 
 - `engine/table.ts`: one `Table` for a whole session that takes typed actions (`klopf`, `bid`, `kontra`, `re`, `play`,

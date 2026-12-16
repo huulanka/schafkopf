@@ -42,7 +42,7 @@ export function sampleWorld(R: Round, seat: Seat, rng: Rng): Round | null {
     return true;
   };
   for (let attempt = 0; attempt < 40; attempt++) {
-    const need = SEATS.map(s => (s === seat ? 0 : R.hands[s]!.length));
+    const need = SEATS.map(s => (s === seat ? 0 : R.handSize(s)));
     const hands: Card[][] = [[], [], [], []];
     const order = unseen
       .slice()
@@ -60,6 +60,7 @@ export function sampleWorld(R: Round, seat: Seat, rng: Rng): Round | null {
     }
     if (!ok) continue;
     for (const s of others) w.hands[s] = hands[s]!;
+    w.counts = null;
     if (calledAce) {
       const holder = w.hands.findIndex(h => h.includes(calledAce));
       w.partner = holder as Seat;

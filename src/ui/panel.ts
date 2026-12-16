@@ -1,4 +1,14 @@
-import { type Game, type Seat, SUIT_NAME, gameOptions, gameRank, hasSie, canTout, SAU_NICK } from '../engine';
+import {
+  type Game,
+  type RuleOptions,
+  type Seat,
+  SUIT_NAME,
+  gameOptions,
+  gameRank,
+  hasSie,
+  canTout,
+  SAU_NICK,
+} from '../engine';
 import type { Round } from '../engine/round';
 import { chooseGame } from '../ai';
 import { $, esc } from './dom';
@@ -43,9 +53,14 @@ export async function askYesNo(question: string, yes: string, no: string, red = 
 }
 
 /** The human's announcement. Buttons for games that are not allowed or not high enough are disabled. */
-export async function humanBid(R: Round, minRank: number, bestSeat: Seat | null): Promise<Game | null> {
+export async function humanBid(
+  R: Round,
+  minRank: number,
+  bestSeat: Seat | null,
+  rules: RuleOptions = S,
+): Promise<Game | null> {
   const hand = R.hands[0]!;
-  const opts = gameOptions(hand, S);
+  const opts = gameOptions(hand, rules);
   const valid = (g: Game) =>
     opts.some(o => o.type === g.type && (o.suit ?? '') === (g.suit ?? '') && !o.tout && !o.sie);
   const btn = (g: Game, label: string) =>
@@ -54,8 +69,8 @@ export async function humanBid(R: Round, minRank: number, bestSeat: Seat | null)
   const html = `<h4>${bestSeat != null ? esc(nameOf(bestSeat)) + ' will spuin. Gehst drüber?' : 'Wos mogst spuin?'}</h4>
 <div class="reihe"><button class="bt grau" type="button" data-v="weiter">Weiter</button>${hasSie(hand) ? '<button class="bt rot" type="button" data-v="sie">Sie! (alle Ober und Unter)</button>' : ''}</div>
 <div class="gr">Sauspiel – Ruf auf …</div><div class="reihe">${(['E', 'G', 'S'] as const).map(s => btn({ type: 'sau', suit: s }, SAU_NICK[s][S.derb ? 'derb' : 'mild'])).join('')}</div>
-<div class="gr">Solo</div><div class="reihe">${suits.map(s => btn({ type: 'solo', suit: s }, SUIT_NAME[s] + '-Solo')).join('')}${btn({ type: 'wenz' }, 'Wenz')}${S.geier ? btn({ type: 'geier' }, 'Geier') : ''}${S.bettel ? btn({ type: 'bettel' }, 'Bettel') : ''}</div>
-${S.farbwenz ? `<div class="gr">Farbwenz</div><div class="reihe">${suits.map(s => btn({ type: 'farbwenz', suit: s }, SUIT_NAME[s] + '-Wenz')).join('')}</div>` : ''}
+<div class="gr">Solo</div><div class="reihe">${suits.map(s => btn({ type: 'solo', suit: s }, SUIT_NAME[s] + '-Solo')).join('')}${btn({ type: 'wenz' }, 'Wenz')}${rules.geier ? btn({ type: 'geier' }, 'Geier') : ''}${rules.bettel ? btn({ type: 'bettel' }, 'Bettel') : ''}</div>
+${rules.farbwenz ? `<div class="gr">Farbwenz</div><div class="reihe">${suits.map(s => btn({ type: 'farbwenz', suit: s }, SUIT_NAME[s] + '-Wenz')).join('')}</div>` : ''}
 <label><input type="checkbox" id="tout"> Tout ansagen (alle Stiche, zählt doppelt)</label>
 <div class="reihe"><button class="bt klein grau" type="button" data-a="tipp">Tipp vom Wirt</button></div><div class="tippt" id="tippt"></div>`;
   let tout = false;
@@ -77,7 +92,7 @@ ${S.farbwenz ? `<div class="gr">Farbwenz</div><div class="reihe">${suits.map(s =
   const v = await ask(html, (a, f) => {
     if (a === 'change' || a === 'init') return refresh(f);
     if (a === 'tipp') {
-      const d = chooseGame(hand, minRank, S, 0);
+      const d = chooseGame(hand, minRank, rules, 0);
       f.querySelector('#tippt')!.textContent = `Da Wirt moant: ${d.value ? gname(d.value) : 'Weiter'}. ${d.reason}`;
     }
   });

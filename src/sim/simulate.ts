@@ -1,9 +1,10 @@
-import { type Seat, SEATS } from '../engine/cards';
-import { type Game, type RuleOptions, gameRank } from '../engine/games';
-import { Round } from '../engine/round';
+import type { Seat } from '../engine/cards';
+import type { Game, RuleOptions } from '../engine/games';
+import type { Round } from '../engine/round';
 import { type Rng, mulberry32 } from '../engine/rng';
 import { type Settlement, type Tarif, DEFAULT_TARIF } from '../engine/scoring';
-import { type Strength, chooseGame, chooseKlopf, chooseKontra, chooseRe, playCard } from '../ai';
+import { Table } from '../engine/table';
+import { type Strength, type AgentProfile, decide } from '../ai';
 
 export interface SimOptions {
   rules: RuleOptions;
@@ -19,38 +20,42 @@ export interface SimResult {
   game: Game;
   player: Seat | null;
   settlement: Settlement;
+  /** The table, with its action log. */
+  table: Table;
 }
 
-/** Play one complete game with four AI players. Used by tests and the benchmark script. */
-export function simulateGame(dealer: Seat, opts: SimOptions, rng: Rng): SimResult {
+/** Let the four AI seats act until the current deal is over. */
+export function playDeal(table: Table, profiles: AgentProfile[], rng: Rng): void {
+  if (table.phase === 'idle') table.apply({ type: 'deal' });
+  while (table.phase !== 'idle') {
+    const s = table.turn!;
+    table.apply(decide(table, s, profiles[s]!, rng).value);
+  }
+}
+
+export function profilesOf(opts: SimOptions): AgentProfile[] {
   // Beginners overbid, as in the game (see aggrOf in src/ui/game.ts).
-  const aggr = opts.aggr ?? opts.strengths.map(st => (st === 'anfaenger' ? 1.2 : 0));
-  const R = new Round(dealer, rng);
-  for (const s of R.order) R.klopf[s] = chooseKlopf(R.first4[s]!, aggr[s], rng).value;
-  let best: Game | null = null;
-  let bp: Seat | null = null;
-  for (const s of R.order) {
-    const g: Game | null = chooseGame(R.hands[s]!, best ? gameRank(best) : 0, opts.rules, aggr[s]).value;
-    if (g) {
-      best = g;
-      bp = s;
-    }
-  }
-  const game: Game = best ?? { type: 'ramsch' };
-  R.setGame(game, bp);
-  if (game.type !== 'ramsch' && !game.sie) {
-    for (const s of R.order)
-      if (chooseKontra(R, s, aggr[s]).value) {
-        R.kontra = true;
-        break;
-      }
-    if (R.kontra) for (const s of SEATS) if (R.onPlayerSide(s) && chooseRe(R, s, aggr[s]).value) R.re = true;
-  }
-  while (!R.done) {
-    const s = R.turn();
-    R.play(s, playCard(R, s, opts.strengths[s], rng).value);
-  }
-  return { round: R, game, player: bp, settlement: R.settle(opts.tarif ?? DEFAULT_TARIF) };
+  return opts.strengths.map((strength, s) => ({
+    strength,
+    aggr: opts.aggr?.[s] ?? (strength === 'anfaenger' ? 1.2 : 0),
+  }));
+}
+
+/**
+ * Play one complete game with four AI players on a fresh table. Used by tests and the benchmark script.
+ * If everybody passes and Ramsch is off, the next dealer deals again.
+ */
+export function simulateGame(dealer: Seat, opts: SimOptions, rng: Rng): SimResult {
+  const table = new Table({
+    rules: opts.rules,
+    tarif: opts.tarif ?? DEFAULT_TARIF,
+    seed: Math.floor(rng() * 2 ** 32),
+    dealer,
+  });
+  const profiles = profilesOf(opts);
+  while (!table.last) playDeal(table, profiles, rng);
+  const R = table.round!;
+  return { round: R, game: R.game!, player: R.player, settlement: table.last, table };
 }
 
 export function simulateMany(n: number, opts: SimOptions, seed = 1): SimResult[] {

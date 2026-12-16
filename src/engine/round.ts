@@ -53,6 +53,11 @@ export class Round {
   voids: Set<EffSuit>[] = [new Set(), new Set(), new Set(), new Set()];
   done = false;
   early: 'sie' | 'tout' | 'bettel' | null = null;
+  /**
+   * Only set in a redacted round (see `redact`): the number of cards each seat holds,
+   * because the hidden hands themselves are empty.
+   */
+  counts: number[] | null = null;
 
   constructor(dealer: Seat, rng: Rng = Math.random, deck?: Card[]) {
     this.dealer = dealer;
@@ -110,6 +115,27 @@ export class Round {
     if (other === p) return 'opp';
     if (this.revealed) return other === a ? 'opp' : 'same';
     return 'unknown';
+  }
+
+  /** Number of cards `seat` holds, also for hands hidden by `redact`. */
+  handSize(seat: Seat): number {
+    return this.counts?.[seat] ?? this.hands[seat]!.length;
+  }
+
+  /**
+   * A copy that contains only what `viewer` can know: the other hands are emptied (their sizes stay
+   * available through `handSize`), and the partner of a Sauspiel is only kept once it is known to the viewer.
+   * The AI and the trainer work on such a copy, so they cannot look into other hands.
+   */
+  redact(viewer: Seat): Round {
+    const r = this.clone();
+    r.counts = SEATS.map(s => this.handSize(s));
+    const own = <T>(arr: T[][], empty: () => T[]) => arr.map((x, s) => (s === viewer ? x.slice() : empty()));
+    r.hands = own(this.hands, () => []);
+    r.initialHands = own(this.initialHands, () => []);
+    (r as { first4: Card[][] }).first4 = own(this.first4, () => []);
+    if (this.game?.type === 'sau' && !this.revealed && viewer !== this.partner) r.partner = null;
+    return r;
   }
 
   turn(): Seat {
@@ -201,6 +227,7 @@ export class Round {
     r.won = this.won.slice();
     r.played = new Set(this.played);
     r.voids = this.voids.map(v => new Set(v));
+    r.counts = this.counts?.slice() ?? null;
     return r;
   }
 }

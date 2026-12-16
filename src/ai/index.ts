@@ -9,6 +9,7 @@ export * from './bidding';
 export * from './evaluate';
 export * from './heuristic';
 export * from './montecarlo';
+export * from './agent';
 
 /** Playing strength of an AI opponent. */
 export type Strength = 'anfaenger' | 'stammtisch' | 'profi';
