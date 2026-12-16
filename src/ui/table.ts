@@ -5,6 +5,7 @@ import { cardSVG, BACK } from '../art/cards';
 import { portrait } from '../art/portraits';
 import { KRUG } from '../art/props';
 import { $, $$, esc, eurPlain, cls } from './dom';
+import { tavern } from './view3d';
 import { S, KONTO } from './state';
 
 /** Who sits where (seats 1..3 are characters; seat 0 is the human). */
@@ -29,7 +30,7 @@ export function renderSeats(): void {
   for (const i of [1, 2, 3] as const) {
     const c = charAt(i);
     $('#s' + i).innerHTML = `<div style="position:relative"><div class="bild">${portrait(c.look)}</div>${KRUG}</div>
-<div class="name">${esc(c.name)}</div><div class="titel">${esc(c.title)}</div><div class="info" id="info${i}"></div><div class="backs" id="backs${i}"></div>`;
+<div class="name">${esc(c.name)}</div><div class="titel">${esc(c.title)}</div><div class="info" id="info${i}"></div><div class="backs" id="backs${i}"></div><div class="gespielt" id="gesp${i}"></div>`;
   }
 }
 
@@ -161,7 +162,29 @@ export function renderHandCards(list: Card[]): void {
     .join('');
 }
 
+/**
+ * In the 3D view, the card a player just put on the table is also shown flat next to them, so it can be
+ * read at a glance. `null` takes it away.
+ */
+export function showPlayed(s: Seat, c: Card | null): void {
+  let el = document.getElementById('gesp' + s);
+  if (!el && s === 0) {
+    el = document.createElement('div');
+    el.className = 'gespielt';
+    el.id = 'gesp0';
+    $('#app').appendChild(el);
+  }
+  if (!el) return;
+  el.innerHTML = c ? `<div class="card" aria-label="${esc(cardName(c))}">${cardSVG(c)}</div>` : '';
+}
+
+export function clearPlayed(): void {
+  for (const s of [0, 1, 2, 3] as const) showPlayed(s, null);
+}
+
 export function clearTrick(): void {
+  tavern()?.clear();
+  clearPlayed();
   $$('.slot').forEach(s => (s.innerHTML = ''));
 }
 

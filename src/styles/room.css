@@ -164,3 +164,100 @@
     radial-gradient(circle at 83% 30%, transparent 18px, rgba(60, 30, 10, 0.18) 19px 21px, transparent 22px),
     repeating-radial-gradient(ellipse 140% 30% at 30% 60%, transparent 0 22px, rgba(0, 0, 0, 0.05) 22px 24px);
 }
+
+/* ---- 3D tavern ---- */
+#szene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 0;
+}
+body.d3 #app {
+  background: #050302;
+}
+body.d3 #wand,
+body.d3 #tisch,
+body.d3 #stich,
+body.d3 .backs {
+  display: none;
+}
+#laden3d {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 60;
+  min-width: 220px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: rgba(20, 10, 4, 0.88);
+  color: #f3d48a;
+  font-family: var(--kreide);
+  text-align: center;
+}
+#laden3d i {
+  display: block;
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.15);
+}
+#laden3d s {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--gold);
+  transition: width 0.2s;
+}
+
+/* In the 3D view: the card just played, flat next to the player. */
+.gespielt {
+  display: none;
+}
+body.d3 .gespielt {
+  display: block;
+  position: absolute;
+  z-index: 4;
+  width: clamp(44px, 5.5vw, 66px);
+  pointer-events: none;
+}
+body.d3 .gespielt:empty {
+  display: none;
+}
+body.d3 .gespielt .card {
+  width: 100%;
+  aspect-ratio: 100 / 160;
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+  animation: gespielt-ein 0.18s ease-out;
+}
+body.d3 .gespielt .card svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+body.d3 #s1 .gespielt {
+  left: calc(100% + 6px);
+  top: 0;
+}
+body.d3 #s3 .gespielt {
+  right: calc(100% + 6px);
+  top: 0;
+}
+body.d3 #s2 .gespielt {
+  left: calc(100% + 6px);
+  top: 0;
+}
+body.d3 #gesp0 {
+  left: 12px;
+  bottom: 16px;
+}
+@keyframes gespielt-ein {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}

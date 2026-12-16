@@ -1,0 +1,177 @@
+import * as THREE from 'three';
+import type { Card, Seat } from '../engine';
+import { fullDeck } from '../engine/cards';
+import type { CreateTavern, Tavern, TavernOptions } from './api';
+import { CardTable } from './cards';
+import { createPost } from './post';
+import { buildRoom } from './scene';
+import { Tweens, easeInOut } from './tween';
+
+/**
+ * Entry point of the 3D tavern, loaded on demand. Owns the renderer, the camera director (opening dolly,
+ * idle breathing, mouse parallax, impact shake) and the render loop; the room and the cards do the rest.
+ */
+
+export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: TavernOptions): Tavern => {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  const hoch = opts.quality === 'hoch';
+  let ratio = Math.min(window.devicePixelRatio, 1.5);
+  const minRatio = hoch ? 1 : 0.75;
+  renderer.setPixelRatio(ratio);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.95;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = hoch ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+  // Shadows are only redrawn while something moves: most of the time the table is still.
+  renderer.shadowMap.autoUpdate = false;
+  let shadowFrames = 10;
+
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 30);
+  const tw = new Tweens();
+  let shakeAmp = 0;
+  const cards = new CardTable(tw, opts.speed, opts.sound, s => (shakeAmp = Math.max(shakeAmp, s)));
+
+  // Camera rig: `pose` is where the director wants the camera, the rest is added on top every frame.
+  const pose = { pos: new THREE.Vector3(), look: new THREE.Vector3(0, 0.74, -0.02), fov: 38 };
+  const mouse = new THREE.Vector2();
+  const mouseNow = new THREE.Vector2();
+  const framing = () => {
+    const a = camera.aspect;
+    // Wide screens: a seated, cinematic view. Narrower ones: fit the table's width and look down more
+    // steeply, so the cards at the sides stay in the picture on a phone held upright.
+    if (a >= 1.2) return { pos: new THREE.Vector3(0, 1.92, 1.42), fov: 40 };
+    const hfov = THREE.MathUtils.degToRad(a >= 0.8 ? 56 : 52);
+    const fov = Math.min(95, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hfov / 2) / a)));
+    // Stay in front of the lantern, which hangs over the middle of the table.
+    const dir = new THREE.Vector3(0, 1.4, a >= 0.8 ? 1.2 : 1.05).normalize();
+    const dist = 1.0 / Math.tan(hfov / 2);
+    return { pos: pose.look.clone().addScaledVector(dir, dist), fov };
+  };
+
+  let disposed = false;
+  let post: ReturnType<typeof createPost> | null = null;
+  let room: Awaited<ReturnType<typeof buildRoom>> | null = null;
+
+  const resize = () => {
+    const w = canvas.clientWidth || window.innerWidth;
+    const h = canvas.clientHeight || window.innerHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    const f = framing();
+    pose.pos.copy(f.pos);
+    pose.fov = f.fov;
+    camera.fov = f.fov;
+    camera.updateProjectionMatrix();
+    post?.setSize(w, h);
+    shadowFrames = 3;
+  };
+  const ro = new ResizeObserver(resize);
+  ro.observe(canvas);
+  const onMove = (e: PointerEvent) =>
+    mouse.set(e.clientX / window.innerWidth - 0.5, e.clientY / window.innerHeight - 0.5);
+  window.addEventListener('pointermove', onMove);
+
+  // If the machine can't keep up, render fewer pixels rather than stutter.
+  let slow = 0;
+  const watchSpeed = (dt: number) => {
+    slow = dt > 1 / 45 ? slow + 1 : Math.max(0, slow - 2);
+    if (slow > 60 && ratio > minRatio) {
+      ratio = Math.max(minRatio, ratio - 0.25);
+      renderer.setPixelRatio(ratio);
+      resize();
+      slow = 0;
+    }
+  };
+
+  const t0 = performance.now();
+  let last = t0;
+  let intro = 0;
+  let frameNo = 0;
+  const frame = () => {
+    if (disposed) return;
+    const now = performance.now();
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    const t = (now - t0) / 1000;
+    const moving = tw.busy;
+    tw.update(now);
+    // On the lighter setting, a still table is drawn at half rate to save battery and heat.
+    const skip = !hoch && !moving && shakeAmp < 0.001 && intro >= 1 && (frameNo++ & 1) === 1;
+    if (!document.hidden && room && post && !skip) {
+      renderer.shadowMap.needsUpdate = moving || shadowFrames-- > 0;
+      room.update(t, dt);
+      mouseNow.lerp(mouse, 1 - Math.exp(-dt * 3));
+      // Opening shot: from the doorway in to the table.
+      const k = easeInOut(Math.min(1, intro));
+      intro += dt / 1.6;
+      const start = pose.pos.clone().add(new THREE.Vector3(0.9, 0.5, 1.6));
+      camera.position.lerpVectors(start, pose.pos, k);
+      camera.position.x += Math.sin(t * 0.21) * 0.012 + mouseNow.x * 0.07;
+      camera.position.y += Math.sin(t * 0.17) * 0.007 - mouseNow.y * 0.04;
+      if (shakeAmp > 0.001) {
+        camera.position.x += (Math.random() - 0.5) * 0.018 * shakeAmp;
+        camera.position.y += (Math.random() - 0.5) * 0.012 * shakeAmp;
+        shakeAmp *= Math.exp(-dt * 9);
+      }
+      camera.lookAt(pose.look);
+      post.render();
+      watchSpeed(dt);
+    }
+    // Keep tweens running (and the game going) while the tab is in the background.
+    if (document.hidden) setTimeout(frame, 50);
+    else requestAnimationFrame(frame);
+  };
+  // Browsers throttle animation frames for hidden or covered views; the game must never wait on them.
+  const watchdog = window.setInterval(() => {
+    if (performance.now() - last > 120) tw.update(performance.now());
+  }, 100);
+
+  const ready = (async () => {
+    await cards.init();
+    room = await buildRoom(renderer, opts.assets, opts.quality, p => opts.progress?.(p));
+    if (disposed) return;
+    room.scene.add(cards.root);
+    resize();
+    post = createPost(renderer, room.scene, camera, opts.quality);
+    resize();
+    // Compile shaders before the first visible frame to avoid a stutter.
+    await renderer.compileAsync(room.scene, camera);
+    cards.preload(fullDeck());
+    if (import.meta.env.DEV) Object.assign(window, { __tavern: { renderer, camera, scene: room.scene, cards, pose } });
+    frame();
+  })();
+
+  return {
+    ready,
+    deal: (order: readonly Seat[], perPacket: number, pass: 0 | 1) => cards.deal(order, perPacket, pass),
+    play: (seat: Seat, card: Card, slam: boolean) => cards.play(seat, card, slam),
+    collect: (w: Seat) => cards.collect(w),
+    clear: () => {
+      cards.clear();
+      shadowFrames = 2;
+    },
+    sync: (backs, trick) => {
+      cards.sync(backs, trick);
+      shadowFrames = 3;
+    },
+    shake: () => (shakeAmp = 1),
+    dispose() {
+      disposed = true;
+      clearInterval(watchdog);
+      tw.finishAll();
+      ro.disconnect();
+      window.removeEventListener('pointermove', onMove);
+      post?.dispose();
+      room?.scene.traverse(o => {
+        const m = o as THREE.Mesh;
+        m.geometry?.dispose();
+        const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : [];
+        for (const mat of mats) {
+          for (const v of Object.values(mat)) if (v instanceof THREE.Texture) v.dispose();
+          mat.dispose();
+        }
+      });
+      renderer.dispose();
+    },
+  };
+};

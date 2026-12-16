@@ -1,11 +1,22 @@
 import '../styles/index.css';
-import { CARD_DEFS } from '../art/cards';
+import { CARD_DEFS, cardSVG } from '../art/cards';
 import { PORTRAIT_DEFS } from '../art/portraits';
 import { GEWEIH, HERRGOTTSWINKEL, fenster } from '../art/props';
 import { $, setSpeed, sleep } from './dom';
 import { S, SPEED, PARAMS, saveSettings } from './state';
 import { SND, ambience } from './sound';
-import { seatTable, seatWith, renderSeats, renderTafel, renderFilz, renderHand, say, charAt } from './table';
+import {
+  setBacks,
+  showPlayed,
+  seatTable,
+  seatWith,
+  renderSeats,
+  renderTafel,
+  renderFilz,
+  renderHand,
+  say,
+  charAt,
+} from './table';
 import { quipFor } from '../characters';
 import { initHandInput, waitingForHuman } from './input';
 import {
@@ -21,6 +32,7 @@ import {
 import { openSchool } from './school';
 import { banner } from './anim';
 import { live, runde, tipp } from './game';
+import { disable3d, enable3d } from './view3d';
 import { activeTour, chooseFormat, resumeTour, tourChars, tourMenu } from './turnier';
 
 function decorate(): void {
@@ -38,6 +50,34 @@ function syncSettings(): void {
   ton.textContent = S.ton ? 'Ton an' : 'Ton aus';
   ambience(S.ambiente);
   if (live.R && waitingForHuman()) renderHand(live.R, true);
+  syncView();
+}
+
+/** Classic table or 3D tavern; switching works in the middle of a game. */
+function syncView(): void {
+  const view = PARAMS.get('ansicht') ?? S.ansicht;
+  if (view !== '3d') {
+    if (document.body.classList.contains('d3')) {
+      disable3d();
+      restoreTable();
+    }
+    return;
+  }
+  void enable3d(() => ({
+    backs: live.R ? live.R.hands.map(h => h.length) : [0, 0, 0, 0],
+    trick: live.R ? live.R.trick : [],
+  })).then(ok => {
+    if (!ok) banner('3D geht do ned', 'Da Wirt bleibt beim klassischen Tisch', 2600);
+    else for (const p of live.R?.trick ?? []) showPlayed(p.seat, p.card);
+  });
+}
+
+/** Puts the current state back on the 2D table after leaving the 3D view. */
+function restoreTable(): void {
+  const R = live.R;
+  if (!R) return;
+  for (const s of [1, 2, 3] as const) setBacks(s, R.hands[s]!.length);
+  for (const p of R.trick) $('.slot' + p.seat).innerHTML = `<div class="card">${cardSVG(p.card)}</div>`;
 }
 
 let dlgBusy = false;

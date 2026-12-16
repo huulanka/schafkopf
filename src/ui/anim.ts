@@ -3,8 +3,9 @@ import type { Round } from '../engine/round';
 import { cardSVG, BACK } from '../art/cards';
 import { $, $$, esc, getSpeed } from './dom';
 import { SND } from './sound';
-import { renderHand, renderHandCards, setBacks } from './table';
+import { clearPlayed, renderHand, renderHandCards, setBacks, showPlayed } from './table';
 import { sortHand } from '../engine';
+import { tavern } from './view3d';
 
 interface Box {
   left: number;
@@ -65,6 +66,15 @@ export function seatRect(s: Seat): Box {
 }
 
 export async function dealAnim(R: Round, pass: 0 | 1): Promise<void> {
+  const t = tavern();
+  if (t) await t.deal(R.order, R.perHand / 2, pass);
+  else await dealFlat(R);
+  for (const s of [1, 2, 3] as const) setBacks(s, pass ? R.perHand : R.perHand / 2);
+  if (pass) renderHand(R, false);
+  else renderHandCards(sortHand(R.firstPacket[0]!));
+}
+
+async function dealFlat(R: Round): Promise<void> {
   const [w, h] = cardSize();
   const deck = rectOf($('#stich'), w, h);
   const jobs: Promise<void>[] = [];
@@ -78,12 +88,14 @@ export async function dealAnim(R: Round, pass: 0 | 1): Promise<void> {
     d += 40;
   }
   await Promise.all(jobs);
-  for (const s of [1, 2, 3] as const) setBacks(s, pass ? R.perHand : R.perHand / 2);
-  if (pass) renderHand(R, false);
-  else renderHandCards(sortHand(R.firstPacket[0]!));
 }
 
 export async function playAnim(s: Seat, c: Card, from: Box, slam = false): Promise<void> {
+  const t = tavern();
+  if (t) {
+    showPlayed(s, c);
+    return t.play(s, c, slam);
+  }
   const slot = $('.slot' + s);
   const [w, h] = cardSize();
   const to = rectOf(slot, w, h);
@@ -95,6 +107,12 @@ export async function playAnim(s: Seat, c: Card, from: Box, slam = false): Promi
 }
 
 export async function collectAnim(w: Seat): Promise<void> {
+  const t = tavern();
+  if (t) {
+    await t.collect(w);
+    clearPlayed();
+    return;
+  }
   const [cw, ch] = cardSize();
   const target = seatRect(w);
   const jobs: Promise<void>[] = [];
@@ -168,6 +186,8 @@ export function funken(at: Box, n = 22): void {
 }
 
 export function shake(): void {
+  const t = tavern();
+  if (t) return t.shake();
   const a = $('#app');
   a.classList.remove('ruettel');
   void a.offsetWidth;
