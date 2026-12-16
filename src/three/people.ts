@@ -39,7 +39,7 @@ const SEAT_DIR = [
 const SEAT_R = 1.0;
 const SEAT_Y = 0.5;
 /** Standing height the models are scaled to; Quaternius figures have big heads, so a bit less than real. */
-const HEIGHT = 1.62;
+const HEIGHT = 1.74;
 
 /** The table top's half width (with a little margin) and the lowest a hand may go over it. */
 const TABLE_HALF = 0.8;
