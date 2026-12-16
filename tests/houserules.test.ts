@@ -54,14 +54,10 @@ describe('Kurzer Schafkopf', () => {
   it('only counts Laufende among the cards in the deck', () => {
     // The opponents (seats 2 and 3) hold all twelve trumps of a short Sauspiel; seat 1 has the Schelln-Sau.
     // Dealt 3 + 3 from forehand: seat s gets cards 3s..3s+2 and 12+3s..14+3s.
-    const R = new Round(
-      3,
-      undefined,
-      [
-        ...['EA', 'E10', 'EK', 'E9', 'GA', 'G10', 'EO', 'GO', 'HO', 'HU', 'SU', 'HA'],
-        ...['S10', 'SK', 'S9', 'GK', 'G9', 'SA', 'SO', 'EU', 'GU', 'H10', 'HK', 'H9'],
-      ] as never,
-    );
+    const R = new Round(3, undefined, [
+      ...['EA', 'E10', 'EK', 'E9', 'GA', 'G10', 'EO', 'GO', 'HO', 'HU', 'SU', 'HA'],
+      ...['S10', 'SK', 'S9', 'GK', 'G9', 'SA', 'SO', 'EU', 'GU', 'H10', 'HK', 'H9'],
+    ] as never);
     R.setGame({ type: 'sau', suit: 'S' }, 0);
     expect(R.partner).toBe(1);
     // The long game has 14 trumps; Herz-Achter and -Siebener are not in the short deck.
