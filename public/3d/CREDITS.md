@@ -7,7 +7,6 @@ They are credited here anyway, with thanks.
 | File                                         | Poly Haven asset                                                                                   |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | models/WoodenChair_01                        | [Wooden Chair 01](https://polyhaven.com/a/WoodenChair_01)                                          |
-| models/lantern_chandelier_01                 | [Lantern Chandelier 01](https://polyhaven.com/a/lantern_chandelier_01)                             |
 | models/vintage_grandfather_clock_01          | [Vintage Grandfather Clock 01](https://polyhaven.com/a/vintage_grandfather_clock_01)               |
 | models/fancy_picture_frame_01                | [Fancy Picture Frame 01](https://polyhaven.com/a/fancy_picture_frame_01)                           |
 | models/jug_01                                | [Jug 01](https://polyhaven.com/a/jug_01)                                                           |

@@ -41,6 +41,10 @@ const SEAT_Y = 0.5;
 /** Standing height the models are scaled to; Quaternius figures have big heads, so a bit less than real. */
 const HEIGHT = 1.62;
 
+/** The table top's half width (with a little margin) and the lowest a hand may go over it. */
+const TABLE_HALF = 0.8;
+const HAND_MIN = 0.83;
+
 const UPPER = /^(Abdomen|Torso|Chest|Neck|Head|Shoulder|UpperArm|LowerArm|Wrist|Index|Middle|Ring|Pinky|Thumb)/;
 
 const CLIPS: Record<Gesture | 'idle', string> = {
@@ -205,6 +209,36 @@ export class People {
       p.mixer.update(dt);
       p.root.updateMatrixWorld(true);
       this.sit(p);
+      this.keepAbove(p);
+    }
+  }
+
+  /** Lifts an arm whose hand or elbow would dip into the table top: rotate the upper arm up at the shoulder. */
+  private keepAbove(p: Sitter): void {
+    const s = new THREE.Vector3();
+    const w = new THREE.Vector3();
+    for (const side of ['L', 'R']) {
+      const upper = p.bones[`UpperArm.${side}`];
+      const lower = p.bones[`LowerArm.${side}`];
+      const wrist = p.bones[`Wrist.${side}`];
+      if (!upper || !lower || !wrist) continue;
+      for (const end of [wrist, lower]) {
+        end.updateWorldMatrix(true, false);
+        end.getWorldPosition(w);
+        if (Math.abs(w.x) > TABLE_HALF || Math.abs(w.z) > TABLE_HALF || w.y >= HAND_MIN) continue;
+        upper.getWorldPosition(s);
+        const v = w.clone().sub(s);
+        const len = v.length();
+        const want = Math.min(0.99, (HAND_MIN - s.y) / len);
+        const flat = Math.hypot(v.x, v.z) || 1e-6;
+        const k = Math.sqrt(1 - want * want) / flat;
+        const to = new THREE.Vector3(v.x * k, want, v.z * k);
+        const delta = new THREE.Quaternion().setFromUnitVectors(v.normalize(), to);
+        const world = upper.getWorldQuaternion(new THREE.Quaternion());
+        const parent = upper.parent!.getWorldQuaternion(new THREE.Quaternion());
+        upper.quaternion.copy(parent.invert().multiply(delta.multiply(world)));
+        upper.updateWorldMatrix(false, true);
+      }
     }
   }
 }
