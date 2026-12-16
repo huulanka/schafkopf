@@ -3,6 +3,8 @@ import type { Card, Seat } from '../engine';
 import { fullDeck } from '../engine/cards';
 import type { CreateTavern, Tavern, TavernOptions } from './api';
 import { CardTable } from './cards';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { People } from './people';
 import { createPost } from './post';
 import { buildRoom } from './scene';
 import { Tweens, easeInOut } from './tween';
@@ -29,22 +31,25 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
   const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 30);
   const tw = new Tweens();
   let shakeAmp = 0;
+  const loader = new GLTFLoader();
+  const people = new People(m => loader.loadAsync(`${opts.assets}people/${m}.glb`));
   const cards = new CardTable(tw, opts.speed, opts.sound, s => (shakeAmp = Math.max(shakeAmp, s)));
 
   // Camera rig: `pose` is where the director wants the camera, the rest is added on top every frame.
-  const pose = { pos: new THREE.Vector3(), look: new THREE.Vector3(0, 0.74, -0.02), fov: 38 };
+  const pose = { pos: new THREE.Vector3(), look: new THREE.Vector3(0, 0.84, -0.12), fov: 38 };
   const mouse = new THREE.Vector2();
   const mouseNow = new THREE.Vector2();
   const framing = () => {
     const a = camera.aspect;
     // Wide screens: a seated, cinematic view. Narrower ones: fit the table's width and look down more
     // steeply, so the cards at the sides stay in the picture on a phone held upright.
-    if (a >= 1.2) return { pos: new THREE.Vector3(0, 1.92, 1.42), fov: 40 };
+    if (a >= 1.2) return { pos: new THREE.Vector3(0, 2.0, 1.95), fov: 40 };
     const hfov = THREE.MathUtils.degToRad(a >= 0.8 ? 56 : 52);
     const fov = Math.min(95, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hfov / 2) / a)));
     // Stay in front of the lantern, which hangs over the middle of the table.
     const dir = new THREE.Vector3(0, 1.4, a >= 0.8 ? 1.2 : 1.05).normalize();
-    const dist = 1.0 / Math.tan(hfov / 2);
+    // Half the width to keep in view: the table plus the shoulders of the people at the sides.
+    const dist = (a >= 0.8 ? 1.3 : 1.12) / Math.tan(hfov / 2);
     return { pos: pose.look.clone().addScaledVector(dir, dist), fov };
   };
 
@@ -100,6 +105,7 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
     if (!document.hidden && room && post && !skip) {
       renderer.shadowMap.needsUpdate = moving || shadowFrames-- > 0;
       room.update(t, dt);
+      people.update(dt);
       mouseNow.lerp(mouse, 1 - Math.exp(-dt * 3));
       // Opening shot: from the doorway in to the table.
       const k = easeInOut(Math.min(1, intro));
@@ -130,7 +136,7 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
     await cards.init();
     room = await buildRoom(renderer, opts.assets, opts.quality, p => opts.progress?.(p));
     if (disposed) return;
-    room.scene.add(cards.root);
+    room.scene.add(cards.root, people.root);
     resize();
     post = createPost(renderer, room.scene, camera, opts.quality);
     resize();
@@ -144,8 +150,19 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
   return {
     ready,
     deal: (order: readonly Seat[], perPacket: number, pass: 0 | 1) => cards.deal(order, perPacket, pass),
-    play: (seat: Seat, card: Card, slam: boolean) => cards.play(seat, card, slam),
-    collect: (w: Seat) => cards.collect(w),
+    play: (seat: Seat, card: Card, slam: boolean) => {
+      people.gesture(seat, slam ? 'slam' : 'play');
+      return cards.play(seat, card, slam);
+    },
+    collect: (w: Seat) => {
+      if (Math.random() < 0.3) people.gesture(w, 'wave');
+      return cards.collect(w);
+    },
+    setPeople: async looks => {
+      await people.seat(looks);
+      shadowFrames = 3;
+    },
+    gesture: (seat, g) => people.gesture(seat, g),
     clear: () => {
       cards.clear();
       shadowFrames = 2;

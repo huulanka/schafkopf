@@ -32,6 +32,7 @@ export function renderSeats(): void {
     $('#s' + i).innerHTML = `<div style="position:relative"><div class="bild">${portrait(c.look)}</div>${KRUG}</div>
 <div class="name">${esc(c.name)}</div><div class="titel">${esc(c.title)}</div><div class="info" id="info${i}"></div><div class="backs" id="backs${i}"></div><div class="gespielt" id="gesp${i}"></div>`;
   }
+  void tavern()?.setPeople([1, 2, 3].map(s => charAt(s as Seat).look));
 }
 
 const moodT: Record<number, number> = {};

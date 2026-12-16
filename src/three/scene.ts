@@ -7,7 +7,7 @@ import { TABLE_TOP } from './cards';
 import { type Drink, Drinks } from './drinks';
 
 /**
- * The tavern room: panelled walls, beams, a dusk window, the Stammtisch under a hanging lantern, chairs,
+ * The tavern room: panelled walls, beams, a dusk window, the Stammtisch under a lamp, chairs,
  * Maßkrüge, smoke and a visible cone of lamp light. Models, textures and the HDRI are CC0 assets from
  * Poly Haven (see public/3d/CREDITS.md); mugs, coasters, smoke and light are built here.
  */
@@ -269,9 +269,8 @@ export async function buildRoom(
   // ---- models ----
   const load = (id: string) => gltf.loadAsync(`${base}models/${id}/${id}.gltf`).then(g => g.scene);
   const env = hdr.loadAsync(`${base}hdri/warm_restaurant_night_1k.hdr`);
-  const [chair, lantern, clock, frame, jug, hdri] = await Promise.all([
+  const [chair, clock, frame, jug, hdri] = await Promise.all([
     load('WoodenChair_01'),
-    load('lantern_chandelier_01'),
     load('vintage_grandfather_clock_01'),
     load('fancy_picture_frame_01'),
     load('jug_01'),
@@ -281,7 +280,7 @@ export async function buildRoom(
     o.traverse(m => {
       if ((m as THREE.Mesh).isMesh) m.castShadow = m.receiveShadow = true;
     });
-  for (const o of [chair, lantern, clock, frame, jug]) shadows(o);
+  for (const o of [chair, clock, frame, jug]) shadows(o);
 
   for (const s of [1, 2, 3]) {
     const [dx, dz] = SEAT_DIR[s]!;
@@ -291,11 +290,8 @@ export async function buildRoom(
     scene.add(c);
   }
 
-  // Hang the lantern so its top touches the ceiling.
-  const lb = new THREE.Box3().setFromObject(lantern);
-  lantern.position.set(0, ROOM.h - lb.max.y, 0);
-  scene.add(lantern);
-  const lampY = ROOM.h - (lb.max.y - lb.min.y) * 0.55;
+  // The light comes from a spot in the ceiling: no fixture hanging into the picture.
+  const lampY = ROOM.h - 0.4;
 
   clock.position.set(2.2, 0, -ROOM.d / 2 + 0.25);
   scene.add(clock);

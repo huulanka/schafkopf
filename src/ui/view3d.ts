@@ -1,4 +1,5 @@
 import type { Card, Seat } from '../engine';
+import type { Look } from '../characters/types';
 import type { CreateTavern, Quality, Tavern } from '../three/api';
 import { $, getSpeed } from './dom';
 import { SND } from './sound';
@@ -32,7 +33,9 @@ async function loadModule(): Promise<{ createTavern: CreateTavern }> {
  * Turns the 3D view on. Resolves false if it cannot run here (no WebGL, opened from a file, offline before
  * the first visit); the 2D table then simply stays.
  */
-export function enable3d(state: () => { backs: number[]; trick: { seat: Seat; card: Card }[] }): Promise<boolean> {
+export function enable3d(
+  state: () => { backs: number[]; trick: { seat: Seat; card: Card }[]; looks: Look[] },
+): Promise<boolean> {
   if (current) return Promise.resolve(true);
   if (loading) return loading;
   loading = (async () => {
@@ -58,6 +61,7 @@ export function enable3d(state: () => { backs: number[]; trick: { seat: Seat; ca
       current = t;
       const s = state();
       t.sync(s.backs, s.trick);
+      await t.setPeople(s.looks);
       document.body.classList.add('d3');
       return true;
     } catch (e) {

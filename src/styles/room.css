@@ -261,3 +261,96 @@ body.d3 #gesp0 {
     opacity: 0;
   }
 }
+
+/* In 3D the people sit at the table themselves: no portrait badge, the name stays. */
+body.d3 .sitz .bild,
+body.d3 .sitz .krug {
+  display: none;
+}
+
+/*
+ * One design language over the 3D scene: dark glass panels with a thin brass edge, Alegreya for text,
+ * Fraktur only for headlines, no glows. The paper props of the classic view (chalkboard, beer mat,
+ * white speech bubbles) give way to it.
+ */
+body.d3 {
+  --glas: rgba(22, 14, 8, 0.72);
+  --kante: rgba(226, 190, 120, 0.38);
+  --creme: #f3e6cc;
+}
+body.d3 #tafel,
+body.d3 #filz,
+body.d3 .blase,
+body.d3 #banner,
+body.d3 .sitz .name {
+  background: var(--glas);
+  border: 1px solid var(--kante);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: var(--creme);
+  text-shadow: none;
+}
+body.d3 #tafel {
+  border-radius: 10px;
+  font-family: Alegreya, serif;
+}
+body.d3 #tafel h3 {
+  font-family: Alegreya, serif;
+  font-weight: 800;
+  color: var(--creme);
+  border-color: var(--kante);
+}
+body.d3 #filz {
+  width: auto;
+  min-width: 150px;
+  height: auto;
+  aspect-ratio: auto;
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+body.d3 #filz::before,
+body.d3 #filz::after {
+  display: none;
+}
+body.d3 #filz .in {
+  width: auto;
+  max-height: none;
+  color: var(--creme);
+}
+body.d3 #filz b {
+  color: #f1c66b;
+}
+body.d3 .blase {
+  border-radius: 10px;
+  font-weight: 600;
+}
+body.d3 .blase::after {
+  background: var(--glas);
+  border: 1px solid var(--kante);
+  border-width: 0 0 1px 1px;
+}
+body.d3 #banner {
+  padding: 12px 28px 14px;
+  border-radius: 12px;
+  font-size: clamp(26px, 4vw, 46px);
+  color: #f1c66b;
+}
+body.d3 #banner small {
+  color: var(--creme);
+}
+body.d3 .sitz .name {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 14px;
+}
+body.d3 .sitz .titel,
+body.d3 .sitz .info {
+  color: rgba(243, 230, 204, 0.75);
+  text-shadow: 0 1px 2px #000;
+}
+/* Resi's speech bubble opens to her right: her card goes to the left. */
+body.d3 #s2 .gespielt {
+  left: auto;
+  right: calc(100% + 8px);
+}
