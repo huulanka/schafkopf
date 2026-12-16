@@ -20,3 +20,9 @@ They are credited here anyway, with thanks.
 
 Cards, Maßkrüge, Weißbier glass, Steinkrug, Bierfilzl, table wear, smoke and the light cone are generated in code
 (`src/three/`), the card faces from the same SVG art as the classic table.
+
+## People
+
+Characters from Quaternius' _Ultimate Modular Characters_, CC0 1.0, via [poly.pizza](https://poly.pizza/u/Quaternius):
+`people/farmer.glb`, `people/business.glb`, `people/hoodie.glb`, `people/woman2.glb`, `people/woman3.glb`.
+Recoloured at runtime; hats, glasses and moustaches are built in code.

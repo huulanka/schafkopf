@@ -261,3 +261,9 @@ body.d3 #gesp0 {
     opacity: 0;
   }
 }
+
+/* In 3D the people sit at the table themselves: no portrait badge, the name stays. */
+body.d3 .sitz .bild,
+body.d3 .sitz .krug {
+  display: none;
+}

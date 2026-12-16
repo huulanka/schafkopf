@@ -66,6 +66,7 @@ import { humanPlay } from './input';
 import { dlg, type ReasonEntry } from './dialogs';
 import { showWirt, hideWirt } from './wirt';
 import { activeTour, afterGame, pts, ptsPlain, roundEnd, tablePoints, tourChars, tourTable } from './turnier';
+import { tavern } from './view3d';
 import type { Tournament } from '../tournament';
 
 /** Live game state shared with the header buttons. */
@@ -194,6 +195,7 @@ export async function runde(): Promise<void> {
       T.apply(d.value);
       if (d.value.yes) {
         SND.klopf();
+        tavern()?.gesture(s, 'slam');
         quip(s, 'klopf', 1, 'smug');
         logReason(s, 'klopft', d.reason);
         await sleep(900);
@@ -293,7 +295,11 @@ export async function runde(): Promise<void> {
     if (k) {
       if (s === 0) say(0, 'Kontra!');
       else quip(s, 'kontra', 1, 'angry');
-      if (bp) setMood(bp, 'shocked');
+      tavern()?.gesture(s, 'slam');
+      if (bp) {
+        setMood(bp, 'shocked');
+        tavern()?.gesture(bp, 'hit');
+      }
       stamp('KONTRA!');
       SND.klopf();
       await sleep(1600);
@@ -313,6 +319,7 @@ export async function runde(): Promise<void> {
     if (re) {
       if (s === 0) say(0, 'Re!');
       else quip(s, 're', 1, 'smug');
+      tavern()?.gesture(s, 'slam');
       stamp('RE!');
       SND.klopf();
       await sleep(1600);

@@ -66,6 +66,7 @@ function syncView(): void {
   void enable3d(() => ({
     backs: live.R ? live.R.hands.map(h => h.length) : [0, 0, 0, 0],
     trick: live.R ? live.R.trick : [],
+    looks: [1, 2, 3].map(s => charAt(s as 1 | 2 | 3).look),
   })).then(ok => {
     if (!ok) banner('3D geht do ned', 'Da Wirt bleibt beim klassischen Tisch', 2600);
     else for (const p of live.R?.trick ?? []) showPlayed(p.seat, p.card);

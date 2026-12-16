@@ -148,9 +148,16 @@ specific to the game built in code: cards from the SVG art, drinks, table wear, 
   shadows, half frame rate while the table is still); shadows only redraw while something moves; the pixel ratio
   drops on its own if frames take too long. `?qualitaet=hoch|mittel` forces a tier.
 
-### 4.1 Next
+### 4.1 People at the table: done
 
-People at the table instead of portrait badges, a 3D hand for the player, and the camera director's cinematic moments.
+Quaternius CC0 characters (via poly.pizza) sit on the chairs instead of portrait badges. Each original gets a
+model by outfit, colours from their portrait look (skin, hair, Janker, Dirndl, Soutane) and code-built hats,
+glasses and moustaches. Legs are posed for sitting every frame; the clips only drive the upper body. They react to
+the game: playing a card, slamming it, knocking, Kontra and Re, the occasional wave after a trick.
+
+### 4.2 Next
+
+A 3D hand for the player and the camera director's cinematic moments.
 
 ## Order of work
 
