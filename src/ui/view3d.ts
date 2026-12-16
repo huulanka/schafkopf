@@ -1,0 +1,81 @@
+import type { Card, Seat } from '../engine';
+import type { CreateTavern, Quality, Tavern } from '../three/api';
+import { $, getSpeed } from './dom';
+import { SND } from './sound';
+
+/**
+ * Switches between the classic 2D table and the 3D tavern. three.js and the scene are a separate module
+ * (dist/3d/tavern.js), loaded only when the 3D view is switched on; the 2D game stays one small file.
+ */
+
+let current: Tavern | null = null;
+let loading: Promise<boolean> | null = null;
+
+export const tavern = (): Tavern | null => current;
+
+function quality(): Quality {
+  const q = new URLSearchParams(location.search).get('qualitaet');
+  if (q === 'hoch' || q === 'mittel') return q;
+  // Phones and tablets, and machines with few cores, get the lighter setting.
+  const touch = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;
+  const weak = (navigator.hardwareConcurrency ?? 8) <= 4;
+  return touch || weak ? 'mittel' : 'hoch';
+}
+
+async function loadModule(): Promise<{ createTavern: CreateTavern }> {
+  // In development Vite serves the TypeScript source; the build ships the module next to index.html.
+  const url = import.meta.env.DEV ? '/src/three/tavern.ts' : new URL('3d/tavern.js', document.baseURI).href;
+  return import(/* @vite-ignore */ url);
+}
+
+/**
+ * Turns the 3D view on. Resolves false if it cannot run here (no WebGL, opened from a file, offline before
+ * the first visit); the 2D table then simply stays.
+ */
+export function enable3d(state: () => { backs: number[]; trick: { seat: Seat; card: Card }[] }): Promise<boolean> {
+  if (current) return Promise.resolve(true);
+  if (loading) return loading;
+  loading = (async () => {
+    const app = $('#app');
+    const canvas = document.createElement('canvas');
+    canvas.id = 'szene';
+    canvas.setAttribute('aria-hidden', 'true');
+    const veil = document.createElement('div');
+    veil.id = 'laden3d';
+    veil.innerHTML = '<b>Da Wirt sperrt auf …</b><i><s></s></i>';
+    app.prepend(canvas);
+    app.appendChild(veil);
+    try {
+      const { createTavern } = await loadModule();
+      const t = createTavern(canvas, {
+        assets: import.meta.env.DEV ? '/3d/' : new URL('3d/', document.baseURI).href,
+        speed: getSpeed,
+        quality: quality(),
+        sound: k => SND[k](),
+        progress: p => veil.querySelector('s')!.style.setProperty('width', Math.round(p * 100) + '%'),
+      });
+      await t.ready;
+      current = t;
+      const s = state();
+      t.sync(s.backs, s.trick);
+      document.body.classList.add('d3');
+      return true;
+    } catch (e) {
+      console.warn('3D tavern unavailable', e);
+      canvas.remove();
+      return false;
+    } finally {
+      veil.remove();
+      loading = null;
+    }
+  })();
+  return loading;
+}
+
+export function disable3d(): void {
+  if (!current) return;
+  current.dispose();
+  current = null;
+  document.body.classList.remove('d3');
+  document.getElementById('szene')?.remove();
+}

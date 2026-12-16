@@ -2,3 +2,4 @@ dist
 coverage
 docs/images
 package-lock.json
+public/3d

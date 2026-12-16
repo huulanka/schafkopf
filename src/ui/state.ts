@@ -19,6 +19,8 @@ export interface Settings extends RuleOptions {
   /** "figur" = every character plays at their own strength. */
   staerke: 'figur' | Strength;
   table: string[];
+  /** Classic 2D table or the 3D tavern (preview). */
+  ansicht: 'klassisch' | '3d';
 }
 
 export const DEFAULTS: Settings = {
@@ -34,6 +36,7 @@ export const DEFAULTS: Settings = {
   trainer: false,
   staerke: 'figur',
   table: DEFAULT_TABLE.slice(),
+  ansicht: 'klassisch',
 };
 
 export interface Konto {

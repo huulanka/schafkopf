@@ -107,6 +107,10 @@ ${cb('derb', 'Derbe Sprüch')}
 <h4>Lernen</h4>
 ${cb('trainer', 'Trainer bewertet meine Züge')}${cb('hilfe', 'Erlaubte Kartn markieren')}
 <h4>Tisch</h4>
+${sel('ansicht', 'Ansicht', [
+  ['klassisch', 'Klassisch'],
+  ['3d', 'Wirtshaus 3D (Vorschau)'],
+])}
 ${sel('tempo', 'Tempo', [
   ['langsam', 'langsam'],
   ['normal', 'normal'],

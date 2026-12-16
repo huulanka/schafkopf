@@ -131,11 +131,26 @@ proportions; illustrated poster artworks of the characters for loading screens a
 - The service worker caches the 3D assets after the first load, so the 3D tavern also works offline.
 - Settings: _Klassisch_ / _Wirtshaus 3D_. Default switches to 3D after review.
 
-### Open decision
+### Asset source (decided)
 
-Where the 3D assets come from: CC0 libraries (for example Poly Haven, ambientCG, Quaternius) adapted to the look, models
-made for the project, or a mix. To be decided at the start of stage 4 with a look-dev prototype (one table, one
-character, one lamp) before the full scene is built.
+CC0 assets from Poly Haven for the room (furniture, textures, HDRI, listed in `public/3d/CREDITS.md`), everything
+specific to the game built in code: cards from the SVG art, drinks, table wear, smoke, light.
+
+### 4.0 Look-dev prototype – status: done
+
+- `src/three/`: room, lamp, light cone with dust, smoke, four kinds of beer, worn table, cards dealt into fans, played
+  into the trick and swept to the winner's pile; camera with an opening dolly, breathing, parallax and impact shake.
+- Delivery as planned: `dist/index.html` stays one file (+3 KB); `dist/3d/tavern.js` (≈190 KB gzip) and the assets
+  (≈17 MB, 1k textures) load only when _Wirtshaus 3D (Vorschau)_ is switched on in the settings or with `?ansicht=3d`.
+- Learned from review: no depth of field and no grain (the cards must stay sharp); card faces are unlit so the lamp
+  never blows them out; the card just played is also shown flat next to the player.
+- Performance: two tiers (phones and machines with ≤ 4 cores get _mittel_: quarter-resolution bloom, simpler
+  shadows, half frame rate while the table is still); shadows only redraw while something moves; the pixel ratio
+  drops on its own if frames take too long. `?qualitaet=hoch|mittel` forces a tier.
+
+### 4.1 Next
+
+People at the table instead of portrait badges, a 3D hand for the player, and the camera director's cinematic moments.
 
 ## Order of work
 
