@@ -227,8 +227,17 @@ body.d3 .gespielt {
 body.d3 .gespielt:empty {
   display: none;
 }
+body.d3 .gespielt {
+  height: auto;
+}
+/* Seat rules size .card for the backs fan: pin the played card to its own shape so the shadow fits it. */
+body.d3 .sitz .gespielt .card,
 body.d3 .gespielt .card {
+  position: static;
   width: 100%;
+  height: auto;
+  margin: 0;
+  transform: none;
   aspect-ratio: 100 / 160;
   border-radius: 6px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);

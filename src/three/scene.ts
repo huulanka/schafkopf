@@ -285,6 +285,8 @@ export async function buildRoom(
   for (const s of [1, 2, 3]) {
     const [dx, dz] = SEAT_DIR[s]!;
     const c = chair.clone();
+    // The model is a 2.3 m throne; bring it down to a Wirtshaus chair with a 1.35 m back.
+    c.scale.setScalar(0.6);
     c.position.set(dx * 1.12, 0, dz * 1.12);
     c.rotation.y = Math.atan2(-dx, -dz) + (Math.random() - 0.5) * 0.25;
     scene.add(c);
