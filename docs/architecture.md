@@ -13,11 +13,13 @@ flowchart TD
   CHAR["characters/ – roster, sayings, banter"]
   TRAIN["training/ – lessons, quiz, trainer"]
   STATS["stats/"]
+  TOUR["tournament/ – field, draw, standings"]
   AI["ai/ – evaluation, bidding, heuristic, Monte Carlo"]
   SIM["sim/ – headless self-play"]
   ENG["engine/ – cards, games, rules, round, scoring"]
 
-  UI --> ART & CHAR & TRAIN & STATS & AI & ENG
+  UI --> ART & CHAR & TRAIN & STATS & AI & ENG & TOUR
+  TOUR --> SIM & CHAR
   TRAIN --> AI --> ENG
   SIM --> AI
   CHAR --> ENG

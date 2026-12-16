@@ -22,3 +22,4 @@ export function quipFor(c: Character, ev: QuipEvent, derb: boolean, rng: () => n
   if (recent.length > 24) recent.shift();
   return line;
 }
+export * from './guests';

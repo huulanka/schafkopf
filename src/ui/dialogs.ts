@@ -197,7 +197,7 @@ export function statsHTML(): string {
   return `<h2>Statistik</h2>
 <div class="kacheln">
 <div class="kachel"><b>${s.games}</b>Spiele</div>
-<div class="kachel"><b>${eurPlain(KONTO.bal[0]!)}</b>Kontostand</div>
+<div class="kachel"><b>${eurPlain(KONTO.bal[0]!)}</b>Kontostand</div>${(s.turniere ?? []).length ? `<div class="kachel"><b>${Math.min(...s.turniere!.map(x => x.place))}.</b>Bester Turnierplatz</div>` : ''}
 <div class="kachel"><b>${eurPlain(s.bestWin)}</b>bester Gwinn</div>
 <div class="kachel"><b>${tot ? Math.round((t.gut / tot) * 100) + ' %' : '–'}</b>gute Züge (Trainer)</div>
 </div>
@@ -245,13 +245,15 @@ export async function stammtischDialog(): Promise<string[]> {
   return S.table;
 }
 
-export function menuHTML(inGame: boolean): string {
+/** `tour`: a short description of a running tournament, which the play button then continues. */
+export function menuHTML(inGame: boolean, tour?: string): string {
   const names = S.table.map(id => byId(id).name).join(', ');
   return `<h2>${inGame ? 'Menü' : "Griaß di im Gold'nen Ochsn!"}</h2>
 ${inGame ? '' : `<div class="start-karten">${(['EO', 'GO', 'HO', 'SO', 'HA'] as const).map((c, i) => `<div class="card" style="--r:${(i - 2) * 9}deg">${cardSVG(c)}</div>`).join('')}</div>`}
 <div class="menue">
-<button class="bt" type="button" data-v="spielen">${inGame ? 'Weiterspuin' : "Pack ma's!"}<small>Am Stammtisch mit ${esc(names)}</small></button>
+<button class="bt" type="button" data-v="spielen">${inGame ? 'Weiterspuin' : "Pack ma's!"}<small>${tour ? esc(tour) : `Am Stammtisch mit ${esc(names)}`}</small></button>
 <button class="bt gruen" type="button" data-v="schule">Schafkopf-Schule<small>Lektionen, Übungen, Trainer</small></button>
+<button class="bt rot" type="button" data-v="turnier">Preisschafkopf<small>${tour ? 'Rangliste, Turnier aufgebn' : 'Turnier mit 24 Leit um Punkte und Preise'}</small></button>
 <button class="bt grau" type="button" data-v="stammtisch">Stammtisch wählen<small>Sechs Originale zur Auswahl</small></button>
 <button class="bt grau" type="button" data-v="statistik">Statistik<small>Gewinnquoten und Lernkurve</small></button>
 <button class="bt grau" type="button" data-v="einst">Einstellungen<small>Tarif, Spiele, Trainer, Ton</small></button>

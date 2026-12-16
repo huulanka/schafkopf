@@ -6,6 +6,8 @@ import type { Round } from './round';
 export interface Tarif {
   sau: number;
   solo: number;
+  /** Price of Schneider, Schwarz and each Laufende (default: the Sauspiel price). */
+  extra?: number;
 }
 export const DEFAULT_TARIF: Tarif = { sau: 10, solo: 50 };
 
@@ -57,9 +59,9 @@ export function gameValue(
   if (g.type === 'bettel') return tarif.solo * x.mult;
   let v =
     (g.type === 'sau' ? tarif.sau : tarif.solo) +
-    (x.schneider ? tarif.sau : 0) +
-    (x.schwarz ? tarif.sau : 0) +
-    x.lauf * tarif.sau;
+    (x.schneider ? (tarif.extra ?? tarif.sau) : 0) +
+    (x.schwarz ? (tarif.extra ?? tarif.sau) : 0) +
+    x.lauf * (tarif.extra ?? tarif.sau);
   if (g.tout) v *= 2;
   if (g.sie) v *= 4;
   return v * x.mult;

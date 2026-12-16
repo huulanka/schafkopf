@@ -30,6 +30,7 @@ Most Schafkopf apps are either online card rooms or bare-bones rule engines. Thi
 | 🎓 **Schafkopf school**     | Eight short lessons (cards & points, trump, following suit, the called ace, solos, bidding, scoring, Ramsch), each with generated exercises. Unlimited free practice.                        |
 | 👨‍🏫 **Trainer at the table** | Optional: the landlord grades your bids and every card you play by Monte-Carlo analysis – and tells you what would have been better and why.                                                 |
 | 🍺 **A real Stammtisch**    | Six characters with backstories, moods, animated portraits and hundreds of situational sayings (switchable _derb_ / _zahm_). Pick your three opponents.                                      |
+| 🏆 **Preisschafkopf**       | A tournament with 24 players at six tables: points instead of money, a new draw every round, a live ranking and a prize table – from the Geschenkkorb to the consolation pack of cards.      |
 | 📈 **Statistics**           | Balance curve, win rate by role and game type, trainer accuracy, highlights.                                                                                                                 |
 | 📱 **Everywhere, offline**  | Responsive down to phone portrait, touch drag & drop, keyboard play, installable PWA that works offline.                                                                                     |
 | 📦 **One file**             | The production build is a single self-contained `index.html` (~160 KB, no images, no runtime dependencies).                                                                                  |
@@ -101,6 +102,7 @@ src/
 ├── ai/          Hand evaluation, bidding, heuristic play and Monte-Carlo search – all with reasons
 ├── training/    Lessons, quiz generators and the move/bid trainer
 ├── characters/  Roster, sayings per character and event, banter between characters
+├── tournament/  Preisschafkopf: field, draw, background tables, standings, prizes
 ├── stats/       Statistics model
 ├── sim/         Headless self-play (used by tests and benchmarks)
 ├── art/         SVG cards, parametric portraits, tavern props

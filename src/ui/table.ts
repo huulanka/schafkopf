@@ -17,6 +17,14 @@ export function seatTable(): void {
   seats.chars = S.table.map(byId);
 }
 
+/** Seat other people than the chosen Stammtisch (for example at a tournament table). */
+export function seatWith(chars: Character[]): void {
+  seats.chars = chars.slice(0, 3);
+}
+
+/** Replaces the Kreidetafel content while set (the tournament shows its points there). */
+export const tafelHook: { html: (() => string) | null } = { html: null };
+
 export function renderSeats(): void {
   for (const i of [1, 2, 3] as const) {
     const c = charAt(i);
@@ -90,6 +98,10 @@ export function setInfo(R: Round | null): void {
 }
 
 export function renderTafel(): void {
+  if (tafelHook.html) {
+    $('#tafel').innerHTML = tafelHook.html();
+    return;
+  }
   const rows = ([0, 1, 2, 3] as Seat[])
     .map(
       i =>

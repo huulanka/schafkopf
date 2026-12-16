@@ -220,8 +220,15 @@ export class Table {
         this.best = null;
         this.bidder = null;
         this.last = null;
-        this.phase = 'klopf';
         this.queue = R.order.slice();
+        if (this.rules.klopfen === false) {
+          this.phase = 'bid';
+          return [
+            { type: 'dealt', packet: 0, dealer: this.dealer },
+            { type: 'dealt', packet: 1, dealer: this.dealer },
+          ];
+        }
+        this.phase = 'klopf';
         return [{ type: 'dealt', packet: 0, dealer: this.dealer }];
       }
       case 'klopf': {
