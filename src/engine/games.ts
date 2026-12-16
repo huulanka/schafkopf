@@ -25,6 +25,8 @@ export interface RuleOptions {
   bock?: boolean;
   /** Stock: when the cards are thrown in, everybody pays into a pot that the next winning party takes. */
   stock?: boolean;
+  /** Klopfen after the first packet (default on; tournaments play without). */
+  klopfen?: boolean;
 }
 
 export const DEFAULT_RULES: RuleOptions = {

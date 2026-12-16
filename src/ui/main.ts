@@ -5,7 +5,7 @@ import { GEWEIH, HERRGOTTSWINKEL, fenster } from '../art/props';
 import { $, setSpeed, sleep } from './dom';
 import { S, SPEED, PARAMS, saveSettings } from './state';
 import { SND, ambience } from './sound';
-import { seatTable, renderSeats, renderTafel, renderFilz, renderHand, say, charAt } from './table';
+import { seatTable, seatWith, renderSeats, renderTafel, renderFilz, renderHand, say, charAt } from './table';
 import { quipFor } from '../characters';
 import { initHandInput, waitingForHuman } from './input';
 import {
@@ -21,6 +21,7 @@ import {
 import { openSchool } from './school';
 import { banner } from './anim';
 import { live, runde, tipp } from './game';
+import { activeTour, chooseFormat, resumeTour, tourChars, tourMenu } from './turnier';
 
 function decorate(): void {
   $('#defs defs').innerHTML = CARD_DEFS + PORTRAIT_DEFS;
@@ -51,10 +52,35 @@ async function open(fn: () => Promise<unknown>): Promise<void> {
 }
 
 /** The main menu. Resolves when the player wants to (continue to) play. */
+/** Seat the tournament table or the chosen Stammtisch, whichever is active. */
+function seatCurrent(): void {
+  const t = activeTour();
+  if (t) seatWith(tourChars(t));
+  else seatTable();
+  renderSeats();
+  renderTafel();
+}
+
+function tourLabel(): string | undefined {
+  const t = activeTour();
+  if (!t) return undefined;
+  return `${t.s.format.label}: Runde ${t.s.round + 1}, Platz ${t.myPlace}`;
+}
+
 async function menu(inGame: boolean): Promise<void> {
   for (;;) {
-    const v = await dlg(menuHTML(inGame), { wide: true });
+    const v = await dlg(menuHTML(inGame, tourLabel()), { wide: true });
     if (v === 'spielen' || v === 'zu') return;
+    if (v === 'turnier') {
+      const t = activeTour();
+      if (t) await tourMenu(t);
+      else if (await chooseFormat()) {
+        if (inGame) banner('Preisschafkopf', 'Nach dem Spiel geht’s ins Nebenzimmer', 2200);
+        else seatCurrent();
+        return;
+      }
+      if (!live.R) seatCurrent();
+    }
     if (v === 'schule')
       return new Promise(res =>
         openSchool(() => {
@@ -66,11 +92,7 @@ async function menu(inGame: boolean): Promise<void> {
       );
     if (v === 'stammtisch') {
       await stammtischDialog();
-      if (!live.R) {
-        seatTable();
-        renderSeats();
-        renderTafel();
-      }
+      if (!live.R) seatCurrent();
     }
     if (v === 'statistik') await dlg(statsHTML(), { wide: true });
     if (v === 'einst') await settingsDialog(syncSettings);
@@ -110,9 +132,8 @@ function registerServiceWorker(): void {
 
 async function main(): Promise<void> {
   decorate();
-  seatTable();
-  renderSeats();
-  renderTafel();
+  resumeTour();
+  seatCurrent();
   renderFilz(null);
   initHandInput();
   wireButtons();
@@ -132,8 +153,7 @@ async function main(): Promise<void> {
     await menu(false);
   }
   SND.klirr();
-  seatTable();
-  renderSeats();
+  seatCurrent();
   const greeter = (1 + Math.floor(Math.random() * 3)) as 1 | 2 | 3;
   say(greeter, quipFor(charAt(greeter), 'greet', S.derb), 3600);
   await sleep(800);

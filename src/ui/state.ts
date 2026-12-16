@@ -71,7 +71,13 @@ const store = {
   },
 };
 
-const K = { s: 'schafkopf.einst.v2', k: 'schafkopf.konto.v2', st: 'schafkopf.stats.v1', p: 'schafkopf.lernen.v1' };
+const K = {
+  s: 'schafkopf.einst.v2',
+  k: 'schafkopf.konto.v2',
+  st: 'schafkopf.stats.v1',
+  p: 'schafkopf.lernen.v1',
+  t: 'schafkopf.turnier.v1',
+};
 
 export const S: Settings = store.get(K.s, structuredClone(DEFAULTS));
 export const KONTO: Konto = store.get<Konto>(K.k, { bal: [0, 0, 0, 0], runde: 0, hist: [], dealer: 3 });
@@ -96,3 +102,22 @@ export const SPEED: Record<Tempo, number> = { langsam: 1.5, normal: 1, schnell: 
 
 /** URL switches for demos and the screenshot script: ?seed=1&autoplay=1&tempo=schnell&open=schule */
 export const PARAMS = new URLSearchParams(location.search);
+
+/** A running tournament (plain data), or null. */
+export const loadTour = <T>(): T | null => {
+  try {
+    const v = localStorage.getItem(K.t);
+    return v ? (JSON.parse(v) as T) : null;
+  } catch {
+    return null;
+  }
+};
+export const saveTour = (state: unknown): void => {
+  if (state) store.set(K.t, state);
+  else
+    try {
+      localStorage.removeItem(K.t);
+    } catch {
+      /* ignore */
+    }
+};

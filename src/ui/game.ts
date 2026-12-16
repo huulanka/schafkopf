@@ -29,6 +29,7 @@ import { S, KONTO, STATS, PARAMS, saveKonto, saveStats } from './state';
 import { SND, vibrate } from './sound';
 import {
   seatTable,
+  seatWith,
   renderSeats,
   renderTafel,
   renderFilz,
@@ -64,6 +65,8 @@ import { askYesNo, humanBid } from './panel';
 import { humanPlay } from './input';
 import { dlg, type ReasonEntry } from './dialogs';
 import { showWirt, hideWirt } from './wirt';
+import { activeTour, afterGame, pts, ptsPlain, roundEnd, tablePoints, tourChars, tourTable } from './turnier';
+import type { Tournament } from '../tournament';
 
 /** Live game state shared with the header buttons. */
 const SEED = PARAMS.has('seed') ? Number(PARAMS.get('seed')) : null;
@@ -147,9 +150,12 @@ function aiValue<K extends Action['type']>(T: Table, s: Seat, type: K): Decision
 
 /** One complete game, from the deal to the settlement. */
 export async function runde(): Promise<void> {
-  const T = tableFor();
-  const before = kontoState();
-  seatTable();
+  const tour = activeTour();
+  const T = tour ? tourTable(tour) : tableFor();
+  // Snapshot of the stored balance (the tournament does not touch it).
+  const before = tour ? '' : kontoState();
+  if (tour) seatWith(tourChars(tour));
+  else seatTable();
   renderSeats();
   T.apply({ type: 'deal' });
   const R = T.round!;
@@ -241,7 +247,7 @@ export async function runde(): Promise<void> {
     );
     quip(randomSeat(), 'zam', 1, 'angry');
     if (paid) SND.klirr();
-    syncKonto(T, before, paid ?? [0, 0, 0, 0]);
+    if (!tour) syncKonto(T, before, paid ?? [0, 0, 0, 0]);
     renderTafel();
     await sleep(2400);
     return;
@@ -267,7 +273,7 @@ export async function runde(): Promise<void> {
     schaum(60);
     SND.klirr();
     await sleep(1800);
-    return abrechnung(T, before);
+    return abrechnung(T, before, tour);
   }
 
   // ---- Kontra / Re ----
@@ -401,7 +407,7 @@ export async function runde(): Promise<void> {
     SND.boo();
     await sleep(2000);
   }
-  return abrechnung(T, before);
+  return abrechnung(T, before, tour);
 }
 
 function trainerFeedback(before: Round, c: Card): void {
@@ -416,23 +422,31 @@ function trainerFeedback(before: Round, c: Card): void {
   }
 }
 
-async function abrechnung(T: Table, before: string): Promise<void> {
+async function abrechnung(T: Table, before: string, tour: Tournament | null): Promise<void> {
   const R = T.round!;
   const r = T.last!;
   const g = R.game!;
   const total = totalDeltas(r);
-  syncKonto(T, before, total);
-  KONTO.runde++;
-  KONTO.hist.push({
-    n: KONTO.runde,
-    g: gname(g) + (g.type === 'ramsch' ? '' : ' (' + nameOf(R.player!) + ')'),
-    d: total,
-  });
-  if (KONTO.hist.length > 60) KONTO.hist.shift();
-  saveKonto();
-  recordGame(STATS, R, r, KONTO.bal[0]!);
-  saveStats();
+  if (tour) {
+    // Tournament games count points, not money; the money balance and its statistics stay untouched.
+    afterGame(tour, total, T.dealer);
+  } else {
+    syncKonto(T, before, total);
+    KONTO.runde++;
+    KONTO.hist.push({
+      n: KONTO.runde,
+      g: gname(g) + (g.type === 'ramsch' ? '' : ' (' + nameOf(R.player!) + ')'),
+      d: total,
+    });
+    if (KONTO.hist.length > 60) KONTO.hist.shift();
+    saveKonto();
+    recordGame(STATS, R, r, KONTO.bal[0]!);
+    saveStats();
+  }
   renderTafel();
+  const money = tour ? pts : eur;
+  const moneyPlain = tour ? ptsPlain : eurPlain;
+  const standing = tour ? tablePoints(tour) : KONTO.bal;
 
   const me = total[0]!;
   if (me > 0) {
@@ -504,7 +518,9 @@ async function abrechnung(T: Table, before: string): Promise<void> {
   if (r.re) m.push('Re');
   if (r.bock) m.push(r.bock > 1 ? 'Doppelbock' : 'Bock');
   if (m.length) lines.push(m.join(' · ') + ` – Faktor ${r.mult}`);
-  lines.push(`Wert: ${eurPlain(r.value)}${g.type !== 'sau' && g.type !== 'ramsch' ? ' pro Gegner' : ''}`);
+  lines.push(
+    `Wert: ${moneyPlain(r.value)}${tour ? ' Punkt' : ''}${g.type !== 'sau' && g.type !== 'ramsch' ? ' pro Gegner' : ''}`,
+  );
   if (r.stock)
     lines.push(
       `<b>Stock!</b> ${r.stock.seats.map(s => esc(nameOf(s))).join(' und ')} ${r.stock.seats.length > 1 ? 'kriagn' : s0(r.stock.seats) ? 'kriagst' : 'kriagt'} ${eurPlain(r.stock.each)}${r.stock.seats.length > 1 ? ' pro Kopf' : ''} aus'm Stock.`,
@@ -514,9 +530,9 @@ async function abrechnung(T: Table, before: string): Promise<void> {
   const title = me > 0 ? 'Gwonna!' : me < 0 ? 'Verlorn!' : 'Ausgleich';
   if (r.schwarz && !g.sie) stamp('SCHWARZ!');
   else if (r.schneider && g.type !== 'ramsch') stamp('SCHNEIDER!');
-  const tbl = `<table><thead><tr><th></th><th class="r">Augn</th><th class="r">Stich</th><th class="r">Gwinn</th><th class="r">Konto</th></tr></thead><tbody>${SEATS.map(
+  const tbl = `<table><thead><tr><th></th><th class="r">Augn</th><th class="r">Stich</th><th class="r">${tour ? 'Punkte' : 'Gwinn'}</th><th class="r">${tour ? 'Gesamt' : 'Konto'}</th></tr></thead><tbody>${SEATS.map(
     i =>
-      `<tr><td>${esc(nameOf(i))}</td><td class="r">${r.taken[i]}</td><td class="r">${r.stiche[i]}</td><td class="r ${cls(total[i]!)}">${eur(total[i]!)}</td><td class="r">${eurPlain(KONTO.bal[i]!)}</td></tr>`,
+      `<tr><td>${esc(nameOf(i))}</td><td class="r">${r.taken[i]}</td><td class="r">${r.stiche[i]}</td><td class="r ${cls(total[i]!)}">${money(total[i]!)}</td><td class="r">${moneyPlain(standing[i]!)}</td></tr>`,
   ).join('')}</tbody></table>`;
   const sprHtml = spr?.[1]
     ? `<p class="spruch"><span class="bild">${portrait(charAt(spr[0]).look, r.deltas[spr[0]]! >= 0 ? 'happy' : 'angry')}</span><span>${esc(nameOf(spr[0]))}: „${esc(spr[1])}“</span></p>`
@@ -525,8 +541,10 @@ async function abrechnung(T: Table, before: string): Promise<void> {
   await sleep(r.schneider || r.schwarz ? 1200 : 300);
   autoClose(2600);
   await dlg(`<h2>${title}</h2><div class="kreide">${lines.map(l => `<div>${l}</div>`).join('')}</div>${tbl}${sprHtml}
-<div class="unten"><button class="bt" type="button" data-v="weiter">Nächste Runde</button></div>`);
-  await banter();
+<div class="unten"><button class="bt" type="button" data-v="weiter">${tour ? 'Nächstes Spiel' : 'Nächste Runde'}</button></div>`);
+  if (tour) {
+    if (tour.roundOver) await roundEnd(tour, autoClose);
+  } else await banter();
 }
 
 const s0 = (seats: Seat[]) => seats.length === 1 && seats[0] === 0;

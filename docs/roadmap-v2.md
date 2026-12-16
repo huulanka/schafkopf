@@ -46,6 +46,8 @@ The AI needs: Monte Carlo sampling for 24 cards, bidding tables for the short de
 
 ### 1.3 Preisschafkopf tournament
 
+_Status: done. Three formats (2 × 8, 3 × 16, 3 × 32 games); background tables use the fast heuristic so the page does not freeze between games._
+
 - Point scoring instead of money (configurable, default close to common club tournaments: Sauspiel 20, solo games 50,
   plus Schneider, Schwarz and Laufende; Tout and Sie double).
 - Format: several rounds of a fixed number of games (default 3 × 32), **table change** between rounds against a field

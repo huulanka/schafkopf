@@ -19,6 +19,23 @@ export interface Stats {
   highlights: { schneider: number; schwarz: number; sie: number; tout: number; durchmarsch: number };
   bestWin: number;
   worstLoss: number;
+  /** Finished tournaments, newest last (last 20). */
+  turniere?: TournamentResult[];
+}
+
+export interface TournamentResult {
+  /** Date as YYYY-MM-DD. */
+  date: string;
+  format: string;
+  place: number;
+  of: number;
+  points: number;
+}
+
+export function recordTournament(s: Stats, r: TournamentResult): Stats {
+  (s.turniere ??= []).push(r);
+  if (s.turniere.length > 20) s.turniere.shift();
+  return s;
 }
 
 export const emptyStats = (): Stats => ({
