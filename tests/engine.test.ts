@@ -103,7 +103,7 @@ describe('round', () => {
     const R = new Round(3, mulberry32(1));
     expect(R.hands.every(h => h.length === 8)).toBe(true);
     expect(R.forehand).toBe(0);
-    expect(R.first4[0]).toEqual(R.hands[0]!.slice(0, 4));
+    expect(R.firstPacket[0]).toEqual(R.hands[0]!.slice(0, 4));
   });
   it('rejects plays out of turn and illegal cards', () => {
     const R = new Round(3, mulberry32(2));

@@ -12,7 +12,12 @@ import {
   type Action,
   type RuleOptions,
   type Tarif,
+  type TableEvent,
+  type BockReason,
   Table,
+  totalDeltas,
+  bockReason,
+  BOCK_GAMES,
 } from '../engine';
 import { type Strength, type Decision, decide, heuristicPlay } from '../ai';
 import { BANTER, byId, quipFor, type Mood } from '../characters';
@@ -84,18 +89,42 @@ function autoClose(ms: number): void {
 }
 
 /** The session table, kept across games as long as it matches the stored balance. */
+/** The parts of the stored balance the table also keeps, to tell whether both still agree. */
+const kontoState = () => JSON.stringify([KONTO.dealer, KONTO.bal, KONTO.bock ?? [], KONTO.stock ?? 0]);
+const tableState = (T: Table) => JSON.stringify([T.dealer, T.balances, T.bock, T.stock]);
+
+/**
+ * Copy the table's balances, Bock and Stock into the stored balance – unless the balance was reset
+ * during the deal; then only `deltas` are added, and the next deal starts a fresh table.
+ */
+function syncKonto(T: Table, before: string, deltas: number[]): void {
+  if (kontoState() === before) {
+    Object.assign(KONTO, { dealer: T.dealer, bal: T.balances.slice(), bock: T.bock.slice(), stock: T.stock });
+  } else deltas.forEach((d, i) => (KONTO.bal[i]! += d));
+  saveKonto();
+}
+
 function tableFor(): Table {
-  const rules: RuleOptions = { ramsch: S.ramsch, geier: S.geier, farbwenz: S.farbwenz, bettel: S.bettel };
+  const rules: RuleOptions = {
+    ramsch: S.ramsch,
+    geier: S.geier,
+    farbwenz: S.farbwenz,
+    bettel: S.bettel,
+    kurz: !!S.kurz,
+    bock: !!S.bock,
+    stock: !!S.stock,
+  };
   const tarif: Tarif = { sau: S.sau, solo: S.solo };
   let T = live.T;
-  const inSync = T && T.dealer === KONTO.dealer && T.balances.every((b, i) => b === KONTO.bal[i]);
-  if (!T || !inSync) {
+  if (!T || tableState(T) !== kontoState()) {
     T = live.T = new Table({
       rules,
       tarif,
       seed: SEED ?? Math.floor(Math.random() * 2 ** 32),
       dealer: KONTO.dealer,
       balances: KONTO.bal.slice(),
+      bock: KONTO.bock ?? [],
+      stock: KONTO.stock ?? 0,
     });
   } else if (JSON.stringify([T.rules, T.tarif]) !== JSON.stringify([rules, tarif])) {
     T.apply({ type: 'rules', rules, tarif });
@@ -119,6 +148,7 @@ function aiValue<K extends Action['type']>(T: Table, s: Seat, type: K): Decision
 /** One complete game, from the deal to the settlement. */
 export async function runde(): Promise<void> {
   const T = tableFor();
+  const before = kontoState();
   seatTable();
   renderSeats();
   T.apply({ type: 'deal' });
@@ -144,7 +174,7 @@ export async function runde(): Promise<void> {
     if (s === 0) {
       const yes = auto()
         ? aiValue(T, 0, 'klopf').value.yes
-        : await askYesNo('Deine erstn vier Kartn. Klopfst?', 'Klopfa!', 'Ned klopfa');
+        : await askYesNo(`Deine erstn ${R.perHand === 6 ? 'drei' : 'vier'} Kartn. Klopfst?`, 'Klopfa!', 'Ned klopfa');
       T.apply({ type: 'klopf', seat: 0, yes });
       if (yes) {
         SND.klopf();
@@ -170,6 +200,10 @@ export async function runde(): Promise<void> {
   await dealAnim(R, 1);
 
   // ---- Reizen ----
+  let stockPaid: number[] | null = null;
+  const onBid = (ev: TableEvent[]) => {
+    for (const e of ev) if (e.type === 'stock') stockPaid = e.deltas;
+  };
   while (T.phase === 'bid') {
     const s = T.turn!;
     markTurn(s);
@@ -181,14 +215,14 @@ export async function runde(): Promise<void> {
         STATS.bids[a.grade]++;
         showWirt(a.grade, a.text);
       }
-      T.apply({ type: 'bid', seat: 0, game: g });
+      onBid(T.apply({ type: 'bid', seat: 0, game: g }));
       say(0, g ? 'I dad spuin!' : 'Weiter.');
       await sleep(500);
     } else {
       await sleep(650);
       const d = aiValue(T, s, 'bid');
       const g = d.value.game;
-      T.apply(d.value);
+      onBid(T.apply(d.value));
       logReason(s, g ? `sagt ${gname(g)} an` : 'sagt weiter', d.reason);
       if (g) quip(s, g.type === 'sau' ? 'play' : 'playSolo', 1, 'smug');
       else quip(s, 'pass', 0.85);
@@ -197,11 +231,19 @@ export async function runde(): Promise<void> {
   }
   markTurn(-1);
   if (!R.game) {
-    banner('Zamgschmissn!', 'Koaner spuit – es werd neu gebn', 2200);
+    const paid = stockPaid as number[] | null;
+    banner(
+      'Zamgschmissn!',
+      paid
+        ? `Jeder zahlt ${eurPlain(-paid[0]!)} in Stock – jetzt san ${eurPlain(T.stock)} drin`
+        : 'Koaner spuit – es werd neu gebn',
+      2200,
+    );
     quip(randomSeat(), 'zam', 1, 'angry');
+    if (paid) SND.klirr();
+    syncKonto(T, before, paid ?? [0, 0, 0, 0]);
+    renderTafel();
     await sleep(2400);
-    KONTO.dealer = T.dealer;
-    saveKonto();
     return;
   }
   const best = R.game;
@@ -225,7 +267,7 @@ export async function runde(): Promise<void> {
     schaum(60);
     SND.klirr();
     await sleep(1800);
-    return abrechnung(T);
+    return abrechnung(T, before);
   }
 
   // ---- Kontra / Re ----
@@ -359,7 +401,7 @@ export async function runde(): Promise<void> {
     SND.boo();
     await sleep(2000);
   }
-  return abrechnung(T);
+  return abrechnung(T, before);
 }
 
 function trainerFeedback(before: Round, c: Card): void {
@@ -374,26 +416,25 @@ function trainerFeedback(before: Round, c: Card): void {
   }
 }
 
-async function abrechnung(T: Table): Promise<void> {
+async function abrechnung(T: Table, before: string): Promise<void> {
   const R = T.round!;
   const r = T.last!;
   const g = R.game!;
-  // Add the deltas instead of copying the table's balances, so a reset during the game is kept.
-  r.deltas.forEach((d, i) => (KONTO.bal[i]! += d));
+  const total = totalDeltas(r);
+  syncKonto(T, before, total);
   KONTO.runde++;
   KONTO.hist.push({
     n: KONTO.runde,
     g: gname(g) + (g.type === 'ramsch' ? '' : ' (' + nameOf(R.player!) + ')'),
-    d: r.deltas.slice(),
+    d: total,
   });
   if (KONTO.hist.length > 60) KONTO.hist.shift();
-  KONTO.dealer = T.dealer;
   saveKonto();
   recordGame(STATS, R, r, KONTO.bal[0]!);
   saveStats();
   renderTafel();
 
-  const me = r.deltas[0]!;
+  const me = total[0]!;
   if (me > 0) {
     SND.klirr();
     vibrate([15, 40, 15]);
@@ -461,14 +502,21 @@ async function abrechnung(T: Table): Promise<void> {
   if (r.nK) m.push(r.nK + '× klopft');
   if (r.kontra) m.push('Kontra');
   if (r.re) m.push('Re');
+  if (r.bock) m.push(r.bock > 1 ? 'Doppelbock' : 'Bock');
   if (m.length) lines.push(m.join(' · ') + ` – Faktor ${r.mult}`);
   lines.push(`Wert: ${eurPlain(r.value)}${g.type !== 'sau' && g.type !== 'ramsch' ? ' pro Gegner' : ''}`);
+  if (r.stock)
+    lines.push(
+      `<b>Stock!</b> ${r.stock.seats.map(s => esc(nameOf(s))).join(' und ')} ${r.stock.seats.length > 1 ? 'kriagn' : s0(r.stock.seats) ? 'kriagst' : 'kriagt'} ${eurPlain(r.stock.each)}${r.stock.seats.length > 1 ? ' pro Kopf' : ''} aus'm Stock.`,
+    );
+  const bock = T.rules.bock ? bockReason(r) : null;
+  if (bock) lines.push(`<b>Bockrunde!</b> ${BOCK_WHY[bock]} – de nächstn ${BOCK_GAMES} Spiele zählen doppelt.`);
   const title = me > 0 ? 'Gwonna!' : me < 0 ? 'Verlorn!' : 'Ausgleich';
   if (r.schwarz && !g.sie) stamp('SCHWARZ!');
   else if (r.schneider && g.type !== 'ramsch') stamp('SCHNEIDER!');
   const tbl = `<table><thead><tr><th></th><th class="r">Augn</th><th class="r">Stich</th><th class="r">Gwinn</th><th class="r">Konto</th></tr></thead><tbody>${SEATS.map(
     i =>
-      `<tr><td>${esc(nameOf(i))}</td><td class="r">${r.taken[i]}</td><td class="r">${r.stiche[i]}</td><td class="r ${cls(r.deltas[i]!)}">${eur(r.deltas[i]!)}</td><td class="r">${eurPlain(KONTO.bal[i]!)}</td></tr>`,
+      `<tr><td>${esc(nameOf(i))}</td><td class="r">${r.taken[i]}</td><td class="r">${r.stiche[i]}</td><td class="r ${cls(total[i]!)}">${eur(total[i]!)}</td><td class="r">${eurPlain(KONTO.bal[i]!)}</td></tr>`,
   ).join('')}</tbody></table>`;
   const sprHtml = spr?.[1]
     ? `<p class="spruch"><span class="bild">${portrait(charAt(spr[0]).look, r.deltas[spr[0]]! >= 0 ? 'happy' : 'angry')}</span><span>${esc(nameOf(spr[0]))}: „${esc(spr[1])}“</span></p>`
@@ -480,6 +528,13 @@ async function abrechnung(T: Table): Promise<void> {
 <div class="unten"><button class="bt" type="button" data-v="weiter">Nächste Runde</button></div>`);
   await banter();
 }
+
+const s0 = (seats: Seat[]) => seats.length === 1 && seats[0] === 0;
+const BOCK_WHY: Record<BockReason, string> = {
+  re: 'Auf a Re gibt’s an Bock',
+  sechzig: '60 zu 60 – des schreit nach Bock',
+  sie: 'A Sie – do werd bockt',
+};
 
 /** Sometimes two regulars start bickering between games. */
 async function banter(): Promise<void> {

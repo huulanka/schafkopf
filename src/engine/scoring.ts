@@ -11,9 +11,13 @@ export const DEFAULT_TARIF: Tarif = { sau: 10, solo: 50 };
 
 export interface Settlement {
   game: Game;
-  /** 2^(Klopfer + Kontra + Re) */
+  /** 2^(Klopfer + Kontra + Re + Bock) */
   mult: number;
   nK: number;
+  /** Doublings by Bockrunden. */
+  bock: number;
+  /** The Stock this game won, set by the table: every seat in `seats` got `each` cents. */
+  stock?: { seats: Seat[]; each: number };
   kontra: boolean;
   re: boolean;
   taken: number[];
@@ -64,12 +68,13 @@ export function gameValue(
 export function settle(R: Round, tarif: Tarif): Settlement {
   const g = R.game!;
   const nK = R.klopf.filter(Boolean).length;
-  const mult = 2 ** (nK + (R.kontra ? 1 : 0) + (R.re ? 1 : 0));
+  const mult = 2 ** (nK + (R.kontra ? 1 : 0) + (R.re ? 1 : 0) + R.bock);
   const deltas = [0, 0, 0, 0];
   const base = {
     game: g,
     mult,
     nK,
+    bock: R.bock,
     kontra: R.kontra,
     re: R.re,
     taken: R.taken.slice(),
@@ -79,7 +84,7 @@ export function settle(R: Round, tarif: Tarif): Settlement {
   };
 
   if (g.type === 'ramsch') {
-    const durch = R.won.findIndex(n => n === 8);
+    const durch = R.won.findIndex(n => n === R.perHand);
     if (durch >= 0) {
       const v = tarif.solo * mult;
       for (const s of SEATS) deltas[s] = s === durch ? 3 * v : -v;

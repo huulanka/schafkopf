@@ -41,6 +41,10 @@ export interface Konto {
   runde: number;
   hist: { n: number; g: string; d: number[] }[];
   dealer: Seat;
+  /** Remaining games of running Bockrunden. */
+  bock?: number[];
+  /** Money in the Stock, in cents. */
+  stock?: number;
 }
 
 export interface Progress {
@@ -80,7 +84,7 @@ export const saveStats = (): void => store.set(K.st, STATS);
 export const saveProgress = (): void => store.set(K.p, PROGRESS);
 
 export function resetKonto(): void {
-  Object.assign(KONTO, { bal: [0, 0, 0, 0], runde: 0, hist: [] });
+  Object.assign(KONTO, { bal: [0, 0, 0, 0], runde: 0, hist: [], bock: [], stock: 0 });
   saveKonto();
 }
 export function resetStats(): void {

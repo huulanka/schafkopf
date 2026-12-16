@@ -1,4 +1,4 @@
-import { type Card, type Seat, fullDeck, points, rankOf, suitOf, cardName, SUIT_NAME } from '../engine/cards';
+import { type Card, type Seat, points, rankOf, suitOf, cardName, SUIT_NAME } from '../engine/cards';
 import { trickWinner } from '../engine/context';
 import { isSolo } from '../engine/games';
 import type { Round } from '../engine/round';
@@ -22,7 +22,7 @@ export function heuristicPlay(R: Round, seat: Seat): Decision<Card> {
   const lowest = (list: Card[]) =>
     list.slice().sort((a, b) => points(a) - points(b) || (isT(a) ? 1 : 0) - (isT(b) ? 1 : 0) || byStr(a, b))[0]!;
   const wins = (c: Card) => trickWinner([...tcards, c], ctx) === tcards.length;
-  const unseen = fullDeck().filter(c => !R.played.has(c) && !hand.includes(c));
+  const unseen = R.deck.filter(c => !R.played.has(c) && !hand.includes(c));
   const higherOut = (c: Card) => unseen.some(u => ctx.eff(u) === ctx.eff(c) && ctx.str(u) > ctx.str(c));
   const trumpsOut = unseen.filter(isT).length;
   const say = (value: Card, reason: string): Decision<Card> => ({ value, reason });

@@ -162,7 +162,7 @@ describe('what a seat may see', () => {
     const t = newTable(3);
     t.apply({ type: 'deal' });
     const v = t.viewFor(0);
-    expect(v.hand).toEqual(t.round!.first4[0]);
+    expect(v.hand).toEqual(t.round!.firstPacket[0]);
     expect(v.handSizes).toEqual([4, 4, 4, 4]);
   });
 
