@@ -81,6 +81,15 @@ button {
   border-color: #1d4f15;
   box-shadow: 0 3px 0 #1d4f15;
 }
+.bt.blau {
+  background: linear-gradient(#4f8fd0, #24589a);
+  color: #fff;
+  border-color: #163a66;
+  box-shadow: 0 3px 0 #163a66;
+}
+.bt.versteckt {
+  display: none;
+}
 .bt.klein {
   min-height: 40px;
   padding: 6px 10px;

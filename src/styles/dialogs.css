@@ -353,3 +353,83 @@
   opacity: 0.8;
   font-size: 13px;
 }
+
+/* Online table: profile, link with QR code, who sits where */
+.online-ich {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin: 8px 0 4px;
+}
+.online-ich .bild,
+.online-sitze .bild {
+  display: block;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex: none;
+}
+.online-ich .bild svg,
+.online-sitze .bild svg {
+  width: 100%;
+  height: 100%;
+}
+#dlg input[type='text'] {
+  font: inherit;
+  width: 100%;
+  min-height: 40px;
+  margin: 6px 0 10px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 2px solid #3a2f22;
+}
+.online-link {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.online-link > div:last-child {
+  flex: 1 1 220px;
+}
+.online-link .qr {
+  width: 150px;
+  height: 150px;
+  background: #fff;
+  border-radius: 8px;
+  padding: 4px;
+}
+.online-link .qr svg {
+  width: 100%;
+  height: 100%;
+}
+.online-sitze {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding: 0;
+  margin: 14px 0 4px;
+}
+.online-sitze li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+}
+.online-sitze .bild {
+  width: 64px;
+  height: 64px;
+}
+.online-sitze li.ai {
+  opacity: 0.6;
+}
+.online-sitze li.ich b::after {
+  content: ' (du)';
+  font-weight: normal;
+}
+.online-sitze small {
+  font-size: 12px;
+}
