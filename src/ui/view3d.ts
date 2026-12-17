@@ -1,6 +1,6 @@
 import type { Card, Seat } from '../engine';
 import type { Look } from '../characters/types';
-import type { CreateTavern, Quality, Tavern } from '../three/api';
+import type { CreateAtelier, CreateTavern, Quality, Tavern } from '../three/api';
 import { $, getSpeed } from './dom';
 import { SND } from './sound';
 
@@ -23,7 +23,7 @@ function quality(): Quality {
   return touch || weak ? 'mittel' : 'hoch';
 }
 
-async function loadModule(): Promise<{ createTavern: CreateTavern }> {
+async function loadModule(): Promise<{ createTavern: CreateTavern; createAtelier: CreateAtelier }> {
   // In development Vite serves the TypeScript source; the build ships the module next to index.html.
   const url = import.meta.env.DEV ? '/src/three/tavern.ts' : new URL('3d/tavern.js', document.baseURI).href;
   return import(/* @vite-ignore */ url);
@@ -82,4 +82,19 @@ export function disable3d(): void {
   current = null;
   document.body.classList.remove('d3');
   document.getElementById('szene')?.remove();
+}
+
+/** The look-dev view (`?ansicht=atelier`): takes over the page and shows every generated asset. */
+export async function openAtelier(): Promise<void> {
+  const host = document.createElement('div');
+  host.id = 'atelier';
+  document.body.appendChild(host);
+  try {
+    const { createAtelier } = await loadModule();
+    await createAtelier(host, {}).ready;
+    host.dataset.ready = '1';
+  } catch (e) {
+    console.warn('Atelier unavailable', e);
+    host.remove();
+  }
 }

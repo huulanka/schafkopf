@@ -9,6 +9,8 @@ import { createPost } from './post';
 import { buildRoom } from './scene';
 import { Tweens, easeInOut } from './tween';
 
+export { createAtelier } from './atelier';
+
 /**
  * Entry point of the 3D tavern, loaded on demand. Owns the renderer, the camera director (opening dolly,
  * idle breathing, mouse parallax, impact shake) and the render loop; the room and the cards do the rest.
