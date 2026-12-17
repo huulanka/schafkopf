@@ -6,6 +6,8 @@ import { Drinks } from './drinks';
 import { coasterTexture } from './gen/canvas';
 import { PAL } from './gen/palette';
 import { toon } from './gen/stylize';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { type Surface, brass, bullseye, fabric, iron, plaster, surfaceParams, tiles, wood } from './gen/textures';
 
 /**
  * Everything the tavern generates in code, as a list for the Atelier (`?ansicht=atelier`): each exhibit
@@ -57,7 +59,51 @@ function swatches(): THREE.Object3D {
   return g;
 }
 
+/** A material sample: a bevelled tile and a ball, at 512 px. */
+function sample(surf: () => Surface, extra: THREE.MeshStandardMaterialParameters = {}) {
+  return () => {
+    const m = toon({ ...surfaceParams(surf()), ...extra });
+    const g = new THREE.Group();
+    const tile = new THREE.Mesh(new RoundedBoxGeometry(0.3, 0.3, 0.03, 3, 0.008), m);
+    tile.position.set(-0.1, 0.15, 0);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.08, 48, 24), m);
+    ball.position.set(0.16, 0.08, 0.05);
+    g.add(tile, ball);
+    return g;
+  };
+}
+
+const S = 512;
 export const EXHIBITS: Exhibit[] = [
+  {
+    id: 'holz-dielen',
+    label: 'Dielen',
+    group: 'Material',
+    make: sample(() => wood(S, { planks: 6, seed: 2, knots: 3 })),
+  },
+  {
+    id: 'holz-balken',
+    label: 'Balkenholz',
+    group: 'Material',
+    make: sample(() => wood(S, { base: PAL.woodDark, light: PAL.woodMid, seed: 8, rings: 14, knots: 1 })),
+  },
+  { id: 'putz', label: 'Kalkputz', group: 'Material', make: sample(() => plaster(S)) },
+  { id: 'kacheln', label: 'Ofenkacheln', group: 'Material', make: sample(() => tiles(S)) },
+  { id: 'messing', label: 'Messing', group: 'Material', make: sample(() => brass(S), { metalness: 1 }) },
+  { id: 'eisen', label: 'Schmiedeeisen', group: 'Material', make: sample(() => iron(S), { metalness: 0.7 }) },
+  {
+    id: 'butzen',
+    label: 'Butzenscheiben',
+    group: 'Material',
+    make: sample(() => bullseye(S), { emissive: '#6a7fb8', emissiveIntensity: 0.3 }),
+  },
+  {
+    id: 'rauten',
+    label: 'Rautenstoff',
+    group: 'Material',
+    make: sample(() => fabric(S, 'rauten', PAL.blue, PAL.linen, 6)),
+  },
+  { id: 'karo', label: 'Karostoff', group: 'Material', make: sample(() => fabric(S, 'karo', PAL.red, PAL.linen, 8)) },
   { id: 'palette', label: 'Palette', group: 'Material', make: swatches },
   { id: 'mass-hell', label: 'Maß Helles', group: 'Tisch', make: drink('hell') },
   { id: 'mass-dunkel', label: 'Maß Dunkles', group: 'Tisch', make: drink('dunkel') },

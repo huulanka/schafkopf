@@ -27,7 +27,8 @@ const RAMP = /* glsl */ `
 	float nlRaw = dot( geometryNormal, directLight.direction );
 	// Two soft bands: lit and half-lit, with a gentle step between them.
 	float band = smoothstep( -0.08, 0.18, nlRaw ) * 0.7 + smoothstep( 0.42, 0.68, nlRaw ) * 0.3;
-	vec3 irradiance = band * directLight.color;`;
+	vec3 toonIrradiance = band * directLight.color;
+	vec3 irradiance = saturate( nlRaw ) * directLight.color;`;
 
 const RIM = /* glsl */ `
 	{
@@ -43,7 +44,12 @@ function lightsChunk(): string {
   const src = THREE.ShaderChunk.lights_physical_pars_fragment;
   const line = 'vec3 irradiance = dotNL * directLight.color;';
   if (!src.includes(line)) throw new Error('three.js lighting chunk changed: update gen/stylize.ts');
-  patchedChunk = src.replace(line, RAMP);
+  // The ramp lights only the diffuse layer: specular keeps the true cosine, or it would blow up at grazing angles.
+  const diffuse = 'reflectedLight.directDiffuse += irradiance * diffuseBRDF';
+  if (!src.includes(diffuse)) throw new Error('three.js lighting chunk changed: update gen/stylize.ts');
+  patchedChunk = src
+    .replace(line, RAMP)
+    .replace(diffuse, 'reflectedLight.directDiffuse += toonIrradiance * diffuseBRDF');
   return patchedChunk;
 }
 
