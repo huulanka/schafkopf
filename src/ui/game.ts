@@ -299,6 +299,11 @@ async function aiAct(T: Table, s: Seat, phase: Exclude<Phase, 'idle'>): Promise<
 function turnStarts(s: Seat, phase: Exclude<Phase, 'idle'>): void {
   if (phase === 'kontra' || phase === 're') return;
   if (phase !== 'klopf' || s !== 0) markTurn(s);
+  // Now and then somebody who is not on turn takes a sip (3D only).
+  if (Math.random() < 0.07) {
+    const o = randomSeat();
+    if (o !== s) tavern()?.gesture(o, 'drink');
+  }
   const R = live.R!;
   if (phase === 'play' && R.trick.length === 0) {
     const last = R.lastTrick;
@@ -622,6 +627,9 @@ export async function settlementDialog(
             : 'angry'
           : 'neutral';
     setMood(s, mood, 5000);
+    // In 3D the winners raise their glasses; a big loser drowns it.
+    if (r.deltas[s]! > 0) tavern()?.gesture(s, 'cheer');
+    else if (r.deltas[s]! < 0 && Math.random() < 0.5) tavern()?.gesture(s, 'drink');
   }
 
   // What does the table say?

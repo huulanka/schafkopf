@@ -38,6 +38,8 @@ export function renderSeats(): void {
 const moodT: Record<number, number> = {};
 export function setMood(s: Seat, mood: Mood, ms = 2600): void {
   if (s === 0) return;
+  // The 3D figure shows the same face as the portrait.
+  tavern()?.mood(s, mood, mood === 'neutral' ? undefined : ms / 1000);
   const el = document.querySelector('#s' + s + ' .bild');
   if (!el) return;
   el.innerHTML = portrait(charAt(s).look, mood);
@@ -65,7 +67,9 @@ export function say(s: Seat, text: string, ms = 2900): void {
     b.classList.remove('an');
     sitz?.classList.remove('redet');
   }, ms);
-  window.setTimeout(() => sitz?.classList.remove('redet'), Math.min(ms, 300 + text.length * 45));
+  const talk = Math.min(ms, 300 + text.length * 45);
+  window.setTimeout(() => sitz?.classList.remove('redet'), talk);
+  if (s) tavern()?.speaking(s, talk / 1000);
 }
 
 /** Let a character react to an event, with a chance and an optional mood. */
