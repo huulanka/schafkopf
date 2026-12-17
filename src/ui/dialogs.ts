@@ -250,12 +250,12 @@ export async function stammtischDialog(): Promise<string[]> {
 }
 
 /** `tour`: a short description of a running tournament, which the play button then continues. */
-export function menuHTML(inGame: boolean, tour?: string): string {
+export function menuHTML(inGame: boolean, tour?: string, resumed = false): string {
   const names = S.table.map(id => byId(id).name).join(', ');
   return `<h2>${inGame ? 'Menü' : "Griaß di im Gold'nen Ochsn!"}</h2>
 ${inGame ? '' : `<div class="start-karten">${(['EO', 'GO', 'HO', 'SO', 'HA'] as const).map((c, i) => `<div class="card" style="--r:${(i - 2) * 9}deg">${cardSVG(c)}</div>`).join('')}</div>`}
 <div class="menue">
-<button class="bt" type="button" data-v="spielen">${inGame ? 'Weiterspuin' : "Pack ma's!"}<small>${tour ? esc(tour) : `Am Stammtisch mit ${esc(names)}`}</small></button>
+<button class="bt" type="button" data-v="spielen">${inGame || resumed ? 'Weiterspuin' : "Pack ma's!"}<small>${tour ? esc(tour) : resumed ? 'Dei Spiel von vorhin geht weiter' : `Am Stammtisch mit ${esc(names)}`}</small></button>
 <button class="bt gruen" type="button" data-v="schule">Schafkopf-Schule<small>Lektionen, Übungen, Trainer</small></button>
 <button class="bt rot" type="button" data-v="turnier">Preisschafkopf<small>${tour ? 'Rangliste, Turnier aufgebn' : 'Turnier mit 24 Leit um Punkte und Preise'}</small></button>
 <button class="bt grau" type="button" data-v="stammtisch">Stammtisch wählen<small>Sechs Originale zur Auswahl</small></button>

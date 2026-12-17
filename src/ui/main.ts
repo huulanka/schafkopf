@@ -1,4 +1,5 @@
 import '../styles/index.css';
+import { SEATS } from '../engine';
 import { CARD_DEFS, cardSVG } from '../art/cards';
 import { PORTRAIT_DEFS } from '../art/portraits';
 import { GEWEIH, HERRGOTTSWINKEL, fenster } from '../art/props';
@@ -31,7 +32,7 @@ import {
 } from './dialogs';
 import { openSchool } from './school';
 import { banner } from './anim';
-import { live, runde, tipp } from './game';
+import { live, runde, tipp, resumeDeal } from './game';
 import { disable3d, enable3d, openAtelier } from './view3d';
 import { activeTour, chooseFormat, resumeTour, tourChars, tourMenu } from './turnier';
 
@@ -68,7 +69,7 @@ function syncView(): void {
     return;
   }
   void enable3d(() => ({
-    backs: live.R ? live.R.hands.map(h => h.length) : [0, 0, 0, 0],
+    backs: live.R ? SEATS.map(s => live.R!.handSize(s)) : [0, 0, 0, 0],
     trick: live.R ? live.R.trick : [],
     looks: [1, 2, 3].map(s => charAt(s as 1 | 2 | 3).look),
   })).then(ok => {
@@ -81,7 +82,7 @@ function syncView(): void {
 function restoreTable(): void {
   const R = live.R;
   if (!R) return;
-  for (const s of [1, 2, 3] as const) setBacks(s, R.hands[s]!.length);
+  for (const s of [1, 2, 3] as const) setBacks(s, R.handSize(s));
   for (const p of R.trick) $('.slot' + p.seat).innerHTML = `<div class="card">${cardSVG(p.card)}</div>`;
 }
 
@@ -112,9 +113,9 @@ function tourLabel(): string | undefined {
   return `${t.s.format.label}: Runde ${t.s.round + 1}, Platz ${t.myPlace}`;
 }
 
-async function menu(inGame: boolean): Promise<void> {
+async function menu(inGame: boolean, resumed = false): Promise<void> {
   for (;;) {
-    const v = await dlg(menuHTML(inGame, tourLabel()), { wide: true });
+    const v = await dlg(menuHTML(inGame, tourLabel(), resumed), { wide: true });
     if (v === 'spielen' || v === 'zu') return;
     if (v === 'turnier') {
       const t = activeTour();
@@ -178,6 +179,7 @@ function registerServiceWorker(): void {
 async function main(): Promise<void> {
   decorate();
   resumeTour();
+  const resumed = resumeDeal();
   seatCurrent();
   renderFilz(null);
   initHandInput();
@@ -195,7 +197,7 @@ async function main(): Promise<void> {
   } else if (view === 'statistik') {
     await dlg(statsHTML(), { wide: true });
   } else {
-    await menu(false);
+    await menu(false, resumed);
   }
   SND.klirr();
   seatCurrent();

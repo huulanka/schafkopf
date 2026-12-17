@@ -40,6 +40,8 @@ contain no DOM code, so they run unchanged in Vitest and in the Node benchmark s
 | `round.ts`   | The `Round` state machine: dealing, knocking, bidding result, Kontra/Re, tricks, known voids, early end, `clone()` for search                     |
 | `scoring.ts` | Settlement: base tariff, Schneider/Schwarz, _Laufende_, doublings, Ramsch payouts – always zero-sum                                               |
 | `table.ts`   | The `Table` state machine over a whole session: typed actions, events, balances, redacted `roundFor` / `viewFor` per seat, replay from seed + log |
+| `view.ts`    | `roundFromView`: rebuilds a seat's redacted `Round` from its `SeatView` alone (what an online guest gets)                                         |
+| `session.ts` | `driveDeal`: plays one deal on a `Table`, asking an async controller per seat and awaiting the presentation of each action's events               |
 | `rng.ts`     | Seeded `mulberry32` RNG so every deal is reproducible (`?seed=`)                                                                                  |
 
 A round never trusts its caller: `Round.play()` rejects illegal cards, and the tests run
@@ -58,6 +60,12 @@ partner hidden until the viewer can know it; `viewFor(seat)` is the same as plai
 (`ai/agent.ts`) and the trainer only ever get `roundFor`, and a test checks that their decisions
 are identical to the ones on the full deal – the AI provably does not look into other hands.
 
+`roundFromView(view)` goes one step further: it needs no `Table` at all. It deals the viewer's own
+cards into a made-up deck, replays the public plays of the view on the redacted round and so gets
+legal moves, known parties, voids, points and tricks. A test compares it with `roundFor` for every
+seat after every action of many sessions. The browser game renders only from this view, so a seat
+that does not hold the table (an online guest) can use the same UI.
+
 ## AI
 
 See [ai.md](ai.md). Every decision function returns `Decision<T> = { value, reason }`; the
@@ -74,8 +82,10 @@ UI shows the reasons in the _Warum?_ panel and the trainer reuses them for its f
 
 ## UI
 
-`main.ts` wires everything; `game.ts` drives the session `Table` through one deal as an `async` function that awaits the
-human (`input.ts`, `panel.ts`) and animations (`anim.ts`). A global pause gate in `dom.ts`
+`main.ts` wires everything; `game.ts` drives the session `Table` through one deal with `driveDeal`. Each seat has a
+controller: the human answers through `input.ts` and `panel.ts`, the AI seats through `ai/`. The events of every action
+go to a presenter that animates them (`anim.ts`) from seat 0's `SeatView` only, never from the full deal. The running
+deal is stored after every action (seed + log), so a reload carries on where it stopped. A global pause gate in `dom.ts`
 stops the game loop while a dialog or the school is open. State that survives reloads
 (settings, balance, statistics, lesson progress) lives in `localStorage` (`state.ts`).
 

@@ -83,6 +83,8 @@ export interface SeatView {
   stock: number;
   rules: RuleOptions;
   tarif: Tarif;
+  /** The current (or last) deal: its dealer, cards per hand and Bock factor; null before the first deal. */
+  deal: { dealer: Seat; perHand: number; bock: number } | null;
   /** The own cards; during Klopfen only the first packet. */
   hand: Card[];
   handSizes: number[];
@@ -386,6 +388,7 @@ export class Table {
       stock: this.stock,
       rules: this.rules,
       tarif: this.tarif,
+      deal: R ? { dealer: R.dealer, perHand: R.perHand, bock: R.bock } : null,
       hand: r ? r.hands[seat]! : [],
       handSizes: r ? SEATS.map(s => r.handSize(s)) : [0, 0, 0, 0],
       klopf: R ? R.klopf : [false, false, false, false],

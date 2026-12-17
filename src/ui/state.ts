@@ -1,4 +1,4 @@
-import { DEFAULT_RULES, type RuleOptions, type Seat } from '../engine';
+import { DEFAULT_RULES, type RuleOptions, type Seat, type TableSave } from '../engine';
 import type { Strength } from '../ai';
 import { DEFAULT_TABLE } from '../characters';
 import { type Stats, emptyStats } from '../stats/stats';
@@ -80,6 +80,7 @@ const K = {
   st: 'schafkopf.stats.v1',
   p: 'schafkopf.lernen.v1',
   t: 'schafkopf.turnier.v1',
+  d: 'schafkopf.tisch.v1',
 };
 
 export const S: Settings = store.get(K.s, structuredClone(DEFAULTS));
@@ -120,6 +121,25 @@ export const saveTour = (state: unknown): void => {
   else
     try {
       localStorage.removeItem(K.t);
+    } catch {
+      /* ignore */
+    }
+};
+
+/** The table of a deal that is still running (seed + action log), so a reload can carry on with it. */
+export const loadDeal = (): TableSave | null => {
+  try {
+    const v = localStorage.getItem(K.d);
+    return v ? (JSON.parse(v) as TableSave) : null;
+  } catch {
+    return null;
+  }
+};
+export const saveDeal = (save: TableSave | null): void => {
+  if (save) store.set(K.d, save);
+  else
+    try {
+      localStorage.removeItem(K.d);
     } catch {
       /* ignore */
     }

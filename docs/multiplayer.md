@@ -1,6 +1,7 @@
 # Multiplayer concept
 
-Status: **concept; step 1 (the `Table` state machine) is implemented.** This document describes how online play could work while the game stays a single
+Status: **step 1 is implemented** (the `Table` state machine, `driveDeal` with a controller per seat, and a UI that
+renders from one seat's view via `roundFromView`); steps 2–5 are being built. This document describes how online play could work while the game stays a single
 static HTML file on GitHub Pages, with no server of our own to run.
 
 ## Does online play need a server?
