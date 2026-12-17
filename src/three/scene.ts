@@ -1,11 +1,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Quality } from './api';
 import { TABLE_TOP } from './cards';
 import { type Drink, Drinks } from './drinks';
 import { canvasTexture, coasterTexture } from './gen/canvas';
+import { roomEnvironment } from './gen/env';
+import { PAL } from './gen/palette';
+import { stylizeAll, toon } from './gen/stylize';
+import { type Surface, plaster, surfaceParams, texSize, wood } from './gen/textures';
 
 /**
  * The tavern room: panelled walls, beams, a dusk window, the Stammtisch under a lamp, chairs,
@@ -19,7 +22,7 @@ export interface Room {
 }
 
 const ROOM = { w: 7, d: 7, h: 3 };
-const LAMP = 13;
+const LAMP = 11;
 const GLOW = 0.7;
 const SEAT_DIR = [
   [0, 1],
@@ -120,39 +123,37 @@ export async function buildRoom(
 ): Promise<Room> {
   const manager = new THREE.LoadingManager();
   manager.onProgress = (_u, done, total) => progress(done / total);
-  const texLoader = new THREE.TextureLoader(manager);
   const gltf = new GLTFLoader(manager);
-  const hdr = new HDRLoader(manager);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#0b0604');
   scene.fog = new THREE.FogExp2('#1a0e07', 0.09);
 
-  // ---- materials from CC0 textures ----
-  const pbr = (name: string, repeat: [number, number], tint?: string): THREE.MeshStandardMaterial => {
-    const load = (k: string, srgb: boolean) => {
-      const t = texLoader.load(`${base}textures/${name}_${k}.jpg`);
-      t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.repeat.set(...repeat);
-      t.anisotropy = 8;
-      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-      return t;
-    };
-    const arm = load('arm', false);
-    return new THREE.MeshStandardMaterial({
-      map: load('diff', true),
-      normalMap: load('nor', false),
-      aoMap: arm,
-      roughnessMap: arm,
-      metalnessMap: arm,
-      color: tint ?? '#ffffff',
-    });
-  };
-  const floorMat = pbr('floor', [5, 5], '#b89a80');
-  const panelMat = pbr('panel', [5, 1], '#a88566');
-  const plasterMat = pbr('plaster', [4, 1.5], '#e8d2a8');
-  const beamMat = pbr('beam', [1, 6], '#8a6a50');
-  const tableMat = pbr('table', [1.2, 1.2], '#c89a70');
+  // ---- materials, baked from noise at load (see gen/textures.ts) ----
+  const size = texSize(quality === 'hoch');
+  const mat = (
+    surf: Surface,
+    repeat: [number, number],
+    extra: THREE.MeshStandardMaterialParameters & { rim?: number } = {},
+  ) => toon({ ...surfaceParams(surf, repeat), ...extra });
+  const floorMat = mat(
+    wood(size, { planks: 6, base: PAL.woodMid, light: PAL.woodLight, seed: 2, knots: 3 }),
+    [5, 2.5],
+    {
+      rim: 0,
+      normalScale: new THREE.Vector2(0.8, 0.8),
+    },
+  );
+  const panelMat = mat(wood(size, { planks: 5, base: PAL.woodLight, light: PAL.woodPale, seed: 5, rings: 6 }), [6, 1], {
+    rim: 0,
+  });
+  const plasterMat = mat(plaster(size), [3, 1.5], { rim: 0 });
+  const beamMat = mat(wood(size, { base: PAL.woodDark, light: PAL.woodMid, seed: 8, rings: 14, knots: 1 }), [1, 4], {
+    rim: 0.15,
+  });
+  const tableMat = mat(wood(size, { planks: 4, base: PAL.woodLight, light: PAL.woodPale, seed: 3, rings: 7 }), [1, 1], {
+    rim: 0.1,
+  });
 
   // ---- room ----
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w, ROOM.d), floorMat);
@@ -259,13 +260,11 @@ export async function buildRoom(
 
   // ---- models ----
   const load = (id: string) => gltf.loadAsync(`${base}models/${id}/${id}.gltf`).then(g => g.scene);
-  const env = hdr.loadAsync(`${base}hdri/warm_restaurant_night_1k.hdr`);
-  const [chair, clock, frame, jug, hdri] = await Promise.all([
+  const [chair, clock, frame, jug] = await Promise.all([
     load('WoodenChair_01'),
     load('vintage_grandfather_clock_01'),
     load('fancy_picture_frame_01'),
     load('jug_01'),
-    env,
   ]);
   const shadows = (o: THREE.Object3D) =>
     o.traverse(m => {
@@ -302,12 +301,9 @@ export async function buildRoom(
     scene.add(j);
   }
 
-  // ---- environment light from the HDRI (dimmed: the lamp does the work) ----
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromEquirectangular(hdri).texture;
-  scene.environmentIntensity = 0.14;
-  hdri.dispose();
-  pmrem.dispose();
+  // ---- environment light from a procedural stand-in of the room (no HDRI) ----
+  scene.environment = roomEnvironment(renderer);
+  scene.environmentIntensity = 0.35;
 
   // ---- lamp light ----
   const lamp = new THREE.SpotLight('#ffb26a', LAMP, 7, 0.6, 0.65, 1.7);
@@ -443,6 +439,9 @@ gl_FragColor = vec4(uColor * f * h * n * 0.16, 1.); }`,
     scene.add(s);
     smoke.push({ s, v: 0.03 + Math.random() * 0.05, base });
   }
+
+  // Everything standard-shaded gets the house look: soft toon ramp and warm rim.
+  stylizeAll(scene);
 
   const coneMat = cone.material;
   return {

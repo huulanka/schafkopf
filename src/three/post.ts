@@ -20,6 +20,7 @@ void main(){
   float l = dot(c, vec3(.299, .587, .114));
   c = mix(c, c * vec3(1.05, 1.0, .92), smoothstep(.4, .95, l));
   c = mix(c, c * vec3(.9, .98, 1.06), 1. - smoothstep(.0, .3, l));
+  c = mix(vec3(l), c, 1.12);
   c = (c - .5) * 1.05 + .5;
   vec2 d = vUv - .5;
   c *= 1. - smoothstep(.18, .7, dot(d, d)) * .45;

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CreateAtelier } from './api';
 import { EXHIBITS, type Exhibit } from './exhibits';
+import { roomEnvironment } from './gen/env';
 import { PAL } from './gen/palette';
 import { stylizeAll, toon } from './gen/stylize';
 import { createPost } from './post';
@@ -45,7 +46,7 @@ export const createAtelier: CreateAtelier = (host, opts) => {
   const camera = new THREE.PerspectiveCamera(30, 1, 0.02, 60);
 
   // The tavern's light, on a stage: warm key from above the front, cool dusk from behind, a dim sky fill.
-  const key = new THREE.DirectionalLight(PAL.lamp, 1.8);
+  const key = new THREE.DirectionalLight(PAL.lamp, 2.4);
   key.position.set(-3, 6, 5);
   key.castShadow = true;
   key.shadow.mapSize.setScalar(2048);
@@ -55,6 +56,8 @@ export const createAtelier: CreateAtelier = (host, opts) => {
   dusk.position.set(4, 3, -5);
   const sky = new THREE.HemisphereLight(PAL.fillSky, PAL.fillGround, 0.9);
   scene.add(key, key.target, dusk, sky);
+  scene.environment = roomEnvironment(renderer);
+  scene.environmentIntensity = 0.5;
 
   const floorMat = toon({ color: PAL.woodDark, roughness: 0.9, rim: 0 });
   const plinthMat = toon({ color: PAL.woodMid, roughness: 0.7, rim: 0.2 });
@@ -195,7 +198,7 @@ export const createAtelier: CreateAtelier = (host, opts) => {
     } else {
       // Frame the whole grid from the front, a little from above.
       const w = (cols * CELL) / Math.min(camera.aspect, 1.6);
-      const d = Math.max(w, rows * CELL * 1.2) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) + 1;
+      const d = (Math.max(w, rows * CELL * 1.2) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))) * 1.2 + 1.5;
       wantLook.set(0, 0.25, 0);
       wantPos.set(0, d * 0.5, d * 0.87);
     }
