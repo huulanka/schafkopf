@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Look } from '../../characters/types';
 import { PAL } from '../gen/palette';
 import { type Paint, type PrimOptions, Sculpt, type V3, paint } from '../gen/sdf';
+import { isWoman } from './sculpt-head';
 
 /**
  * The clothed body of an Original as one sculpt, in its seated bind pose: pelvis, belly, chest and
@@ -92,7 +93,7 @@ interface Dress {
 
 function dress(l: Look): Dress {
   const cloth = (c: string) => paint(c, 0, 1);
-  const woman = l.outfit === 'dirndl';
+  const woman = isWoman(l);
   const base = { waist: woman ? 0.115 : 0.14, chest: woman ? 0.13 : 0.155, socks: null, robe: null };
   switch (l.outfit) {
     case 'janker':
@@ -165,7 +166,8 @@ export function planBody(l: Look, j: Joints): Sculpt {
   const d = dress(l);
   const s = new Sculpt(d.jacket);
   const on = (bone: BoneName, o: PrimOptions = {}): PrimOptions => ({ ...o, bone: B(bone) });
-  const woman = l.outfit === 'dirndl';
+  const woman = isWoman(l);
+  const dirndl = l.outfit === 'dirndl';
   const hy = j.hips[1];
   const cz = j.chest[2];
 
@@ -176,7 +178,14 @@ export function planBody(l: Look, j: Joints): Sculpt {
     [d.waist, 0.12, 0.12],
     on('spine', { k: 0.06, disp: creases(0.0025, 160), amp: 0.003 }),
   );
-  s.ellipsoid([0, j.chest[1] + 0.03, cz], [d.chest, 0.14, 0.11], on('chest', { k: 0.06 }));
+  // The ribcage. A man's is broad with a flat front (a rounded box); a woman's narrower and rounder.
+  // A dirndl's blouse covers it: the bodice is painted on further down, with crisp edges.
+  const upper = dirndl ? d.collar : undefined;
+  if (woman) s.ellipsoid([0, j.chest[1] + 0.03, cz], [d.chest, 0.14, 0.11], on('chest', { k: 0.06, paint: upper }));
+  else {
+    s.ellipsoid([0, j.chest[1] + 0.03, cz - 0.01], [d.chest, 0.15, 0.1], on('chest', { k: 0.06 }));
+    s.box([0, j.chest[1] + 0.01, cz + 0.005], [d.chest - 0.03, 0.11, 0.075], 0.045, on('chest', { k: 0.05 }));
+  }
   for (const side of ['L', 'R'] as const) {
     const sh = j.shoulder[side];
     const x = Math.sign(sh[0]);
@@ -186,7 +195,7 @@ export function planBody(l: Look, j: Joints): Sculpt {
       [sh[0] - x * 0.035, sh[1] + 0.008, sh[2]],
       0.052,
       0.052,
-      on('chest', { k: 0.05 }),
+      on('chest', { k: 0.05, paint: upper }),
     );
     s.sphere(add(sh, -x * 0.012, -0.005, 0), 0.058, on(`upperArm.${side}`, { k: 0.04, paint: d.sleeve }));
   }
@@ -201,7 +210,7 @@ export function planBody(l: Look, j: Joints): Sculpt {
     const wr = j.wrist[side];
     const up = `upperArm.${side}` as const;
     const fo = `foreArm.${side}` as const;
-    if (woman) {
+    if (dirndl) {
       // Puffed blouse sleeve to above the elbow, then the bare arm.
       const mid = lerp(sh, el, 0.3);
       s.ellipsoid(
@@ -260,7 +269,7 @@ export function planBody(l: Look, j: Joints): Sculpt {
     );
     // The hem: cut straight (legs and shoes come after, so they stay).
     s.carve.box([0, hem - 0.3, knee[2] * 0.5], [0.4, 0.3, 0.7], 0, { k: 0.01 });
-    if (woman) {
+    if (dirndl) {
       // The apron, in the accent colour, over the lap and down the front.
       s.tint.box([0, hy, knee[2] + 0.1], [0.14, 0.5, 0.2], 0.03, { k: 0.01, paint: paint(l.accent, 0, 1) });
     }
@@ -354,9 +363,14 @@ export function planBody(l: Look, j: Joints): Sculpt {
     case 'dirndl': {
       // The white blouse over shoulders and upper chest, a low round neckline, the bodice below with its
       // lacing (the jacket colour is the bodice).
-      const top = j.chest[1] + 0.07;
-      s.tint.ellipsoid([0, top + 0.06, cz], [0.26, 0.085, 0.2], { k: 0.012, paint: d.collar });
-      s.tint.ellipsoid([0, j.neck[1] - 0.012, cz + 0.07], [0.068, 0.05, 0.07], { k: 0.01, paint: paint(l.skin, 1) });
+      // Bodice: from the waist up to below the bust line, square across the front and back.
+      const top = j.chest[1] + 0.035;
+      s.tint.box([0, (top + hy) / 2, cz], [0.15, (top - hy) / 2, 0.25], 0.004, { k: 0.004, paint: d.jacket });
+      // Its straps over the shoulders.
+      for (const x of [-1, 1])
+        s.tint.box([x * 0.07, top + 0.15, cz], [0.016, 0.16, 0.25], 0.004, { k: 0.003, paint: d.jacket });
+      // A modest round neckline in the blouse.
+      s.tint.ellipsoid([0, j.neck[1] - 0.01, cz + 0.08], [0.05, 0.035, 0.06], { k: 0.006, paint: paint(l.skin, 1) });
       s.cone(
         [0, j.neck[1] - 0.03, cz + 0.004],
         [0, j.neck[1] + 0.03, cz + 0.012],

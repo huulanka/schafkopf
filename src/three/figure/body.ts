@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { Look } from '../../characters/types';
-import { PAL } from '../gen/palette';
 import { drive, runSliced, toGeometry } from '../gen/sdf';
 import { toon } from '../gen/stylize';
 import { faceSteps } from './face';
@@ -133,17 +132,6 @@ function trims(l: Look, chest: THREE.Bone, j: Joints): void {
     const g = new THREE.SphereGeometry(0.0055, 10, 6);
     for (let i = 0; i < 7; i++)
       add(new THREE.Mesh(g, red), local(0, j.neck[1] - 0.05 - i * 0.06, front + 0.008 + Math.min(i, 3) * 0.006));
-  }
-  if (l.outfit === 'dirndl') {
-    const ribbon = toon({ color: l.accent, roughness: 0.6, rim: 0.4 });
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.004, 6, 32), ribbon);
-    ring.rotation.x = Math.PI / 2 - 0.45;
-    add(ring, local(0, j.neck[1] - 0.025, j.chest[2] + 0.015));
-    const pendant = new THREE.Mesh(
-      new THREE.SphereGeometry(0.008, 10, 8),
-      toon({ color: PAL.brass, metalness: 1, roughness: 0.3 }),
-    );
-    add(pendant, local(0, j.neck[1] - 0.06, front - 0.005));
   }
 }
 
