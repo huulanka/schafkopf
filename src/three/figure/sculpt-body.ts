@@ -44,6 +44,8 @@ export interface Joints {
 
 /** The same paint, darker (seams, hems, pocket shadows). */
 const shade = (p: Paint, f: number): Paint => [p[0] * f, p[1] * f, p[2] * f, p[3], p[4]];
+/** A dirndl blouse: a cool, clean white, so under the warm lamp it still reads as cloth and not as skin. */
+const BLOUSE = '#fbf9f4';
 const sub = (a: V3, b: V3): [number, number, number] => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const lerp = (a: V3, b: V3, t: number): V3 => [
   a[0] + (b[0] - a[0]) * t,
@@ -91,8 +93,9 @@ interface Dress {
   chest: number;
 }
 
+const cloth = (c: string) => paint(c, 0, 1);
+
 function dress(l: Look): Dress {
-  const cloth = (c: string) => paint(c, 0, 1);
   const woman = isWoman(l);
   const base = { waist: woman ? 0.115 : 0.14, chest: woman ? 0.13 : 0.155, socks: null, robe: null };
   switch (l.outfit) {
@@ -111,11 +114,11 @@ function dress(l: Look): Dress {
       return {
         ...base,
         jacket: cloth(l.outfitColor),
-        sleeve: cloth(PAL.linen),
+        sleeve: cloth(BLOUSE),
         fore: paint(l.skin, 1),
         trousers: cloth(l.outfitColor),
         shoes: paint('#2a1a10'),
-        collar: cloth(PAL.linen),
+        collar: cloth(BLOUSE),
         robe: cloth(l.outfitColor),
       };
     case 'anzug':
@@ -181,7 +184,18 @@ export function planBody(l: Look, j: Joints): Sculpt {
   // The ribcage. A man's is broad with a flat front (a rounded box); a woman's narrower and rounder.
   // A dirndl's blouse covers it: the bodice is painted on further down, with crisp edges.
   const upper = dirndl ? d.collar : undefined;
-  if (woman) s.ellipsoid([0, j.chest[1] + 0.03, cz], [d.chest, 0.14, 0.11], on('chest', { k: 0.06, paint: upper }));
+  if (woman)
+    s.ellipsoid(
+      [0, j.chest[1] + 0.03, cz],
+      [d.chest, 0.14, 0.11],
+      on('chest', {
+        k: 0.06,
+        paint: upper,
+        // A blouse gathers in soft vertical folds; a plain bodice front stays smooth.
+        disp: dirndl ? (x, y) => -0.0035 * Math.max(0, Math.sin(x * 90 + Math.sin(y * 40) * 0.8)) ** 2 : undefined,
+        amp: dirndl ? 0.0035 : 0,
+      }),
+    );
   else {
     s.ellipsoid([0, j.chest[1] + 0.03, cz - 0.01], [d.chest, 0.15, 0.1], on('chest', { k: 0.06 }));
     s.box([0, j.chest[1] + 0.01, cz + 0.005], [d.chest - 0.03, 0.11, 0.075], 0.045, on('chest', { k: 0.05 }));
@@ -223,8 +237,8 @@ export function planBody(l: Look, j: Joints): Sculpt {
           amp: 0.004,
         }),
       );
-      s.cone(lerp(sh, el, 0.5), el, 0.037, 0.032, on(up, { k: 0.02, paint: d.fore }));
-      s.cone(el, wr, 0.032, 0.026, on(fo, { k: 0.02, paint: d.fore }));
+      s.cone(lerp(sh, el, 0.5), el, 0.04, 0.035, on(up, { k: 0.02, paint: d.fore }));
+      s.cone(el, wr, 0.036, 0.029, on(fo, { k: 0.02, paint: d.fore }));
     } else {
       s.cone(
         sh,
@@ -315,20 +329,46 @@ export function planBody(l: Look, j: Joints): Sculpt {
   };
   switch (l.outfit) {
     case 'janker': {
-      // Shirt collar, the green-trimmed lapels and the stand collar of the jacket.
+      // A Trachtenjanker: the stand collar, broad lapel borders in the accent colour, a row of horn buttons,
+      // flapped pockets and trimmed cuffs. The borders are raised, so they catch the light like real piping.
       collar(d.collar);
+      const trim = paint(l.accent, 0, 1);
+      const horn = paint('#3a2616', 0.2);
       for (const x of [-1, 1]) {
+        // Lapel border from the collar down to the hem.
         s.cone(
-          [x * 0.05, j.neck[1] - 0.02, front - 0.02],
-          [x * 0.03, hy + 0.12, front + 0.01],
-          0.006,
-          0.006,
-          on('chest', { k: 0.008, paint: paint(l.accent, 0, 1) }),
+          [x * 0.052, j.neck[1] - 0.02, front - 0.025],
+          [x * 0.026, hy + 0.13, front + 0.004],
+          0.011,
+          0.01,
+          on('chest', { k: 0.006, paint: trim }),
         );
-        s.tint.cone([x * 0.006, j.neck[1] - 0.04, front], [x * 0.006, hy + 0.05, front + 0.03], 0.003, 0.003, {
-          k: 0.002,
-          paint: paint('#1a120a', 0, 1),
+        s.cone([x * 0.026, hy + 0.13, front + 0.004], [x * 0.03, hy + 0.01, front - 0.01], 0.01, 0.01, {
+          ...on('spine', { k: 0.006, paint: trim }),
         });
+        // Pocket with its flap, trimmed.
+        s.box(
+          [x * 0.085, hy + 0.07, front - 0.03],
+          [0.038, 0.012, 0.012],
+          0.005,
+          on('spine', { k: 0.006, rot: [0, x * -0.5, 0], paint: trim }),
+        );
+      }
+      // Horn buttons down the front.
+      for (let i = 0; i < 4; i++)
+        s.sphere([0.012, j.chest[1] + 0.04 - i * 0.055, front + 0.012 - i * 0.004], 0.0085, {
+          ...on(i < 2 ? 'chest' : 'spine', { k: 0.002, paint: horn }),
+        });
+      // The opening of the jacket, a dark line between the borders.
+      s.tint.cone([0, j.neck[1] - 0.04, front], [0, hy + 0.02, front + 0.02], 0.003, 0.003, {
+        k: 0.002,
+        paint: paint('#1a120a', 0, 1),
+      });
+      // Trimmed cuffs.
+      for (const side of ['L', 'R'] as const) {
+        const el = j.elbow[side];
+        const wr = j.wrist[side];
+        s.cone(lerp(el, wr, 0.84), lerp(el, wr, 0.94), 0.044, 0.043, on(`foreArm.${side}`, { k: 0.004, paint: trim }));
       }
       break;
     }
@@ -361,16 +401,39 @@ export function planBody(l: Look, j: Joints): Sculpt {
       break;
     }
     case 'dirndl': {
-      // The white blouse over shoulders and upper chest, a low round neckline, the bodice below with its
-      // lacing (the jacket colour is the bodice).
-      // Bodice: from the waist up to below the bust line, square across the front and back.
-      const top = j.chest[1] + 0.035;
-      s.tint.box([0, (top + hy) / 2, cz], [0.15, (top - hy) / 2, 0.25], 0.004, { k: 0.004, paint: d.jacket });
-      // Its straps over the shoulders.
-      for (const x of [-1, 1])
-        s.tint.box([x * 0.07, top + 0.15, cz], [0.016, 0.16, 0.25], 0.004, { k: 0.003, paint: d.jacket });
-      // A modest round neckline in the blouse.
-      s.tint.ellipsoid([0, j.neck[1] - 0.01, cz + 0.08], [0.05, 0.035, 0.06], { k: 0.006, paint: paint(l.skin, 1) });
+      // A real bodice over the white blouse: a garment with its own volume and a clear top edge at the bust
+      // line, straps over the shoulders, lacing down the front and a frilled neckline. Built as geometry, not
+      // paint, so every edge is a true edge in light and shadow.
+      const top = j.chest[1] + 0.085;
+      const bodice = paint(l.outfitColor, 0, 1);
+      const trim = paint(l.accent, 0, 1);
+      s.box(
+        [0, (top + hy + 0.02) / 2, cz - 0.004],
+        [d.chest + 0.014, (top - hy - 0.02) / 2, 0.127],
+        0.07,
+        on('spine', { k: 0.008, paint: bodice }),
+      );
+      // A piped edge along the top of the bodice, in the accent colour.
+      s.tint.box([0, top - 0.004, cz], [0.2, 0.006, 0.2], 0.002, { k: 0.002, paint: trim });
+      // Straps: front and back of each shoulder, meeting over it.
+      for (const x of [-1, 1]) {
+        const over: V3 = [x * 0.078, j.neck[1] + 0.028, cz - 0.01];
+        s.cone([x * 0.068, top - 0.004, cz + 0.098], over, 0.011, 0.01, on('chest', { k: 0.006, paint: bodice }));
+        s.cone(over, [x * 0.068, top - 0.004, cz - 0.11], 0.01, 0.011, on('chest', { k: 0.006, paint: bodice }));
+      }
+      // Lacing: silver hooks and a crossed ribbon down the front of the bodice.
+      for (let i = 0; i < 5; i++) {
+        const y = top - 0.025 - i * 0.03;
+        for (const x of [-1, 1])
+          s.sphere([x * 0.022, y, cz + 0.121], 0.0045, on('spine', { k: 0.002, paint: paint(PAL.pewter) }));
+        s.box(
+          [0, y - 0.015, cz + 0.124],
+          [0.024, 0.0022, 0.003],
+          0.0015,
+          on('spine', { k: 0.002, rot: [0, 0, i % 2 ? 0.55 : -0.55], paint: trim }),
+        );
+      }
+      // The neckline of the blouse: skin above a frilled white edge.
       s.cone(
         [0, j.neck[1] - 0.03, cz + 0.004],
         [0, j.neck[1] + 0.03, cz + 0.012],
@@ -378,14 +441,19 @@ export function planBody(l: Look, j: Joints): Sculpt {
         0.05,
         on('chest', { k: 0.03, paint: paint(l.skin, 1) }),
       );
-      for (let i = 0; i < 5; i++) {
-        const y = j.chest[1] + 0.02 - i * 0.035;
-        s.tint.box([0, y, front], [0.03, 0.002, 0.05], 0.001, {
-          k: 0.001,
-          rot: [0, 0, i % 2 ? 0.35 : -0.35],
-          paint: paint(l.accent, 0, 1),
-        });
-      }
+      s.tint.ellipsoid([0, j.neck[1] - 0.012, cz + 0.075], [0.052, 0.034, 0.06], { k: 0.004, paint: paint(l.skin, 1) });
+      s.torus(
+        [0, j.neck[1] - 0.045, cz + 0.01],
+        0.07,
+        0.0055,
+        on('chest', {
+          k: 0.008,
+          rot: [-0.55, 0, 0],
+          paint: cloth(BLOUSE),
+          disp: (x, _y, z) => -0.003 * Math.max(0, Math.sin(Math.atan2(x, z) * 22)) ** 2,
+          amp: 0.003,
+        }),
+      );
       break;
     }
     case 'stallgwand': {
@@ -447,17 +515,17 @@ export function planHand(skinHex: string, s: 1 | -1, curl = 0.35): Sculpt {
   h.cone([0, 0.03, 0], [0, -0.01, 0], 0.026, 0.028, { k: 0.015 });
   // Four fingers: three segments each, curling towards the palm.
   const fingers = [
-    { x: s * -0.026, len: 0.062 },
-    { x: s * -0.009, len: 0.072 },
-    { x: s * 0.009, len: 0.068 },
-    { x: s * 0.025, len: 0.054 },
+    { x: s * -0.022, len: 0.054 },
+    { x: s * -0.0075, len: 0.062 },
+    { x: s * 0.0075, len: 0.059 },
+    { x: s * 0.021, len: 0.047 },
   ];
   for (const [i, f] of fingers.entries()) {
     let p: V3 = [f.x, -0.088, 0];
-    let a = 0.06 * (i - 1.5) * s;
+    let a = 0.03 * (i - 1.5) * s;
     let pitch = 0;
     const segs = [0.45, 0.32, 0.23];
-    const r0 = 0.0095 - i * 0.0004;
+    const r0 = 0.0108 - i * 0.0005;
     for (const [k, frac] of segs.entries()) {
       pitch += curl * (0.6 + k * 0.4);
       const L = f.len * frac;

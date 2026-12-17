@@ -35,11 +35,24 @@ export class People {
     this.detail = hoch ? FIGURE_HIGH : FIGURE_MEDIUM;
   }
 
-  /** Seats the three opponents; `null` leaves a chair empty. Repeats are ignored. */
-  async seat(looks: readonly (Look | null)[]): Promise<void> {
+  /** The seating that is being built or was built last. */
+  private latest: Promise<void> = Promise.resolve();
+
+  /**
+   * Seats the three opponents; `null` leaves a chair empty. Repeats are ignored. Resolves once the table is
+   * seated as last asked, even when a newer call took over in the meantime, so a caller that waits for it
+   * never reveals empty chairs.
+   */
+  seat(looks: readonly (Look | null)[]): Promise<void> {
     const key = JSON.stringify(looks);
-    if (key === this.seated) return;
+    if (key === this.seated) return this.latest;
     this.seated = key;
+    const run = this.build(key, looks).then(() => (this.seated === key ? undefined : this.latest));
+    this.latest = run;
+    return run;
+  }
+
+  private async build(key: string, looks: readonly (Look | null)[]): Promise<void> {
     for (const s of [1, 2, 3] as const) {
       // Sculpting and meshing take a moment: it runs in slices, so the room keeps moving meanwhile.
       const l = looks[s - 1];

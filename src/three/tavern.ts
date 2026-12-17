@@ -45,7 +45,12 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
     // the table. Wide screens get the seat itself; narrower ones lean back and widen the lens until the
     // table and the shoulders of the people at the sides fit, rising a little so the hand has room below.
     const look = new THREE.Vector3(0, 0.99, -0.3);
-    if (a >= 1.2) return { pos: new THREE.Vector3(0, 1.36, 1.5), look, fov: 52 };
+    if (a >= 1.2) {
+      // Lean back just enough that both side players fit whole (their outer shoulders are ~1.22 m to the
+      // side), at 16:9 from the seat itself, at 4:3 a little further back.
+      const half = Math.tan(THREE.MathUtils.degToRad(26)) * a;
+      return { pos: new THREE.Vector3(0, 1.36, Math.max(1.5, 1.22 / half)), look, fov: 52 };
+    }
     const hfov = THREE.MathUtils.degToRad(a >= 0.8 ? 62 : 58);
     const fov = Math.min(100, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hfov / 2) / a)));
     const dir = new THREE.Vector3(0, a >= 0.8 ? 0.42 : 0.6, 1).normalize();

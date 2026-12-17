@@ -107,16 +107,16 @@ function eyeTexture(iris: string): THREE.Texture {
   const grad = g.createLinearGradient(0, 256, 0, 0);
   grad.addColorStop(0, '#d8c8c0');
   grad.addColorStop(0.55, '#f4eee6');
-  grad.addColorStop(0.8, '#f2ece4');
-  grad.addColorStop(0.835, '#3a2c26');
-  grad.addColorStop(0.85, iris);
-  grad.addColorStop(0.93, new THREE.Color(iris).multiplyScalar(1.35).getStyle());
-  grad.addColorStop(0.945, '#120c08');
+  grad.addColorStop(0.8, '#efe8e0');
+  grad.addColorStop(0.83, new THREE.Color(iris).multiplyScalar(0.45).getStyle());
+  grad.addColorStop(0.86, iris);
+  grad.addColorStop(0.925, new THREE.Color(iris).lerp(new THREE.Color('#e8c890'), 0.18).getStyle());
+  grad.addColorStop(0.94, '#120c08');
   grad.addColorStop(1, '#050302');
   g.fillStyle = grad;
   g.fillRect(0, 0, 64, 256);
   // Fibres in the iris.
-  g.globalAlpha = 0.35;
+  g.globalAlpha = 0.12;
   for (let i = 0; i < 64; i += 2) {
     g.fillStyle = i % 4 ? '#000000' : '#ffffff';
     g.fillRect(i, 256 * (1 - 0.94), 1, 256 * 0.085);
@@ -236,7 +236,7 @@ export function* faceSteps(l: Look, q: FaceQuality): Generator<void, Face> {
   const lids: THREE.Object3D[] = [];
   const lowers: THREE.Object3D[] = [];
   // Upper lids rest well open (older faces a little heavier); the animator adds mood and blinks.
-  const lidRest = p.old ? -0.28 : -0.4;
+  const lidRest = p.old ? -0.14 : -0.24;
   const lidClosed = 1.3 - 0.16 - lidRest;
   const eyeTex = eyeTexture(irisColour(l));
   const eyeMat = toon({ map: eyeTex, roughness: 0.12, rim: 0 });
