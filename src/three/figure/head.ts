@@ -13,8 +13,12 @@ export interface Face {
   head: THREE.Group;
   /** The mesh carrying the mouth morph targets (the sculpted skin). */
   mouth: THREE.Mesh;
-  /** Upper lids, rotated about x: 0 open, 1.3 closed. */
+  /** Upper lids, rotated about x: 0 at rest, negative wider, `lidClosed` shut. */
   lids: THREE.Object3D[];
+  /** Rotation of an upper lid that closes the eye. */
+  lidClosed: number;
+  /** Lower lids, rotated about x: 0 at rest, negative raised (a squint, a smile in the eyes). */
+  lower: THREE.Object3D[];
   /** Brows [right (-x), left (+x)]: rotated (z) and lifted (y) by mood. */
   brows: THREE.Object3D[];
   /** The eyeballs, turned for glances. */

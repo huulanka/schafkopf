@@ -234,6 +234,10 @@ export function* faceSteps(l: Look, q: FaceQuality): Generator<void, Face> {
   // Eyes.
   const eyes: THREE.Object3D[] = [];
   const lids: THREE.Object3D[] = [];
+  const lowers: THREE.Object3D[] = [];
+  // Upper lids rest well open (older faces a little heavier); the animator adds mood and blinks.
+  const lidRest = p.old ? -0.28 : -0.4;
+  const lidClosed = 1.3 - 0.16 - lidRest;
   const eyeTex = eyeTexture(irisColour(l));
   const eyeMat = toon({ map: eyeTex, roughness: 0.12, rim: 0 });
   const eyeGeo = new THREE.SphereGeometry(p.eyeRadius, 32, 20).rotateX(Math.PI / 2);
@@ -256,16 +260,19 @@ export function* faceSteps(l: Look, q: FaceQuality): Generator<void, Face> {
     glint.lookAt(glint.position.clone().multiplyScalar(2).add(socket.position));
     glint.renderOrder = 2;
     socket.add(glint);
-    // Upper lid: opens at 0, closes at 1.3 (rotation about x, set by the animator).
+    // Upper lid: at rest at 0, shut at `lidClosed` (rotation about x, set by the animator).
     const pivot = new THREE.Group();
     const lid = new THREE.Mesh(upper, lidMat);
-    lid.rotation.x = p.old ? -0.06 : -0.16;
+    lid.rotation.x = lidRest;
     pivot.add(lid);
     socket.add(pivot);
     lids.push(pivot);
+    const under = new THREE.Group();
     const bottom = new THREE.Mesh(lower, lidMat);
     bottom.rotation.x = Math.PI - 0.25;
-    socket.add(bottom);
+    under.add(bottom);
+    socket.add(under);
+    lowers.push(under);
   }
 
   // Brows: [right (-x), left (+x)], each pivoting at its middle.
@@ -310,5 +317,5 @@ export function* faceSteps(l: Look, q: FaceQuality): Generator<void, Face> {
   head.traverse(o => {
     if ((o as THREE.Mesh).isMesh) o.castShadow = true;
   });
-  return { head, mouth: skin, lids, brows, eyes, browY };
+  return { head, mouth: skin, lids, lidClosed, lower: lowers, brows, eyes, browY };
 }
