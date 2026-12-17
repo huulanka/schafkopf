@@ -3,7 +3,6 @@ import type { Card, Seat } from '../engine';
 import { fullDeck } from '../engine/cards';
 import type { CreateTavern, Tavern, TavernOptions } from './api';
 import { CardTable } from './cards';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { People } from './people';
 import { createPost } from './post';
 import { buildRoom } from './scene';
@@ -33,19 +32,18 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
   const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 30);
   const tw = new Tweens();
   let shakeAmp = 0;
-  const loader = new GLTFLoader();
-  const people = new People(m => loader.loadAsync(`${opts.assets}people/${m}.glb`));
+  const people = new People();
   const cards = new CardTable(tw, opts.speed, opts.sound, s => (shakeAmp = Math.max(shakeAmp, s)));
 
   // Camera rig: `pose` is where the director wants the camera, the rest is added on top every frame.
-  const pose = { pos: new THREE.Vector3(), look: new THREE.Vector3(0, 0.84, -0.12), fov: 38 };
+  const pose = { pos: new THREE.Vector3(), look: new THREE.Vector3(0, 0.95, -0.2), fov: 38 };
   const mouse = new THREE.Vector2();
   const mouseNow = new THREE.Vector2();
   const framing = () => {
     const a = camera.aspect;
     // Wide screens: a seated, cinematic view. Narrower ones: fit the table's width and look down more
     // steeply, so the cards at the sides stay in the picture on a phone held upright.
-    if (a >= 1.2) return { pos: new THREE.Vector3(0, 2.0, 1.95), fov: 40 };
+    if (a >= 1.2) return { pos: new THREE.Vector3(0, 1.72, 2.05), fov: 40 };
     const hfov = THREE.MathUtils.degToRad(a >= 0.8 ? 56 : 52);
     const fov = Math.min(95, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hfov / 2) / a)));
     // Stay in front of the lantern, which hangs over the middle of the table.
@@ -136,7 +134,7 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
 
   const ready = (async () => {
     await cards.init();
-    room = await buildRoom(renderer, opts.assets, opts.quality, p => opts.progress?.(p));
+    room = await buildRoom(renderer, opts.quality, p => opts.progress?.(p));
     if (disposed) return;
     room.scene.add(cards.root, people.root);
     resize();
@@ -165,6 +163,8 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
       shadowFrames = 3;
     },
     gesture: (seat, g) => people.gesture(seat, g),
+    mood: (seat, m, hold) => people.mood(seat, m, hold),
+    speaking: (seat, sec) => people.speaking(seat, sec),
     clear: () => {
       cards.clear();
       shadowFrames = 2;

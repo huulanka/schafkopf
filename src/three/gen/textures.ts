@@ -150,12 +150,12 @@ export function wood(size: number, o: WoodOptions = {}): Surface {
         bend += (kr * 2.5) / (d + 0.02);
         knot = Math.max(knot, smoothstep(kr * 3, kr * 0.4, d));
       }
-      const warp = fbm(pu * 2 + off, v * 1.5, 3, 4, 3, seed) * 2.2;
+      const warp = fbm(pu * 2 + off, v * 1.5, 3, 4, 3, seed) * 3.5;
       const ringT = (pu + off) * rings + warp + bend * 0.15;
-      const ring = Math.pow(Math.abs(Math.sin(ringT * Math.PI)), 6);
+      const ring = Math.pow(Math.abs(Math.sin(ringT * Math.PI)), 4);
       const streak = fbm(pu * 24 + off, v * 2, 3, 32, 4, seed + 3);
       let c = mix(base, light, streak * 0.45);
-      c = mix(c, dark, ring * 0.45 + knot * 0.6);
+      c = mix(c, dark, ring * 0.28 + knot * 0.6);
       c = shade(c, tone[p]!);
       let h = 0.5 - ring * 0.15 - knot * 0.2 + streak * 0.1;
       let rough = 0.62 + ring * 0.12;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { CreateAtelier } from './api';
-import { EXHIBITS, type Exhibit } from './exhibits';
+import { EXHIBITS as BASE, type Exhibit, figureExhibit } from './exhibits';
 import { roomEnvironment } from './gen/env';
 import { PAL } from './gen/palette';
 import { stylizeAll, toon } from './gen/stylize';
@@ -33,6 +33,7 @@ export const createAtelier: CreateAtelier = (host, opts) => {
   caption.className = 'atelier-caption';
   host.appendChild(caption);
 
+  const EXHIBITS: Exhibit[] = [...(opts.figures ?? []).map(f => figureExhibit(f.id, f.label, f.look)), ...BASE];
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -77,9 +78,12 @@ export const createAtelier: CreateAtelier = (host, opts) => {
   const params = new URLSearchParams(location.search);
   let focus: Stand | null = null;
   let spin = true;
+  let first = true;
+  let close = params.has('nah');
 
   const select = (s: Stand | null) => {
     focus = s;
+    first = true;
     // Alone on stage when focused, so neighbours never stand in the way.
     for (const o of stands) o.turn.parent!.visible = !s || o === s;
     for (const b of list.querySelectorAll('button')) b.classList.toggle('on', b.dataset.id === (s?.ex.id ?? ''));
@@ -168,6 +172,17 @@ export const createAtelier: CreateAtelier = (host, opts) => {
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === ' ') spin = !spin;
+    if (e.key === 'z') {
+      close = !close;
+      first = true;
+    }
+    // Figures: 1–6 play a gesture, q–t show a mood.
+    const anim = focus?.turn.children[0]?.userData.anim as
+      { gesture(g: string): void; mood(m: string, hold?: number): void } | undefined;
+    const g = ['play', 'slam', 'wave', 'hit', 'drink', 'cheer'][Number(e.key) - 1];
+    if (anim && g) anim.gesture(g);
+    const m = { q: 'neutral', w: 'happy', e: 'angry', r: 'shocked', t: 'smug' }[e.key];
+    if (anim && m) anim.mood(m);
     if (e.key === 'Escape') select(null);
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       const i = focus ? stands.indexOf(focus) : -1;
@@ -185,16 +200,23 @@ export const createAtelier: CreateAtelier = (host, opts) => {
   const wantLook = new THREE.Vector3();
   let disposed = false;
   let last = performance.now();
-  let first = true;
   const frame = () => {
     if (disposed) return;
     const now = performance.now();
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
-    for (const s of stands) if (spin) s.turn.rotation.y += dt * (s === focus ? 0.35 : 0.5);
+    for (const s of stands) {
+      if (spin) s.turn.rotation.y += dt * (s === focus ? 0.35 : 0.5);
+      s.turn.children[0]?.userData.update?.(dt);
+    }
     if (focus) {
       wantLook.copy(focus.centre);
       wantPos.copy(focus.centre).add(new THREE.Vector3(0, 0.7, 2.5));
+      if (close) {
+        // Close-up on the upper third (faces).
+        wantLook.y += 0.25;
+        wantPos.copy(wantLook).add(new THREE.Vector3(0, 0.08, 0.75));
+      }
     } else {
       // Frame the whole grid from the front, a little from above.
       const w = (cols * CELL) / Math.min(camera.aspect, 1.6);
@@ -212,7 +234,17 @@ export const createAtelier: CreateAtelier = (host, opts) => {
     requestAnimationFrame(frame);
   };
   frame();
-  if (import.meta.env.DEV) Object.assign(window, { __atelier: { renderer, scene, camera, ready } });
+  if (import.meta.env.DEV)
+    Object.assign(window, {
+      __atelier: {
+        renderer,
+        scene,
+        camera,
+        ready,
+        select: (id: string) => select(stands.find(s => s.ex.id === id) ?? null),
+        key: (k: string) => onKey(new KeyboardEvent('keydown', { key: k })),
+      },
+    });
 
   return {
     ready,

@@ -91,7 +91,10 @@ export async function openAtelier(): Promise<void> {
   document.body.appendChild(host);
   try {
     const { createAtelier } = await loadModule();
-    await createAtelier(host, {}).ready;
+    const { ROSTER } = await import('../characters/roster');
+    const { guests } = await import('../characters/guests');
+    const figures = [...ROSTER, ...guests(4, 7)].map(c => ({ id: c.id, label: c.name, look: c.look }));
+    await createAtelier(host, { figures }).ready;
     host.dataset.ready = '1';
   } catch (e) {
     console.warn('Atelier unavailable', e);

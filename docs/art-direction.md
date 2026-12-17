@@ -21,7 +21,7 @@ All colours live in [`src/three/gen/palette.ts`](../src/three/gen/palette.ts); c
 | Stove  | `tileGreen #3f6e4c` · `tileGlaze #7fae7c`                                              | Kachelofen                                  |
 | Metal  | `brass #c9963a` · `iron #2b2523` · `pewter #9a9a94`                                    | lamp, clock · sign, hinges · lids           |
 | Accent | `blue #2f6db5` · `red #a8242f` · `loden #3f6b38` · `linen #efe6d2`                     | Bavaria, the house, Janker, shirts          |
-| Light  | `lamp #ffb46a` · `ember #ff7a2a` · `rim #ffc98a` · `dusk #5b78d0` · `duskDeep #1a2650` | key, stove glow, rim, window, window shadow |
+| Light  | `lamp #ffb46a` · `ember #ff7a2a` · `rim #ffc98a` · `dusk #6f84c4` · `duskDeep #26304f` | key, stove glow, rim, window, window shadow |
 | Air    | `fillSky #3a2a40` · `fillGround #1a0d05` · `fog #1a0e07` · `night #0b0604`             | ambient fill, haze, background              |
 
 Rules: saturation a touch above life, never neon. Warm wins in the light, cool lives only in the shadows and the

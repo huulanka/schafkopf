@@ -1,5 +1,13 @@
 import * as THREE from 'three';
 import type { Card } from '../engine';
+import type { Look } from '../characters/types';
+import { Animator } from './figure/animate';
+import { buildFigure } from './figure/body';
+import { geweih, herrgottswinkel, standuhr, stammtischSchild } from './props/decor';
+import { chair, stammtisch } from './props/furniture';
+import { kachelofen } from './props/stove';
+import { butzenfenster } from './props/window';
+import { mats } from './props/materials';
 import { BACK, cardSVG } from '../art/cards';
 import { svgTexture } from './cards';
 import { Drinks } from './drinks';
@@ -73,8 +81,42 @@ function sample(surf: () => Surface, extra: THREE.MeshStandardMaterialParameters
   };
 }
 
+/** An Original on a chair, posed and animated as at the table (the animator is kept on the object). */
+export function figureExhibit(id: string, label: string, look: Look): Exhibit {
+  return {
+    id: `figur-${id}`,
+    label,
+    group: 'Figuren',
+    make: () => {
+      const g = new THREE.Group();
+      g.add(chair(mats(true)));
+      const rig = buildFigure(look);
+      g.add(rig.root);
+      const anim = new Animator(rig);
+      g.userData.update = (dt: number) => anim.update(dt);
+      g.userData.anim = anim;
+      return g;
+    },
+  };
+}
+
 const S = 512;
+const M = () => mats(true);
+const animated = <T extends { root: THREE.Object3D; update(t: number): void }>(x: T) => {
+  let t = 0;
+  x.root.userData.update = (dt: number) => x.update((t += dt));
+  return x.root;
+};
+
 export const EXHIBITS: Exhibit[] = [
+  { id: 'kachelofen', label: 'Kachelofen', group: 'Raum', make: () => animated(kachelofen(M(), false)) },
+  { id: 'fenster', label: 'Butzenfenster', group: 'Raum', make: () => butzenfenster(M()) },
+  { id: 'stuhl', label: 'Bauernstuhl', group: 'Raum', make: () => chair(M()) },
+  { id: 'stammtisch', label: 'Stammtisch', group: 'Raum', make: () => stammtisch(M(), 0.781) },
+  { id: 'geweih', label: 'Hirschgeweih', group: 'Raum', make: () => geweih(M()) },
+  { id: 'herrgottswinkel', label: 'Herrgottswinkel', group: 'Raum', make: () => herrgottswinkel(M()) },
+  { id: 'standuhr', label: 'Standuhr', group: 'Raum', make: () => animated(standuhr(M())) },
+  { id: 'schild', label: 'Stammtisch-Schild', group: 'Raum', make: () => stammtischSchild(M()) },
   {
     id: 'holz-dielen',
     label: 'Dielen',

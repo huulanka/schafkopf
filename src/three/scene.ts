@@ -1,14 +1,16 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Quality } from './api';
 import { TABLE_TOP } from './cards';
 import { type Drink, Drinks } from './drinks';
 import { canvasTexture, coasterTexture } from './gen/canvas';
 import { roomEnvironment } from './gen/env';
-import { PAL } from './gen/palette';
-import { stylizeAll, toon } from './gen/stylize';
-import { type Surface, plaster, surfaceParams, texSize, wood } from './gen/textures';
+import { stylizeAll } from './gen/stylize';
+import { chair, stammtisch } from './props/furniture';
+import { geweih, herrgottswinkel, standuhr, stammtischSchild } from './props/decor';
+import { mats } from './props/materials';
+import { kachelofen } from './props/stove';
+import { butzenfenster } from './props/window';
 
 /**
  * The tavern room: panelled walls, beams, a dusk window, the Stammtisch under a lamp, chairs,
@@ -117,43 +119,27 @@ function tableWear(): THREE.CanvasTexture {
 
 export async function buildRoom(
   renderer: THREE.WebGLRenderer,
-  base: string,
   quality: Quality,
   progress: (p: number) => void,
 ): Promise<Room> {
-  const manager = new THREE.LoadingManager();
-  manager.onProgress = (_u, done, total) => progress(done / total);
-  const gltf = new GLTFLoader(manager);
+  // Everything is generated here; give the loading bar a chance to show between the steps.
+  const step = async (p: number) => {
+    progress(p);
+    await new Promise(r => setTimeout(r, 0));
+  };
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#0b0604');
   scene.fog = new THREE.FogExp2('#1a0e07', 0.09);
 
   // ---- materials, baked from noise at load (see gen/textures.ts) ----
-  const size = texSize(quality === 'hoch');
-  const mat = (
-    surf: Surface,
-    repeat: [number, number],
-    extra: THREE.MeshStandardMaterialParameters & { rim?: number } = {},
-  ) => toon({ ...surfaceParams(surf, repeat), ...extra });
-  const floorMat = mat(
-    wood(size, { planks: 6, base: PAL.woodMid, light: PAL.woodLight, seed: 2, knots: 3 }),
-    [5, 2.5],
-    {
-      rim: 0,
-      normalScale: new THREE.Vector2(0.8, 0.8),
-    },
-  );
-  const panelMat = mat(wood(size, { planks: 5, base: PAL.woodLight, light: PAL.woodPale, seed: 5, rings: 6 }), [6, 1], {
-    rim: 0,
-  });
-  const plasterMat = mat(plaster(size), [3, 1.5], { rim: 0 });
-  const beamMat = mat(wood(size, { base: PAL.woodDark, light: PAL.woodMid, seed: 8, rings: 14, knots: 1 }), [1, 4], {
-    rim: 0.15,
-  });
-  const tableMat = mat(wood(size, { planks: 4, base: PAL.woodLight, light: PAL.woodPale, seed: 3, rings: 7 }), [1, 1], {
-    rim: 0.1,
-  });
+  await step(0.1);
+  const m = mats(quality === 'hoch');
+  await step(0.6);
+  const floorMat = m.floor;
+  const panelMat = m.panel;
+  const plasterMat = m.plaster;
+  const beamMat = m.beam;
 
   // ---- room ----
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w, ROOM.d), floorMat);
@@ -193,113 +179,52 @@ export async function buildRoom(
     scene.add(wall);
   }
 
-  // ---- the dusk window on the back wall ----
-  const sky = canvasTexture(256, 256, g => {
-    const grad = g.createLinearGradient(0, 0, 0, 256);
-    grad.addColorStop(0, '#0b1636');
-    grad.addColorStop(0.55, '#24407a');
-    grad.addColorStop(0.8, '#8a5a6a');
-    grad.addColorStop(1, '#d08a55');
-    g.fillStyle = grad;
-    g.fillRect(0, 0, 256, 256);
-    g.fillStyle = '#0a0a14';
-    for (let x = 0; x < 256; x += 22) {
-      const h = 30 + ((x * 37) % 50);
-      g.fillRect(x, 256 - h, 20, h);
-    }
-    g.fillStyle = '#ffcf7a';
-    for (let i = 0; i < 18; i++) g.fillRect((i * 53) % 250, 200 + ((i * 29) % 45), 3, 4);
-  });
-  const win = new THREE.Group();
-  win.position.set(-1.5, 1.75, -ROOM.d / 2 + 0.03);
-  const glass = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.1, 1.2),
-    new THREE.MeshBasicMaterial({ map: sky, color: '#9fb4ff' }),
-  );
-  win.add(glass);
-  for (const [w, h, x, y] of [
-    [1.24, 0.08, 0, 0.64],
-    [1.24, 0.08, 0, -0.64],
-    [0.08, 1.36, -0.58, 0],
-    [0.08, 1.36, 0.58, 0],
-    [0.05, 1.2, 0, 0],
-    [1.1, 0.05, 0, 0.1],
-  ] as const) {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.07), beamMat);
-    bar.position.set(x, y, 0.03);
-    bar.castShadow = true;
-    win.add(bar);
-  }
+  // ---- the bullseye window on the back wall, the Kachelofen in the corner ----
+  const win = butzenfenster(m);
+  win.position.set(-1.25, 1.6, -ROOM.d / 2 + 0.03);
   scene.add(win);
+  const stove = kachelofen(m);
+  stove.root.position.set(2.2, 0, -ROOM.d / 2);
+  scene.add(stove.root);
   const moon = new THREE.SpotLight('#7f9cff', 9, 9, 0.6, 0.9, 1.6);
-  moon.position.set(-1.5, 1.9, -ROOM.d / 2 + 0.2);
+  moon.position.set(-1.25, 1.7, -ROOM.d / 2 + 0.2);
   moon.target.position.set(0.2, 0.6, 0.4);
   scene.add(moon, moon.target);
 
-  // ---- the Stammtisch ----
-  const table = new THREE.Group();
-  const top = new THREE.Mesh(new RoundedBoxGeometry(1.5, 0.06, 1.5, 4, 0.02), tableMat);
-  top.position.y = TABLE_TOP - 0.03;
-  top.castShadow = top.receiveShadow = true;
-  table.add(top);
-  for (const [x, z] of [
-    [-0.62, -0.62],
-    [0.62, -0.62],
-    [-0.62, 0.62],
-    [0.62, 0.62],
-  ] as const) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, TABLE_TOP - 0.06, 0.08), beamMat);
-    leg.position.set(x, (TABLE_TOP - 0.06) / 2, z);
-    leg.castShadow = true;
-    table.add(leg);
-  }
-  const apron = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.1, 1.32), beamMat);
-  apron.position.y = TABLE_TOP - 0.11;
-  table.add(apron);
-  scene.add(table);
-
-  // ---- models ----
-  const load = (id: string) => gltf.loadAsync(`${base}models/${id}/${id}.gltf`).then(g => g.scene);
-  const [chair, clock, frame, jug] = await Promise.all([
-    load('WoodenChair_01'),
-    load('vintage_grandfather_clock_01'),
-    load('fancy_picture_frame_01'),
-    load('jug_01'),
-  ]);
-  const shadows = (o: THREE.Object3D) =>
-    o.traverse(m => {
-      if ((m as THREE.Mesh).isMesh) m.castShadow = m.receiveShadow = true;
-    });
-  for (const o of [chair, clock, frame, jug]) shadows(o);
-
+  // ---- the Stammtisch and its chairs ----
+  scene.add(stammtisch(m, TABLE_TOP));
   for (const s of [1, 2, 3]) {
     const [dx, dz] = SEAT_DIR[s]!;
-    const c = chair.clone();
-    // The model is a 2.3 m throne; bring it down to a Wirtshaus chair with a 1.35 m back.
-    c.scale.setScalar(0.6);
-    c.position.set(dx * 1.12, 0, dz * 1.12);
-    c.rotation.y = Math.atan2(-dx, -dz) + (Math.random() - 0.5) * 0.25;
+    const c = chair(m);
+    c.position.set(dx * 1.0, 0, dz * 1.0);
+    c.rotation.y = Math.atan2(-dx, -dz) + (Math.random() - 0.5) * 0.15;
     scene.add(c);
   }
 
-  // The light comes from a spot in the ceiling: no fixture hanging into the picture.
-  const lampY = ROOM.h - 0.4;
-
-  clock.position.set(2.2, 0, -ROOM.d / 2 + 0.25);
-  scene.add(clock);
-  frame.position.set(0.9, 1.65, -ROOM.d / 2 + 0.05);
-  scene.add(frame);
-  const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.05, 0.28), beamMat);
+  // ---- on the walls: antlers over the back seat, the clock, the Herrgottswinkel in the corner ----
+  const antlers = geweih(m);
+  antlers.position.set(0, 1.72, -ROOM.d / 2 + 0.02);
+  scene.add(antlers);
+  const clock = standuhr(m);
+  clock.root.position.set(0.95, 0, -ROOM.d / 2);
+  scene.add(clock.root);
+  const corner = herrgottswinkel(m);
+  corner.position.set(-ROOM.w / 2, 2.05, -ROOM.d / 2);
+  scene.add(corner);
+  // The Stammtisch sign on the far corner of the table.
+  const sign = stammtischSchild(m);
+  sign.position.set(-0.6, TABLE_TOP, -0.6);
+  sign.rotation.y = 0.5;
+  scene.add(sign);
+  // A shelf of stoneware on the left wall.
+  const shelf = new THREE.Mesh(new RoundedBoxGeometry(1.4, 0.05, 0.28, 2, 0.01), beamMat);
   shelf.position.set(-ROOM.w / 2 + 0.16, 1.55, -0.6);
   shelf.rotation.y = Math.PI / 2;
   shelf.castShadow = shelf.receiveShadow = true;
   scene.add(shelf);
-  for (const z of [-1.05, -0.6, -0.15]) {
-    const j = jug.clone();
-    j.position.set(-ROOM.w / 2 + 0.16, 1.575, z);
-    j.rotation.y = z * 3;
-    scene.add(j);
-  }
+
+  // The light comes from a spot in the ceiling: no fixture hanging into the picture.
+  const lampY = ROOM.h - 0.4;
 
   // ---- environment light from a procedural stand-in of the room (no HDRI) ----
   scene.environment = roomEnvironment(renderer);
@@ -324,6 +249,12 @@ export async function buildRoom(
   // ---- Maßkrüge on Bierfilzl ----
   const filz = coasterTexture();
   const drinks = new Drinks(filz);
+  for (const z of [-1.05, -0.6, -0.15]) {
+    const j = drinks.make('stein', 0);
+    j.position.set(-ROOM.w / 2 + 0.16, 1.575, z);
+    j.rotation.y = z * 3;
+    scene.add(j);
+  }
   const order: Drink[] = ['hell', 'stein', 'weiss', 'dunkel'];
   for (const s of [0, 1, 2, 3]) {
     const [dx, dz] = SEAT_DIR[s]!;
@@ -372,7 +303,7 @@ gl_Position = projectionMatrix * viewMatrix * wp; }`,
 void main(){ float f = pow(abs(dot(vN, vV)), 2.5);
 float h = smoothstep(0.0, 0.35, vH) * smoothstep(1.0, 0.75, vH) * (0.35 + 0.65 * vH);
 float n = 0.75 + 0.25 * sin(vP.x * 9. + uTime * .4) * sin(vP.z * 7. - uTime * .3);
-gl_FragColor = vec4(uColor * f * h * n * 0.16, 1.); }`,
+gl_FragColor = vec4(uColor * f * h * n * 0.065, 1.); }`,
     }),
   );
   cone.position.y = TABLE_TOP + coneH / 2;
@@ -442,12 +373,15 @@ gl_FragColor = vec4(uColor * f * h * n * 0.16, 1.); }`,
 
   // Everything standard-shaded gets the house look: soft toon ramp and warm rim.
   stylizeAll(scene);
+  await step(1);
 
   const coneMat = cone.material;
   return {
     scene,
     update(t: number) {
       coneMat.uniforms.uTime!.value = t;
+      stove.update(t);
+      clock.update(t);
       dust.rotation.y = t * 0.02;
       dust.position.y = Math.sin(t * 0.3) * 0.01;
       for (const [i, p] of smoke.entries()) {

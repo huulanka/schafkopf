@@ -1,5 +1,5 @@
 import type { Card, Seat } from '../engine';
-import type { Look } from '../characters/types';
+import type { Look, Mood } from '../characters/types';
 
 /**
  * The contract between the game and the 3D tavern. The game bundle only knows these types; three.js and
@@ -8,7 +8,7 @@ import type { Look } from '../characters/types';
 
 export type Quality = 'hoch' | 'mittel';
 export type Sound = 'karte' | 'knall' | 'stich';
-export type Gesture = 'play' | 'slam' | 'wave' | 'hit';
+export type Gesture = 'play' | 'slam' | 'wave' | 'hit' | 'drink' | 'cheer';
 
 export interface TavernOptions {
   /** Folder with models, textures and the HDRI, ending in a slash. */
@@ -36,12 +36,18 @@ export interface Tavern {
   /** Who sits at seats 1–3 (the human is seat 0 and not shown). Loads their models on first use. */
   setPeople(looks: readonly (Look | null)[]): Promise<void>;
   gesture(seat: Seat, g: Gesture): void;
+  /** Shows a mood on a face for `hold` seconds (default: until the next mood). */
+  mood(seat: Seat, m: Mood, hold?: number): void;
+  /** Moves a figure's lips while it speaks (a quip, or voice chat). */
+  speaking(seat: Seat, seconds: number): void;
   dispose(): void;
 }
 
 export type CreateTavern = (canvas: HTMLCanvasElement, opts: TavernOptions) => Tavern;
 
 export interface AtelierOptions {
+  /** Characters to show as figures (their looks come from the game bundle). */
+  figures?: readonly { id: string; label: string; look: Look }[];
   /** Building progress between 0 and 1. */
   progress?: (p: number) => void;
 }
