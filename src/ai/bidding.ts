@@ -28,18 +28,18 @@ export interface Thresholds {
 
 export const THRESHOLDS: Record<'lang' | 'kurz', Thresholds> = {
   lang: {
-    sau: { trumps: 4, score: 9.5 },
+    sau: { trumps: 4, score: 7 },
     solo: { trumps: 6, score: 14, toutAll: 8, toutAllRun: 2, toutRun: 4 },
-    figur: 13,
+    figur: 10.5,
     farbwenz: { trumps: 6, score: 15 },
     kontra: { trumps: 4, sau: 12, solo: 11, figur: 12 },
     re: { sau: 15, solo: 19 },
     klopf: 4,
   },
   kurz: {
-    sau: { trumps: 3, score: 9.5 },
+    sau: { trumps: 3, score: 8 },
     solo: { trumps: 5, score: 13.5, toutAll: 6, toutAllRun: 4, toutRun: 5 },
-    figur: 11,
+    figur: 8.5,
     farbwenz: { trumps: 5, score: 14 },
     kontra: { trumps: 4, sau: 11, solo: 10.5, figur: 12 },
     re: { sau: 12, solo: 15 },

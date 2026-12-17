@@ -17,6 +17,18 @@ best one above the current minimum rank. A per-character **aggressiveness** shif
 thresholds – Sepp is careful, Da Dokta overestimates his hands, beginners overbid.
 Knocking, Kontra and Re use the same evaluation.
 
+The thresholds are tuned by duels, not by feel: `scripts/tune-bidding.ts` lets two seats bid with a shifted
+threshold against two with the current one, on the same deals, and reports what the shifted seats win per game.
+A threshold is right when shifting it either way no longer pays. The first round of this (December 2026)
+lowered the Sauspiel threshold by 2.5 and Wenz/Geier by 2.5. Before, the AI passed on many hands that win
+money, so almost every third game was a Ramsch; now it is about one in twenty-five, and the declarer wins a
+Sauspiel about three times in four instead of five in six. Solo, Kontra and Re were already where they pay best.
+
+```bash
+npx tsx scripts/tune-bidding.ts 20000 sau 0 -1 -2 -3        # long game
+KURZ=1 npx tsx scripts/tune-bidding.ts 20000 figur 0 -1 -2  # short game
+```
+
 ## Card play
 
 **Heuristic** (`heuristic.ts`) – rules that a decent Stammtisch player follows: the declaring
