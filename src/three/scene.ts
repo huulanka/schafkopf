@@ -236,9 +236,12 @@ export async function buildRoom(
   lamp.target.position.set(0, TABLE_TOP, 0);
   lamp.castShadow = true;
   lamp.shadow.mapSize.setScalar(quality === 'hoch' ? 2048 : 1024);
-  lamp.shadow.bias = -0.0004;
-  lamp.shadow.normalBias = 0.01;
-  lamp.shadow.radius = 4;
+  lamp.shadow.bias = -0.0002;
+  lamp.shadow.normalBias = 0.018;
+  // Soft, wide penumbrae: the lamp is a big shade, not a point.
+  lamp.shadow.radius = quality === 'hoch' ? 5 : 3;
+  lamp.shadow.camera.near = 0.8;
+  lamp.shadow.camera.far = 4;
   scene.add(lamp, lamp.target);
   const glow = new THREE.PointLight('#ff9a4a', GLOW, 6, 1.6);
   glow.position.set(0, lampY + 0.1, 0);
@@ -343,9 +346,10 @@ gl_FragColor = vec4(uColor * f * h * n * 0.065, 1.); }`,
   // ---- pipe smoke drifting under the ceiling ----
   const puff = canvasTexture(128, 128, g => {
     for (let i = 0; i < 26; i++) {
-      const x = 30 + Math.random() * 68;
-      const y = 30 + Math.random() * 68;
-      const r = 14 + Math.random() * 26;
+      // Every puff stays well inside the sprite, or its square edge would show.
+      const x = 42 + Math.random() * 44;
+      const y = 42 + Math.random() * 44;
+      const r = 12 + Math.random() * 24;
       const grd = g.createRadialGradient(x, y, 0, x, y, r);
       grd.addColorStop(0, 'rgba(255,255,255,0.22)');
       grd.addColorStop(1, 'rgba(255,255,255,0)');
@@ -359,7 +363,7 @@ gl_FragColor = vec4(uColor * f * h * n * 0.065, 1.); }`,
       map: puff,
       color: '#c9b49a',
       transparent: true,
-      opacity: 0.16,
+      opacity: 0.12,
       depthWrite: false,
       rotation: Math.random() * Math.PI,
     });

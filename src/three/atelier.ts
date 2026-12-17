@@ -39,7 +39,7 @@ export const createAtelier: CreateAtelier = (host, opts) => {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(PAL.night);
@@ -52,7 +52,8 @@ export const createAtelier: CreateAtelier = (host, opts) => {
   key.castShadow = true;
   key.shadow.mapSize.setScalar(2048);
   key.shadow.bias = -0.0004;
-  key.shadow.normalBias = 0.01;
+  key.shadow.normalBias = 0.02;
+  key.shadow.radius = 3;
   const dusk = new THREE.DirectionalLight(PAL.dusk, 1.1);
   dusk.position.set(4, 3, -5);
   const sky = new THREE.HemisphereLight(PAL.fillSky, PAL.fillGround, 0.9);
@@ -71,19 +72,30 @@ export const createAtelier: CreateAtelier = (host, opts) => {
   floor.receiveShadow = true;
   scene.add(floor);
   const half = Math.max(cols, rows) * CELL * 0.6;
-  Object.assign(key.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 0.5, far: 20 });
-  key.shadow.camera.updateProjectionMatrix();
+  /** The key light's shadow covers the whole grid, or tightly the one piece in focus (crisp close-ups). */
+  const fitShadow = (centre: THREE.Vector3 | null, r: number) => {
+    const c = centre ?? new THREE.Vector3();
+    key.target.position.copy(c);
+    key.position.copy(c).add(new THREE.Vector3(-3, 6, 5));
+    Object.assign(key.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 20 });
+    key.shadow.camera.updateProjectionMatrix();
+  };
+  fitShadow(null, half);
 
   const stands: Stand[] = [];
   const params = new URLSearchParams(location.search);
   let focus: Stand | null = null;
-  let spin = true;
+  // `&kopf` frames a figure's head, still; `&winkel=0.6` turns it (radians).
+  const kopf = params.has('kopf');
+  const winkel = Number(params.get('winkel') ?? 0);
+  let spin = !kopf;
   let first = true;
   let close = params.has('nah');
 
   const select = (s: Stand | null) => {
     focus = s;
     first = true;
+    fitShadow(s?.centre ?? null, s ? 1.1 : half);
     // Alone on stage when focused, so neighbours never stand in the way.
     for (const o of stands) o.turn.parent!.visible = !s || o === s;
     for (const b of list.querySelectorAll('button')) b.classList.toggle('on', b.dataset.id === (s?.ex.id ?? ''));
@@ -212,7 +224,13 @@ export const createAtelier: CreateAtelier = (host, opts) => {
     if (focus) {
       wantLook.copy(focus.centre);
       wantPos.copy(focus.centre).add(new THREE.Vector3(0, 0.7, 2.5));
-      if (close) {
+      if (kopf) {
+        focus.turn.rotation.y = winkel;
+        const head = focus.turn.getObjectByName('head');
+        const s = head ? head.getWorldScale(new THREE.Vector3()).x : 1;
+        if (head) head.localToWorld(wantLook.set(0, 0.1, 0.02));
+        wantPos.copy(wantLook).add(new THREE.Vector3(0, 0.01, 0.75 * s));
+      } else if (close) {
         // Close-up on the upper third (faces).
         wantLook.y += 0.25;
         wantPos.copy(wantLook).add(new THREE.Vector3(0, 0.08, 0.75));

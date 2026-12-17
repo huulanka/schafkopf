@@ -24,7 +24,7 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = hoch ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   // Shadows are only redrawn while something moves: most of the time the table is still.
   renderer.shadowMap.autoUpdate = false;
   let shadowFrames = 10;
@@ -32,7 +32,7 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
   const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 30);
   const tw = new Tweens();
   let shakeAmp = 0;
-  const people = new People();
+  const people = new People(hoch);
   const cards = new CardTable(tw, opts.speed, opts.sound, s => (shakeAmp = Math.max(shakeAmp, s)));
 
   // Camera rig: `pose` is where the director wants the camera, the rest is added on top every frame.
@@ -103,7 +103,7 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
     // On the lighter setting, a still table is drawn at half rate to save battery and heat.
     const skip = !hoch && !moving && shakeAmp < 0.001 && intro >= 1 && (frameNo++ & 1) === 1;
     if (!document.hidden && room && post && !skip) {
-      renderer.shadowMap.needsUpdate = moving || shadowFrames-- > 0;
+      renderer.shadowMap.needsUpdate = moving || people.busy || shadowFrames-- > 0;
       room.update(t, dt);
       people.update(dt);
       mouseNow.lerp(mouse, 1 - Math.exp(-dt * 3));

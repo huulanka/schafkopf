@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Mood } from '../../characters/types';
 import type { Gesture } from '../api';
-import type { Rig, Side } from './body';
+import { HAND_REST, type Rig, type Side, reach, sit } from './body';
 import { MOUTH, type MouthShape } from './head';
 
 /**
@@ -12,10 +12,7 @@ import { MOUTH, type MouthShape } from './head';
  */
 
 const TABLE_Y = 0.8;
-const REST: Record<Side, THREE.Vector3> = {
-  L: new THREE.Vector3(0.17, TABLE_Y + 0.02, 0.36),
-  R: new THREE.Vector3(-0.17, TABLE_Y + 0.02, 0.36),
-};
+const REST = HAND_REST;
 const MUG = new THREE.Vector3(-0.38, TABLE_Y + 0.12, 0.4);
 const MOUTH_AT = new THREE.Vector3(-0.04, 1.13, 0.16);
 
@@ -153,17 +150,7 @@ export class Animator {
   private hands: Record<Side, THREE.Vector3> = { L: REST.L.clone(), R: REST.R.clone() };
 
   constructor(private rig: Rig) {
-    this.sit();
-  }
-
-  /** The legs: thighs forward under the table, shins down, feet a little apart. */
-  private sit(): void {
-    const r = this.rig;
-    for (const s of ['L', 'R'] as const) {
-      const k = s === 'L' ? 1 : -1;
-      r.thigh[s].rotation.set(-Math.PI / 2 + 0.05, 0, k * 0.08);
-      r.shin[s].rotation.set(Math.PI / 2 - 0.05, 0, -k * 0.08);
-    }
+    sit(rig);
   }
 
   gesture(g: Gesture): void {
@@ -260,7 +247,7 @@ export class Animator {
 
     // ---- arms: two-bone IK to the hand targets ----
     r.root.updateMatrixWorld(true);
-    for (const s of ['L', 'R'] as const) this.reach(s, this.hands[s]);
+    for (const s of ['L', 'R'] as const) reach(r, s, this.hands[s]);
 
     // ---- face: blink, mood, talk ----
     if (t > this.blinkAt) {
@@ -289,48 +276,8 @@ export class Animator {
     const [bR, bL] = r.face.brows;
     bR!.position.y = r.face.browY + this.browR;
     bL!.position.y = r.face.browY + this.browL;
-    bR!.rotation.z = this.tiltR;
-    bL!.rotation.z = -this.tiltL;
+    // Positive tilt lowers the inner end (a frown).
+    bR!.rotation.z = -this.tiltR;
+    bL!.rotation.z = this.tiltL;
   }
-
-  /** Two-bone IK: places the hand at `target` (figure space) with the elbow out, down and back. */
-  private reach(s: Side, target: THREE.Vector3): void {
-    const r = this.rig;
-    const up = r.upperArm[s];
-    const fore = r.foreArm[s];
-    const a = r.upperLen;
-    const b = r.foreLen + 0.05;
-    const S = up.getWorldPosition(new THREE.Vector3());
-    const T = r.root.localToWorld(target.clone());
-    const k = s === 'L' ? 1 : -1;
-    const pole = r.root
-      .localToWorld(new THREE.Vector3(k * 0.6, -0.5, -0.3))
-      .sub(r.root.getWorldPosition(new THREE.Vector3()))
-      .normalize();
-    const d = T.clone().sub(S);
-    const c = THREE.MathUtils.clamp(d.length(), 0.05, a + b - 0.001);
-    const u = d.normalize();
-    const x = (a * a - b * b + c * c) / (2 * c);
-    const h = Math.sqrt(Math.max(0, a * a - x * x));
-    const p = pole
-      .clone()
-      .sub(u.clone().multiplyScalar(pole.dot(u)))
-      .normalize();
-    const E = S.clone().addScaledVector(u, x).addScaledVector(p, h);
-    const H = S.clone().addScaledVector(u, c);
-    aim(up, E.clone().sub(S));
-    up.updateMatrixWorld(true);
-    aim(fore, H.sub(E));
-    fore.updateMatrixWorld(true);
-    // The hand lies flat-ish: tilt it towards the table.
-    r.hand[s].rotation.set(0.3, 0, k * 0.2);
-  }
-}
-
-const DOWN = new THREE.Vector3(0, -1, 0);
-/** Rotates `b` so its -y axis points along world direction `dir`. */
-function aim(b: THREE.Object3D, dir: THREE.Vector3): void {
-  const pq = b.parent!.getWorldQuaternion(new THREE.Quaternion()).invert();
-  const local = dir.clone().applyQuaternion(pq).normalize();
-  b.quaternion.setFromUnitVectors(DOWN, local);
 }

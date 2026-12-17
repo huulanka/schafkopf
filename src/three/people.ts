@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Look, Mood } from '../characters/types';
 import type { Gesture } from './api';
 import { Animator } from './figure/animate';
-import { buildFigure } from './figure/body';
+import { FIGURE_HIGH, FIGURE_MEDIUM, type FigureQuality, buildFigureSliced } from './figure/body';
 import { stylizeAll } from './gen/stylize';
 
 /**
@@ -29,6 +29,11 @@ export class People {
   private sitters: (Sitter | null)[] = [null, null, null, null];
   private seated = '';
   private focus: THREE.Vector3 | null = null;
+  private detail: FigureQuality;
+
+  constructor(hoch = true) {
+    this.detail = hoch ? FIGURE_HIGH : FIGURE_MEDIUM;
+  }
 
   /** Seats the three opponents; `null` leaves a chair empty. Repeats are ignored. */
   async seat(looks: readonly (Look | null)[]): Promise<void> {
@@ -36,23 +41,31 @@ export class People {
     if (key === this.seated) return;
     this.seated = key;
     for (const s of [1, 2, 3] as const) {
+      // Sculpting and meshing take a moment: it runs in slices, so the room keeps moving meanwhile.
+      const l = looks[s - 1];
+      const t0 = performance.now();
+      const made = l ? await this.make(s, l) : null;
+      if (key !== this.seated) {
+        if (made) dispose(made.root);
+        return;
+      }
+      if (import.meta.env.DEV) console.debug(`figure ${s}: ${(performance.now() - t0).toFixed(0)} ms`);
       const old = this.sitters[s];
       if (old) {
         this.root.remove(old.root);
         dispose(old.root);
       }
-      const l = looks[s - 1];
-      this.sitters[s] = l ? this.make(s, l) : null;
+      this.sitters[s] = made;
+      if (made) this.root.add(made.root);
     }
   }
 
-  private make(s: 1 | 2 | 3, l: Look): Sitter {
-    const rig = buildFigure(l);
+  private async make(s: 1 | 2 | 3, l: Look): Promise<Sitter> {
+    const rig = await buildFigureSliced(l, this.detail);
     stylizeAll(rig.root);
     const [dx, dz] = SEAT_DIR[s]!;
     rig.root.position.set(dx * SEAT_R, 0, dz * SEAT_R);
     rig.root.rotation.y = Math.atan2(-dx, -dz);
-    this.root.add(rig.root);
     const anim = new Animator(rig);
     anim.lookAt(this.focus);
     return { root: rig.root, anim };
