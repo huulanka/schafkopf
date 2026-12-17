@@ -28,6 +28,12 @@ const RAMP = /* glsl */ `
 	// Two soft bands: lit and half-lit, with a gentle step between them.
 	float band = smoothstep( -0.08, 0.18, nlRaw ) * 0.7 + smoothstep( 0.42, 0.68, nlRaw ) * 0.3;
 	vec3 toonIrradiance = band * directLight.color;
+	#ifdef TOON_SURF
+	// Skin: a softer, wider terminator and light scattered red under the surface where light turns to shadow.
+	float soft = smoothstep( -0.3, 0.75, nlRaw );
+	float scatter = smoothstep( -0.35, 0.05, nlRaw ) * ( 1.0 - smoothstep( 0.05, 0.5, nlRaw ) );
+	toonIrradiance = mix( toonIrradiance, ( soft * vec3( 1.0 ) + scatter * vec3( 0.42, 0.12, 0.06 ) ) * directLight.color, vSurf.x );
+	#endif
 	vec3 irradiance = saturate( nlRaw ) * directLight.color;`;
 
 const RIM = /* glsl */ `
@@ -70,13 +76,22 @@ export function stylize<M extends THREE.MeshStandardMaterial>(mat: M, opts: Toon
     before(shader, renderer);
     shader.uniforms.uRimColor = TOON.rimColor;
     shader.uniforms.uRim = uRim;
+    if (mat.userData.surf) {
+      shader.defines = { ...shader.defines, TOON_SURF: '' };
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec2 surf;\nvarying vec2 vSurf;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = surf;');
+    }
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uRimColor;\nuniform float uRim;')
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform vec3 uRimColor;\nuniform float uRim;\n#ifdef TOON_SURF\nvarying vec2 vSurf;\n#endif',
+      )
       .replace('#include <lights_physical_pars_fragment>', lightsChunk())
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + RIM);
   };
   const key = mat.customProgramCacheKey.bind(mat);
-  mat.customProgramCacheKey = () => key() + '|toon';
+  mat.customProgramCacheKey = () => key() + '|toon' + (mat.userData.surf ? '|surf' : '');
   mat.needsUpdate = true;
   return mat;
 }

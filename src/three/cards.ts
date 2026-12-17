@@ -14,8 +14,56 @@ export const TABLE_TOP = 0.781;
 const W = 0.12;
 const H = W * 1.6;
 const LIFT = 0.0012;
-const FACE_TINT = '#ebe2d3';
-const BACK_TINT = '#cfc4b2';
+const FACE_TINT = '#f4ede2';
+const BACK_TINT = '#d9cfbd';
+/** Played cards are shown bigger and tilted up towards the viewer, so the trick reads at a glance. */
+const TRICK_SCALE = 1.35;
+/** How far a played card leans up from the table towards the player's low, seated camera. */
+const TRICK_TILT = 0.95;
+/**
+ * Where each seat's card lands in the trick (x, z): a cross, each card towards the one who played it,
+ * spread wide enough that, leaning up, the cards in front hide no more than the foot of those behind.
+ */
+const TRICK_AT: readonly [number, number][] = [
+  [0, 0.22],
+  [-0.25, 0.0],
+  [0, -0.24],
+  [0.25, 0.0],
+];
+
+/** A rounded rectangle the size of a card, a little bigger: the dark edge that sets a card off the wood. */
+function edgeGeometry(): THREE.ShapeGeometry {
+  const w = W * 1.04;
+  const h = H * 1.026;
+  const r = W * 0.09;
+  const s = new THREE.Shape();
+  s.moveTo(-w / 2 + r, -h / 2);
+  s.lineTo(w / 2 - r, -h / 2);
+  s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
+  s.lineTo(w / 2, h / 2 - r);
+  s.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2);
+  s.lineTo(-w / 2 + r, h / 2);
+  s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r);
+  s.lineTo(-w / 2, -h / 2 + r);
+  s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
+  return new THREE.ShapeGeometry(s, 4);
+}
+
+/** The warm glow under the card just played. */
+function glowTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  const grad = g.createRadialGradient(64, 64, 10, 64, 64, 64);
+  grad.addColorStop(0, 'rgba(255,214,140,0.9)');
+  grad.addColorStop(0.45, 'rgba(255,180,90,0.45)');
+  grad.addColorStop(1, 'rgba(255,150,60,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 
 /** Direction from the table centre towards each seat, and the yaw that turns a card to face that seat. */
 const DIR: readonly THREE.Vector3[] = [
@@ -64,6 +112,19 @@ export class CardTable {
   private fronts = new Map<Card, Promise<THREE.Texture>>();
   private back!: THREE.Texture;
   private geo = new THREE.PlaneGeometry(W, H);
+  private edgeGeo = edgeGeometry();
+  private edgeMat = new THREE.MeshBasicMaterial({ color: '#2a1a0e', side: THREE.DoubleSide, toneMapped: false });
+  private glow = new THREE.Mesh(
+    new THREE.PlaneGeometry(W * TRICK_SCALE * 2.6, H * TRICK_SCALE * 2.0),
+    new THREE.MeshBasicMaterial({
+      map: glowTexture(),
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+  );
   private backMat!: THREE.Material;
   private blank = new THREE.MeshStandardMaterial({ color: '#f3ead6', roughness: 0.6 });
   private fans: CardObj[][] = [[], [], [], []];
@@ -76,7 +137,12 @@ export class CardTable {
     private speed: () => number,
     private sound: (s: Sound) => void,
     private onImpact: (strength: number) => void,
-  ) {}
+  ) {
+    this.glow.rotation.x = -Math.PI / 2;
+    this.glow.renderOrder = 1;
+    this.glow.visible = false;
+    this.root.add(this.glow);
+  }
 
   async init(): Promise<void> {
     this.back = await svgTexture(BACK);
@@ -88,7 +154,8 @@ export class CardTable {
    * above the trick, and they stay below the bloom threshold. A slight warm tint fits them into the room.
    */
   private faceMaterial(map: THREE.Texture, tint: string): THREE.Material {
-    return new THREE.MeshBasicMaterial({ map, color: tint, alphaTest: 0.5 });
+    // Not tone mapped either: the art keeps its true whites and reds.
+    return new THREE.MeshBasicMaterial({ map, color: tint, alphaTest: 0.5, toneMapped: false });
   }
 
   /** Draws every front in the background so a played card never waits. */
@@ -109,7 +176,12 @@ export class CardTable {
     const group = new THREE.Group();
     const front = new THREE.Mesh(this.geo, this.blank);
     const back = new THREE.Mesh(this.geo, this.backMat);
+    const edge = new THREE.Mesh(this.edgeGeo, this.edgeMat);
+    front.position.z = 0.0004;
+    back.position.z = -0.0004;
     back.rotation.y = Math.PI;
+    edge.castShadow = true;
+    group.add(edge);
     for (const m of [front, back]) {
       m.castShadow = true;
       m.receiveShadow = true;
@@ -137,15 +209,18 @@ export class CardTable {
     dur: number,
     arc = 0.12,
     ease = easeOut,
+    scale = 1,
   ): Promise<void> {
     const p0 = o.group.position.clone();
     const q0 = o.group.quaternion.clone();
+    const s0 = o.group.scale.x;
     return this.tw.add(
       this.ms(dur),
       k => {
         o.group.position.lerpVectors(p0, to, k);
         o.group.position.y += Math.sin(Math.PI * k) * arc;
         o.group.quaternion.slerpQuaternions(q0, q, k);
+        o.group.scale.setScalar(s0 + (scale - s0) * k);
       },
       ease,
     );
@@ -179,11 +254,33 @@ export class CardTable {
   }
 
   private trickSpot(s: Seat): [THREE.Vector3, THREE.Quaternion] {
-    const p = DIR[s]!.clone()
-      .multiplyScalar(0.17)
-      .add(new THREE.Vector3(rand(-0.012, 0.012), 0, rand(-0.012, 0.012)));
-    p.y = TABLE_TOP + LIFT * 2 + ++this.layer * LIFT;
-    return [p, flat(YAW[s]! + rand(-0.22, 0.22), true)];
+    const [x, z] = TRICK_AT[s]!;
+    const h = H * TRICK_SCALE;
+    // Upright for the viewer and tilted up towards them, the bottom edge resting on the table.
+    const p = new THREE.Vector3(x + rand(-0.01, 0.01), 0, z + rand(-0.01, 0.01));
+    p.y = TABLE_TOP + (Math.sin(TRICK_TILT) * h) / 2 + LIFT * (2 + ++this.layer);
+    const q = new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(-Math.PI / 2 + TRICK_TILT, rand(-0.06, 0.06), 0, 'YXZ'),
+    );
+    return [p, q];
+  }
+
+  /** The newest card glows warm and the others step back a little. */
+  private spotlight(): void {
+    const n = this.trick.length;
+    this.trick.forEach((o, i) => {
+      const m = o.front.material as THREE.MeshBasicMaterial;
+      if (m.isMeshBasicMaterial && m.map) m.color.set(i === n - 1 ? FACE_TINT : '#bfb6a8');
+    });
+    const last = this.trick[n - 1];
+    if (!last) {
+      this.glow.visible = false;
+      return;
+    }
+    this.glow.visible = true;
+    this.glow.position.set(last.group.position.x, TABLE_TOP + 0.0008, last.group.position.z);
+    const mat = this.glow.material as THREE.MeshBasicMaterial;
+    void this.tw.add(this.ms(260), k => (mat.opacity = 0.85 * k), easeOut);
   }
 
   private pileSpot(s: Seat, i: number): [THREE.Vector3, THREE.Quaternion] {
@@ -205,6 +302,7 @@ export class CardTable {
     this.piles = [[], [], [], []];
     this.trick = [];
     this.layer = 0;
+    this.glow.visible = false;
   }
 
   async deal(order: readonly Seat[], perPacket: number, pass: 0 | 1): Promise<void> {
@@ -271,21 +369,24 @@ export class CardTable {
     if (slam) {
       const hover = p.clone();
       hover.y += 0.16;
-      await this.fly(o, hover, q, 170, 0.05, easeOut);
-      await this.fly(o, p, q, 70, 0, easeIn);
+      await this.fly(o, hover, q, 170, 0.05, easeOut, TRICK_SCALE);
+      await this.fly(o, p, q, 70, 0, easeIn, TRICK_SCALE);
       this.sound('knall');
       this.onImpact(1);
     } else {
-      await this.fly(o, p, q, 230, s === 0 ? 0.03 : 0.07, easeOut);
+      await this.fly(o, p, q, 230, s === 0 ? 0.03 : 0.07, easeOut, TRICK_SCALE);
       this.sound('karte');
       this.onImpact(0.15);
     }
+    this.spotlight();
   }
 
   async collect(w: Seat): Promise<void> {
     const cards = this.trick;
     this.trick = [];
     this.layer = 0;
+    this.glow.visible = false;
+    for (const o of cards) (o.front.material as THREE.MeshBasicMaterial).color?.set(FACE_TINT);
     const mid = new THREE.Vector3(0, TABLE_TOP + 0.01, 0).addScaledVector(DIR[w]!, 0.08);
     await Promise.all(
       cards.map((o, i) => {
@@ -299,7 +400,7 @@ export class CardTable {
     await Promise.all(
       cards.map((o, i) => {
         const [p, q] = this.pileSpot(w, pile.length + i);
-        return this.fly(o, p, q, 250, 0.04, easeInOut);
+        return this.fly(o, p, q, 250, 0.04, easeInOut, 1);
       }),
     );
     pile.push(...cards);
@@ -322,8 +423,9 @@ export class CardTable {
       const [p, q] = this.trickSpot(seat);
       o.group.position.copy(p);
       o.group.quaternion.copy(q);
+      o.group.scale.setScalar(TRICK_SCALE);
       this.trick.push(o);
-      void this.reveal(o, card);
+      void this.reveal(o, card).then(() => this.spotlight());
     }
   }
 }

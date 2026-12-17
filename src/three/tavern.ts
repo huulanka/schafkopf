@@ -3,7 +3,6 @@ import type { Card, Seat } from '../engine';
 import { fullDeck } from '../engine/cards';
 import type { CreateTavern, Tavern, TavernOptions } from './api';
 import { CardTable } from './cards';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { People } from './people';
 import { createPost } from './post';
 import { buildRoom } from './scene';
@@ -25,7 +24,7 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = hoch ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   // Shadows are only redrawn while something moves: most of the time the table is still.
   renderer.shadowMap.autoUpdate = false;
   let shadowFrames = 10;
@@ -33,26 +32,27 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
   const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 30);
   const tw = new Tweens();
   let shakeAmp = 0;
-  const loader = new GLTFLoader();
-  const people = new People(m => loader.loadAsync(`${opts.assets}people/${m}.glb`));
+  const people = new People(hoch);
   const cards = new CardTable(tw, opts.speed, opts.sound, s => (shakeAmp = Math.max(shakeAmp, s)));
 
   // Camera rig: `pose` is where the director wants the camera, the rest is added on top every frame.
-  const pose = { pos: new THREE.Vector3(), look: new THREE.Vector3(0, 0.84, -0.12), fov: 38 };
+  const pose = { pos: new THREE.Vector3(), look: new THREE.Vector3(0, 0.99, -0.3), fov: 38 };
   const mouse = new THREE.Vector2();
   const mouseNow = new THREE.Vector2();
   const framing = () => {
     const a = camera.aspect;
-    // Wide screens: a seated, cinematic view. Narrower ones: fit the table's width and look down more
-    // steeply, so the cards at the sides stay in the picture on a phone held upright.
-    if (a >= 1.2) return { pos: new THREE.Vector3(0, 2.0, 1.95), fov: 40 };
-    const hfov = THREE.MathUtils.degToRad(a >= 0.8 ? 56 : 52);
-    const fov = Math.min(95, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hfov / 2) / a)));
-    // Stay in front of the lantern, which hangs over the middle of the table.
-    const dir = new THREE.Vector3(0, 1.4, a >= 0.8 ? 1.2 : 1.05).normalize();
-    // Half the width to keep in view: the table plus the shoulders of the people at the sides.
-    const dist = (a >= 0.8 ? 1.3 : 1.12) / Math.tan(hfov / 2);
-    return { pos: pose.look.clone().addScaledVector(dir, dist), fov };
+    // From the player's chair, a little above seated eye level: the Originale look back at you across
+    // the table. Wide screens get the seat itself; narrower ones lean back and widen the lens until the
+    // table and the shoulders of the people at the sides fit, rising a little so the hand has room below.
+    const look = new THREE.Vector3(0, 0.99, -0.3);
+    if (a >= 1.2) return { pos: new THREE.Vector3(0, 1.36, 1.5), look, fov: 52 };
+    const hfov = THREE.MathUtils.degToRad(a >= 0.8 ? 62 : 58);
+    const fov = Math.min(100, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hfov / 2) / a)));
+    const dir = new THREE.Vector3(0, a >= 0.8 ? 0.42 : 0.6, 1).normalize();
+    const dist = (a >= 0.8 ? 1.25 : 1.0) / Math.tan(hfov / 2);
+    // Upright phones: aim higher, so the table sits low in the tall picture, right above the hand.
+    if (a < 0.8) look.y += 0.22;
+    return { pos: look.clone().addScaledVector(dir, dist), look, fov };
   };
 
   let disposed = false;
@@ -66,6 +66,7 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
     camera.aspect = w / h;
     const f = framing();
     pose.pos.copy(f.pos);
+    pose.look.copy(f.look);
     pose.fov = f.fov;
     camera.fov = f.fov;
     camera.updateProjectionMatrix();
@@ -105,7 +106,7 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
     // On the lighter setting, a still table is drawn at half rate to save battery and heat.
     const skip = !hoch && !moving && shakeAmp < 0.001 && intro >= 1 && (frameNo++ & 1) === 1;
     if (!document.hidden && room && post && !skip) {
-      renderer.shadowMap.needsUpdate = moving || shadowFrames-- > 0;
+      renderer.shadowMap.needsUpdate = moving || people.busy || shadowFrames-- > 0;
       room.update(t, dt);
       people.update(dt);
       mouseNow.lerp(mouse, 1 - Math.exp(-dt * 3));
@@ -136,7 +137,7 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
 
   const ready = (async () => {
     await cards.init();
-    room = await buildRoom(renderer, opts.assets, opts.quality, p => opts.progress?.(p));
+    room = await buildRoom(renderer, opts.quality, p => opts.progress?.(p));
     if (disposed) return;
     room.scene.add(cards.root, people.root);
     resize();
@@ -165,6 +166,8 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
       shadowFrames = 3;
     },
     gesture: (seat, g) => people.gesture(seat, g),
+    mood: (seat, m, hold) => people.mood(seat, m, hold),
+    speaking: (seat, sec) => people.speaking(seat, sec),
     clear: () => {
       cards.clear();
       shadowFrames = 2;

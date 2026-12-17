@@ -4,11 +4,13 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import type { Quality } from './api';
 
 /**
- * The film look, kept cheap and crisp: bloom on the lamp, then (in display space) a grade with warm
- * highlights, cool shadows and a soft vignette. No depth of field or grain, so the cards stay sharp.
+ * The film look, kept crisp: ground-truth ambient occlusion on the high setting (contact shadows where
+ * hands rest on the table, under mugs, in folds), bloom on the lamp, then (in display space) a grade with
+ * warm highlights, cool shadows and a soft vignette. No depth of field or grain, so the cards stay sharp.
  */
 
 const Grade = {
@@ -47,6 +49,38 @@ export function createPost(
   });
   const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));
+  let ao: GTAOPass | null = null;
+  if (quality === 'hoch') {
+    ao = new GTAOPass(scene, camera, size.x, size.y);
+    ao.updateGtaoMaterial({
+      radius: 0.22,
+      distanceExponent: 1.4,
+      thickness: 0.6,
+      scale: 1.15,
+      samples: 12,
+      distanceFallOff: 1,
+    });
+    ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
+    ao.blendIntensity = 0.9;
+    // Transparent effects (the lamp's light cone, smoke sprites, glass) must not occlude: hide them from the
+    // AO's own depth and normal pass, as three does with points and lines.
+    const pass = ao as unknown as { _overrideVisibility(): void; _visibilityCache: THREE.Object3D[] };
+    const hide = pass._overrideVisibility.bind(ao);
+    pass._overrideVisibility = () => {
+      hide();
+      scene.traverse(o => {
+        const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+        const fx =
+          (o as THREE.Sprite).isSprite || ((o as THREE.Mesh).isMesh && m && !Array.isArray(m) && m.transparent);
+        if (o.visible && fx) {
+          o.visible = false;
+          pass._visibilityCache.push(o);
+        }
+      });
+    };
+    composer.addPass(ao);
+    if (import.meta.env.DEV) Object.assign(window, { __ao: ao });
+  }
   const div = quality === 'hoch' ? 2 : 4;
   const bloom = new UnrealBloomPass(new THREE.Vector2(size.x / div, size.y / div), 0.4, 0.6, 1.05);
   composer.addPass(bloom);
@@ -60,9 +94,11 @@ export function createPost(
     },
     setSize(w, h) {
       composer.setSize(w, h);
+      ao?.setSize(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());
       bloom.resolution.set(w / div, h / div);
     },
     dispose() {
+      ao?.dispose();
       composer.dispose();
       target.dispose();
     },

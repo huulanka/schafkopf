@@ -116,8 +116,8 @@ The lighting and mood state is part of the view interface, so the 2D table and t
 proportions; illustrated poster artworks of the characters for loading screens and the Stammtisch selection.
 
 - **Scene:** three.js with a first-person camera at the player's seat. Warm light from bulbs and the lamp above the
-  table, smoke in the light cone, wood, brass, glass and Maßkrüge with physically based materials, an HDRI for
-  reflections.
+  table, smoke in the light cone, wood, brass, glass and Maßkrüge with physically based materials, a procedural
+  environment for reflections.
 - **Post-processing:** bloom, depth of field, film grain, vignette, colour grading that follows the time of the evening.
 - **Camera director:** cinematic moments: fist on the table when someone knocks, slow motion on the last trick of a Tout,
   a push-in when the Rufsau falls.
@@ -128,16 +128,16 @@ proportions; illustrated poster artworks of the characters for loading screens a
 
 ### Delivery
 
-- The build moves from one inlined file to a normal Vite build with code splitting. The classic core stays small and
-  loads first; the 3D chunk, models (glTF, Draco/meshopt compressed), textures (KTX2) and HDRI load on demand as static
-  files from Pages.
-- The service worker caches the 3D assets after the first load, so the 3D tavern also works offline.
+- The classic core stays one small file and loads first; the 3D chunk loads on demand. It has no asset files:
+  room, props, materials, people and cards are all generated in code (budget: ≤ 250 KB gzip).
+- The service worker caches the 3D chunk after the first load, so the 3D tavern also works offline.
 - Settings: _Klassisch_ / _Wirtshaus 3D_. Default switches to 3D after review.
 
-### Asset source (decided)
+### Asset source (decided, revised)
 
-CC0 assets from Poly Haven for the room (furniture, textures, HDRI, listed in `public/3d/CREDITS.md`), everything
-specific to the game built in code: cards from the SVG art, drinks, table wear, smoke, light.
+First decided as CC0 assets from Poly Haven and Quaternius plus code; revised in V2 to **everything from code**
+(see `docs/art-direction.md`): no downloaded models, textures or HDRI, so the look is our own and the 3D chunk is
+one file.
 
 ### 4.0 Look-dev prototype – status: done
 
@@ -153,12 +153,21 @@ specific to the game built in code: cards from the SVG art, drinks, table wear, 
 
 ### 4.1 People at the table: done
 
-Quaternius CC0 characters (via poly.pizza) sit on the chairs instead of portrait badges. Each original gets a
-model by outfit, colours from their portrait look (skin, hair, Janker, Dirndl, Soutane) and code-built hats,
-glasses and moustaches. Legs are posed for sitting every frame; the clips only drive the upper body. They react to
-the game: playing a card, slamming it, knocking, Kontra and Re, the occasional wave after a trick.
+The Originale sit on the chairs instead of portrait badges and react to the game: playing a card, slamming it,
+knocking, Kontra and Re, the occasional wave after a trick. (First with Quaternius CC0 models; replaced in 4.2.)
 
-### 4.2 Next
+### 4.2 Everything from code (V2 track A, stage A2): done
+
+- Room and props from code: Kachelofen, Butzenfenster, Herrgottswinkel, Geweih, Standuhr, chairs, Stammtisch,
+  procedural wood, plaster and tile materials; `public/3d` with its 23 MB of models, textures and HDRI is gone.
+- The Originale are sculpted from signed distance fields at load time (`src/three/gen/sdf.ts`) from each
+  character's `Look`: organic skinned bodies with fingered hands, cloth folds and seams, faces with lidded eyes,
+  catchlights, brows, lips and mouth shapes for moods, hair with volume, hats and beards. Built in small slices so
+  the page stays responsive; lighter meshes on _mittel_.
+- Camera at seated eye level from the player's chair; played cards lean up towards it, large and unlit, the
+  newest one lit up. GTAO, soft lamp shadows and a subsurface-like skin falloff on _hoch_.
+
+### 4.3 Next
 
 A 3D hand for the player and the camera director's cinematic moments.
 
