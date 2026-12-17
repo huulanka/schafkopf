@@ -126,19 +126,29 @@ describe('Bockrunden', () => {
     expect(t.bock.every(n => n < BOCK_GAMES + 1)).toBe(true);
   });
 
-  it('stack to Doppelbock at most and stay zero-sum over a long session', () => {
+  it('stack to Doppelbock at most', () => {
+    // Three Bockrunden running at once still only count twice.
+    const t = new Table({
+      rules: { ...BASE, bock: true },
+      tarif: DEFAULT_TARIF,
+      seed: 8,
+      bock: [BOCK_GAMES, BOCK_GAMES, BOCK_GAMES],
+    });
+    expect(t.bockFactor).toBe(2);
+    deal(t);
+    expect(t.last!.bock).toBe(2);
+  });
+
+  it('start Bockrunden and stay zero-sum over a long session', () => {
     const t = new Table({ rules: { ...BASE, bock: true }, tarif: DEFAULT_TARIF, seed: 8 });
     const rng = mulberry32(8);
     let started = 0;
-    let maxFactor = 0;
     for (let i = 0; i < 400; i++) {
       const ev = deal(t, rng);
       started += ev.filter(e => e.type === 'bock').length;
-      maxFactor = Math.max(maxFactor, t.last!.bock);
       expect(t.last!.bock).toBeLessThanOrEqual(2);
     }
     expect(started).toBeGreaterThan(5);
-    expect(maxFactor).toBe(2);
     expect(t.balances.reduce((a, b) => a + b, 0)).toBe(0);
   });
 

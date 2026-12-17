@@ -131,19 +131,20 @@ Three strengths: **Anfänger** (overbids, sometimes plays a random legal card), 
 
 | Game           |  Share | Declarer wins |
 | -------------- | -----: | ------------: |
-| Sauspiel       | 53.1 % |        82.9 % |
-| Ramsch         | 28.9 % |             – |
-| Farb-Solo      | 15.8 % |        74.1 % |
-| Geier          |  0.9 % |        89.5 % |
-| Wenz           |  0.9 % |        84.2 % |
-| Farb-Solo Tout |  0.2 % |        75.0 % |
+| Sauspiel       | 71.4 % |        74.6 % |
+| Farb-Solo      | 16.9 % |        79.0 % |
+| Ramsch         |  4.6 % |             – |
+| Wenz           |  4.2 % |        69.0 % |
+| Geier          |  2.8 % |        76.4 % |
+| Farb-Solo Tout |  0.1 % |       100.0 % |
+| Wenz Tout      |  0.1 % |       100.0 % |
 
 ### Strength duels (two seats each, seats alternating)
 
 | Matchup                | Games | Result per game & seat | Declarer win rate (first named) | Time per game |
 | ---------------------- | ----: | ---------------------- | ------------------------------: | ------------: |
-| Stammtisch vs Anfänger | 2,000 | 0,03 € vs -0,03 €      |                          84.0 % |        0.3 ms |
-| Profi vs Stammtisch    |   400 | 0,06 € vs -0,06 €      |                          86.8 % |      173.0 ms |
+| Stammtisch vs Anfänger | 2,000 | 0,03 € vs -0,03 €      |                          77.5 % |        0.4 ms |
+| Profi vs Stammtisch    |   400 | 0,02 € vs -0,02 €      |                          81.4 % |       98.0 ms |
 
 Tariff 10 ct / 50 ct, Ramsch and Geier on. Every simulated game is checked for 120 points and a zero-sum settlement.
 <!-- BENCH:END -->
