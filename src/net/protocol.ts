@@ -146,7 +146,8 @@ export function parseLook(x: unknown): Look | null {
     opt('beardColor', isColor) &&
     opt('mustache', v => oneOf(v, MUSTACHES)) &&
     opt('glasses', v => oneOf(v, GLASSES)) &&
-    opt('earrings', isBool);
+    opt('earrings', isBool) &&
+    opt('body', v => v === 'm' || v === 'w');
   return fine ? l : null;
 }
 

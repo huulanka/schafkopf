@@ -54,6 +54,8 @@ export interface Look {
   accent: string;
   earrings?: boolean;
   age: 'young' | 'mid' | 'old';
+  /** Body shape for figures: 'm' or 'w'. Older saved looks may lack it; then it is guessed from the outfit. */
+  body?: 'm' | 'w';
 }
 
 export interface Character {

@@ -127,6 +127,7 @@ const rand = (rng: Rng, a: number, b: number) => a + rng() * (b - a);
 
 function lookFor(rng: Rng, woman: boolean, age: Look['age']): Look {
   const look: Look = {
+    body: woman ? 'w' : 'm',
     bg: pick(BGS, rng),
     skin: pick(SKINS, rng),
     cheeks: '#d9766a',
