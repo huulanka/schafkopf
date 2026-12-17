@@ -257,6 +257,7 @@ ${inGame ? '' : `<div class="start-karten">${(['EO', 'GO', 'HO', 'SO', 'HA'] as 
 <div class="menue">
 <button class="bt" type="button" data-v="spielen">${inGame || resumed ? 'Weiterspuin' : "Pack ma's!"}<small>${tour ? esc(tour) : resumed ? 'Dei Spiel von vorhin geht weiter' : `Am Stammtisch mit ${esc(names)}`}</small></button>
 <button class="bt gruen" type="button" data-v="schule">Schafkopf-Schule<small>Lektionen, Übungen, Trainer</small></button>
+<button class="bt blau" type="button" data-v="online">Mit Freind spuin<small>Tisch aufmacha, Link schicka – online</small></button>
 <button class="bt rot" type="button" data-v="turnier">Preisschafkopf<small>${tour ? 'Rangliste, Turnier aufgebn' : 'Turnier mit 24 Leit um Punkte und Preise'}</small></button>
 <button class="bt grau" type="button" data-v="stammtisch">Stammtisch wählen<small>Sechs Originale zur Auswahl</small></button>
 <button class="bt grau" type="button" data-v="statistik">Statistik<small>Gewinnquoten und Lernkurve</small></button>

@@ -32,7 +32,8 @@ import {
 } from './dialogs';
 import { openSchool } from './school';
 import { banner } from './anim';
-import { live, runde, tipp, resumeDeal } from './game';
+import { live, runde, tipp, resumeDeal, online } from './game';
+import { guestLoop, isGuest, joinTable, openTable, roomFromLink } from './online';
 import { disable3d, enable3d, openAtelier } from './view3d';
 import { activeTour, chooseFormat, resumeTour, tourChars, tourMenu } from './turnier';
 
@@ -101,7 +102,8 @@ async function open(fn: () => Promise<unknown>): Promise<void> {
 /** Seat the tournament table or the chosen Stammtisch, whichever is active. */
 function seatCurrent(): void {
   const t = activeTour();
-  if (t) seatWith(tourChars(t));
+  if (online.host) seatWith(online.chars);
+  else if (t) seatWith(tourChars(t));
   else seatTable();
   renderSeats();
   renderTafel();
@@ -117,6 +119,11 @@ async function menu(inGame: boolean, resumed = false): Promise<void> {
   for (;;) {
     const v = await dlg(menuHTML(inGame, tourLabel(), resumed), { wide: true });
     if (v === 'spielen' || v === 'zu') return;
+    if (v === 'online') {
+      if (online.host || isGuest()) banner('Online', 'Du bist scho an am Tisch', 2000);
+      else if (await openTable()) return;
+      seatCurrent();
+    }
     if (v === 'turnier') {
       const t = activeTour();
       if (t) await tourMenu(t);
@@ -187,7 +194,13 @@ async function main(): Promise<void> {
   syncSettings();
   registerServiceWorker();
   const view = PARAMS.get('open');
-  if (live.autoplay) {
+  const room = roomFromLink();
+  if (room && (await joinTable(room))) {
+    // A guest at somebody else's table, until the host is gone; then the normal game.
+    await guestLoop();
+    seatCurrent();
+    await menu(false);
+  } else if (live.autoplay) {
     // Demo mode shows the AI's reasoning, unless the screen is too small for it.
     if (matchMedia('(min-width: 700px)').matches) $('#protokoll').classList.add('an');
   } else if (view === 'schule' || view?.startsWith('lektion:')) {

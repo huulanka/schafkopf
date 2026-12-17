@@ -72,7 +72,9 @@ that does not hold the table (an online guest) can use the same UI.
 and drives it with `driveDeal`, guests send intents and get their own `viewFor` turned so they sit at
 seat 0. Transports, the checked protocol and the trust model are described in
 [multiplayer.md](multiplayer.md#network-layer). The tests play whole sessions with three guests over an
-in-memory transport and check that no guest ever receives a card of another hand.
+in-memory transport and check that no guest ever receives a card of another hand. WebRTC (Trystero) and
+the QR code live in `net/online.ts`, a separate module loaded on demand like the 3D view; the lobby and
+the guest's game loop are in `ui/online.ts`.
 
 ## AI
 

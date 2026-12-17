@@ -13,6 +13,7 @@ import {
   type Action,
   type RuleOptions,
   type Tarif,
+  type Settlement,
   type TableEvent,
   type BockReason,
   Table,
@@ -74,6 +75,8 @@ import { showWirt, hideWirt } from './wirt';
 import { activeTour, afterGame, pts, ptsPlain, roundEnd, tablePoints, tourChars, tourTable } from './turnier';
 import { tavern } from './view3d';
 import type { Tournament } from '../tournament';
+import type { Host, SeatAction } from '../net';
+import type { Character } from '../characters';
 
 /** Live game state shared with the header buttons. */
 const SEED = PARAMS.has('seed') ? Number(PARAMS.get('seed')) : null;
@@ -119,7 +122,8 @@ function syncKonto(T: Table, before: string, deltas: number[]): void {
   saveKonto();
 }
 
-function tableFor(): Table {
+/** The house rules and tariff from the settings. */
+export function settingsRules(): { rules: RuleOptions; tarif: Tarif } {
   const rules: RuleOptions = {
     ramsch: S.ramsch,
     geier: S.geier,
@@ -129,7 +133,11 @@ function tableFor(): Table {
     bock: !!S.bock,
     stock: !!S.stock,
   };
-  const tarif: Tarif = { sau: S.sau, solo: S.solo };
+  return { rules, tarif: { sau: S.sau, solo: S.solo } };
+}
+
+function tableFor(): Table {
+  const { rules, tarif } = settingsRules();
   let T = live.T;
   if (!T || tableState(T) !== kontoState()) {
     T = live.T = new Table({
@@ -147,8 +155,19 @@ function tableFor(): Table {
   return T;
 }
 
+/**
+ * An online table this browser hosts (set by `ui/online.ts`): the host's table and the people at it. Guests'
+ * seats are decided over the network, every event goes out to them, and the stored balance stays untouched.
+ */
+export const online = {
+  host: null as Host | null,
+  table: null as Table | null,
+  /** Who sits at seats 1–3, for names, portraits and the 3D figures. */
+  chars: [] as Character[],
+};
+
 /** Whether this session may be stored and resumed (not in demo mode, with a fixed seed or in a tournament). */
-const keepDeal = () => !auto() && SEED == null && !activeTour();
+const keepDeal = () => !auto() && SEED == null && !activeTour() && !online.host;
 
 /**
  * After a reload: take up the deal that was running, if it still fits the stored balance. Call before the
@@ -172,7 +191,13 @@ export function resumeDeal(): boolean {
 /** Puts a deal that is already running on the table (after a reload). */
 function showRunning(T: Table): void {
   look(T);
-  const R = live.R!;
+  showView();
+}
+
+/** Draws seat 0's current view (`live.V` / `live.R`) onto the table at once, without animation. */
+export function showView(): void {
+  const R = live.R;
+  if (!R) return;
   renderFilz(R);
   setInfo(R);
   renderTafel();
@@ -182,7 +207,7 @@ function showRunning(T: Table): void {
 }
 
 /** The AI's action for `s`; seat 0 in demo mode plays like a Stammtisch player without extra boldness. */
-function aiFor(T: Table, s: Seat): Decision<Action> {
+export function aiFor(T: Table, s: Seat): Decision<Action> {
   const p = s === 0 ? { strength: 'stammtisch' as const, aggr: 0 } : { strength: strengthOf(s), aggr: aggrOf(s) };
   return decide(T, s, p, live.rng);
 }
@@ -203,7 +228,7 @@ function bestBid(v: SeatView): { minRank: number; bidder: Seat | null } {
 let playedFrom: Box | null = null;
 
 /** The human at seat 0 answers through the UI. */
-async function humanAct(phase: Exclude<Phase, 'idle'>): Promise<Action> {
+export async function humanAct(phase: Exclude<Phase, 'idle'>): Promise<SeatAction> {
   const V = live.V!;
   const R = live.R!;
   switch (phase) {
@@ -280,7 +305,7 @@ function turnStarts(s: Seat, phase: Exclude<Phase, 'idle'>): void {
 }
 
 /** Per deal: what the presentation remembers between events. */
-interface DealShow {
+export interface DealShow {
   /** Money everybody paid into the Stock when the cards were thrown in. */
   paid: number[] | null;
   zam: boolean;
@@ -290,7 +315,7 @@ interface DealShow {
  * Shows the events of one action from seat 0's point of view: animations, sounds, banners, quips. It only
  * uses the seat's view (`live.V` / `live.R`), so an online guest can drive it with what the host sends.
  */
-async function present(events: TableEvent[], refresh: () => void, st: DealShow): Promise<void> {
+export async function present(events: TableEvent[], refresh: () => void, st: DealShow): Promise<void> {
   const O = live.R;
   refresh();
   const R = live.R!;
@@ -466,14 +491,8 @@ async function present(events: TableEvent[], refresh: () => void, st: DealShow):
 }
 
 /** One complete game, from the deal to the settlement. */
-export async function runde(): Promise<void> {
-  const tour = activeTour();
-  const T = tour ? tourTable(tour) : tableFor();
-  // Snapshot of the stored balance (the tournament does not touch it).
-  const before = tour ? '' : kontoState();
-  if (tour) seatWith(tourChars(tour));
-  else seatTable();
-  renderSeats();
+/** Empties the table for a new deal. */
+export function clearTable(): void {
   live.reasons.clear();
   clearLog();
   hideWirt();
@@ -482,23 +501,39 @@ export async function runde(): Promise<void> {
   $('#hand').innerHTML = '';
   for (const s of [1, 2, 3] as const) setBacks(s, 0);
   playedFrom = null;
+}
+
+export async function runde(): Promise<void> {
+  const host = online.host;
+  const tour = host ? null : activeTour();
+  const T = host ? online.table! : tour ? tourTable(tour) : tableFor();
+  // Snapshot of the stored balance (the tournament and online tables do not touch it).
+  const before = tour || host ? '' : kontoState();
+  if (host) seatWith(online.chars);
+  else if (tour) seatWith(tourChars(tour));
+  else seatTable();
+  renderSeats();
+  clearTable();
   if (T.phase !== 'idle') showRunning(T);
   const st: DealShow = { paid: null, zam: false };
   await driveDeal(
     T,
     (s, phase) => {
       turnStarts(s, phase);
-      return s === 0 && !auto() ? humanAct(phase) : aiAct(T, s, phase);
+      if (s === 0 && !auto()) return humanAct(phase);
+      return host?.isGuest(s) ? host.act(s) : aiAct(T, s, phase);
     },
     {
       show: ev => {
         if (keepDeal()) saveDeal(T.phase === 'idle' ? null : T.save());
+        host?.publish(ev);
         return present(ev, () => look(T), st);
       },
+      refused: (s, _a, e) => host?.refuse(s, e.message),
     },
   );
   if (st.zam) {
-    if (!tour) syncKonto(T, before, st.paid ?? [0, 0, 0, 0]);
+    if (!tour && !host) syncKonto(T, before, st.paid ?? [0, 0, 0, 0]);
     renderTafel();
     await sleep(2400);
     return;
@@ -526,7 +561,7 @@ async function abrechnung(T: Table, before: string, tour: Tournament | null): Pr
   if (tour) {
     // Tournament games count points, not money; the money balance and its statistics stay untouched.
     afterGame(tour, total, T.dealer);
-  } else {
+  } else if (!online.host) {
     syncKonto(T, before, total);
     KONTO.runde++;
     KONTO.hist.push({
@@ -539,16 +574,39 @@ async function abrechnung(T: Table, before: string, tour: Tournament | null): Pr
     recordGame(STATS, T.round!, r, KONTO.bal[0]!);
     saveStats();
   }
+  await settlementDialog(r, {
+    tarif: T.tarif,
+    rules: T.rules,
+    standing: tour ? tablePoints(tour) : online.host ? T.balances : KONTO.bal,
+    tour,
+  });
+  if (tour) {
+    if (tour.roundOver) await roundEnd(tour, autoClose);
+  } else if (!online.host) await banter();
+}
+
+/**
+ * Shows a finished deal: sounds, moods, a saying and the settlement with the standings. Everything comes
+ * from seat 0's point of view, so an online guest shows its settlement with the same code.
+ */
+export async function settlementDialog(
+  r: Settlement,
+  o: { tarif: Tarif; rules: RuleOptions; standing: number[]; tour?: Tournament | null },
+): Promise<void> {
+  const R = live.R!;
+  const g = R.game!;
+  const tour = o.tour ?? null;
+  const total = totalDeltas(r);
   renderTafel();
   const money = tour ? pts : eur;
   const moneyPlain = tour ? ptsPlain : eurPlain;
-  const standing = tour ? tablePoints(tour) : KONTO.bal;
+  const standing = o.standing;
 
   const me = total[0]!;
   if (me > 0) {
     SND.klirr();
     vibrate([15, 40, 15]);
-    if (r.schwarz || me >= 3 * T.tarif.solo) schaum();
+    if (r.schwarz || me >= 3 * o.tarif.solo) schaum();
   } else if (me < 0) SND.boo();
   // Moods: winners grin, losers fume
   for (const s of [1, 2, 3] as const) {
@@ -621,7 +679,7 @@ async function abrechnung(T: Table, before: string, tour: Tournament | null): Pr
     lines.push(
       `<b>Stock!</b> ${r.stock.seats.map(s => esc(nameOf(s))).join(' und ')} ${r.stock.seats.length > 1 ? 'kriagn' : s0(r.stock.seats) ? 'kriagst' : 'kriagt'} ${eurPlain(r.stock.each)}${r.stock.seats.length > 1 ? ' pro Kopf' : ''} aus'm Stock.`,
     );
-  const bock = T.rules.bock ? bockReason(r) : null;
+  const bock = o.rules.bock ? bockReason(r) : null;
   if (bock) lines.push(`<b>Bockrunde!</b> ${BOCK_WHY[bock]} – de nächstn ${BOCK_GAMES} Spiele zählen doppelt.`);
   const title = me > 0 ? 'Gwonna!' : me < 0 ? 'Verlorn!' : 'Ausgleich';
   if (r.schwarz && !g.sie) stamp('SCHWARZ!');
@@ -638,9 +696,6 @@ async function abrechnung(T: Table, before: string, tour: Tournament | null): Pr
   autoClose(2600);
   await dlg(`<h2>${title}</h2><div class="kreide">${lines.map(l => `<div>${l}</div>`).join('')}</div>${tbl}${sprHtml}
 <div class="unten"><button class="bt" type="button" data-v="weiter">${tour ? 'Nächstes Spiel' : 'Nächste Runde'}</button></div>`);
-  if (tour) {
-    if (tour.roundOver) await roundEnd(tour, autoClose);
-  } else await banter();
 }
 
 const s0 = (seats: Seat[]) => seats.length === 1 && seats[0] === 0;

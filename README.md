@@ -31,6 +31,7 @@ Most Schafkopf apps are either online card rooms or bare-bones rule engines. Thi
 | 👨‍🏫 **Trainer at the table**   | Optional: the landlord grades your bids and every card you play by Monte-Carlo analysis – and tells you what would have been better and why.                                                     |
 | 🍺 **A real Stammtisch**      | Six characters with backstories, moods, animated portraits and hundreds of situational sayings (switchable _derb_ / _zahm_). Pick your three opponents.                                          |
 | 🍺 **Wirtshaus 3D (preview)** | The same game in a 3D tavern built with three.js: lamp-lit Stammtisch, smoke, Maß, Weißbier and Steinkrug, cards flying into the trick. Loads on demand; the classic table stays one small file. |
+| 🌐 **Mit Freind spuin**       | Open a table and send the link (or show the QR code): friends join from their browser over WebRTC – no server, no account. Free seats are played by the Stammtisch; nobody sees another hand.    |
 | 🏆 **Preisschafkopf**         | A tournament with 24 players at six tables: points instead of money, a new draw every round, a live ranking and a prize table – from the Geschenkkorb to the consolation pack of cards.          |
 | 📈 **Statistics**             | Balance curve, win rate by role and game type, trainer accuracy, highlights.                                                                                                                     |
 | 📱 **Everywhere, offline**    | Responsive down to phone portrait, touch drag & drop, keyboard play, installable PWA that works offline.                                                                                         |
@@ -104,6 +105,7 @@ src/
 ├── training/    Lessons, quiz generators and the move/bid trainer
 ├── characters/  Roster, sayings per character and event, banter between characters
 ├── three/       3D tavern (loaded on demand): room, cards, drinks, post-processing
+├── net/         Online tables: transports, checked protocol, authoritative host, thin guest
 ├── tournament/  Preisschafkopf: field, draw, background tables, standings, prizes
 ├── stats/       Statistics model
 ├── sim/         Headless self-play (used by tests and benchmarks)
@@ -112,7 +114,7 @@ src/
 └── styles/      CSS split by area
 ```
 
-The layers only depend downwards: `engine` knows nothing about AI or UI, `ai` and `training` use only `engine`, and the UI is the only part that touches the DOM. That keeps the rules and the AI testable in Node and lets the benchmark run thousands of games without a browser. More in [docs/architecture.md](docs/architecture.md) and [docs/ai.md](docs/ai.md); a concept for serverless online play is in [docs/multiplayer.md](docs/multiplayer.md).
+The layers only depend downwards: `engine` knows nothing about AI or UI, `ai` and `training` use only `engine`, and the UI is the only part that touches the DOM. That keeps the rules and the AI testable in Node and lets the benchmark run thousands of games without a browser. More in [docs/architecture.md](docs/architecture.md) and [docs/ai.md](docs/ai.md); serverless online play is described in [docs/multiplayer.md](docs/multiplayer.md).
 
 ## AI & benchmarks
 
@@ -144,7 +146,7 @@ Tariff 10 ct / 50 ct, Ramsch and Geier on. Every simulated game is checked for 1
 
 ## Built with
 
-TypeScript (strict) · Vite + vite-plugin-singlefile · Vitest · ESLint · Prettier · Playwright · GitHub Actions & Pages. No frameworks and no runtime dependencies: rendering is plain DOM, all graphics are SVG generated in code, all sounds are synthesised with WebAudio.
+TypeScript (strict) · Vite + vite-plugin-singlefile · Vitest · ESLint · Prettier · Playwright · GitHub Actions & Pages. No frameworks; the only runtime dependencies are Trystero and a QR encoder, loaded only for online tables. Rendering is plain DOM, all graphics are SVG generated in code, all sounds are synthesised with WebAudio.
 
 ## Auf Deutsch
 

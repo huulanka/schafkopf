@@ -1,7 +1,8 @@
 # Multiplayer concept
 
-Status: **step 1 is implemented** (the `Table` state machine, `driveDeal` with a controller per seat, and a UI that
-renders from one seat's view via `roundFromView`); steps 2–5 are being built. This document describes how online play could work while the game stays a single
+Status: **steps 1 and 2 are implemented**: the `Table` state machine, `driveDeal` with a controller per seat, a UI that
+renders from one seat's view via `roundFromView`, the network layer, and the lobby with table link and QR code. Steps 3–5
+are being built. This document describes how online play could work while the game stays a single
 static HTML file on GitHub Pages, with no server of our own to run.
 
 ## Does online play need a server?
@@ -62,7 +63,7 @@ All three are testable in Node without any networking, and the existing simulati
 
 ### Network layer
 
-_Status: built and tested (`src/net/`, `tests/net.test.ts`); the Trystero transport and the lobby UI come next._
+_Status: built and tested (`src/net/`, `tests/net.test.ts`), with the Trystero transport and the lobby in the game._
 
 - `net/transport.ts`: a small interface (`send`, `onMessage`, `onPeerJoin`, `onPeerLeave`). Implementations: an
   in-memory hub for tests (`memory.ts`), a BroadcastChannel between tabs of one browser for local end-to-end tests
@@ -76,8 +77,14 @@ _Status: built and tested (`src/net/`, `tests/net.test.ts`); the Trystero transp
   at once, and the same guest (by a secret token) gets the seat back with the current table.
 - `net/guest.ts` and `net/rotate.ts`: the guest turns every seat number so that it sits at seat 0. The browser game
   can then show an online table with the same code as the offline one (it renders from a `SeatView` only).
-- Trystero is the only new runtime dependency (roughly 30–40 KB), loaded only when a table is opened. The page stays
+- `net/online.ts` is built as its own module (`dist/net/online.js`, about 70 KB gzip: Trystero with its Nostr
+  signalling, plus `qrcode-generator` for the QR code) and loaded only when a table is opened or joined. The page stays
   a static file; the service worker and offline single-player mode are unaffected.
+- `ui/online.ts` is the lobby: _Mit Freind spuin_ asks for a name and a figure, opens a table and shows the link, its QR
+  code and who has sat down. The host's browser runs the normal game loop in host mode; a guest opening the link runs
+  `guestLoop`, which shows each update with the offline presenter and answers when it is the guest's turn.
+- `?netz=lokal` swaps Trystero for the BroadcastChannel transport, so a table can be tried with two tabs of one
+  browser and no network.
 
 ## Player experience
 
