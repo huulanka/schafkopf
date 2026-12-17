@@ -3,7 +3,7 @@
  *
  *   npm run build && npm run screenshots
  *
- * Writes docs/images/*.png, docs/images/gameplay.gif (needs ffmpeg on PATH)
+ * Writes docs/images/*.png (`-- tavern` for the 3D shot alone), docs/images/gameplay.gif (needs ffmpeg on PATH)
  * and the PWA icons public/icon-192.png and public/icon-512.png.
  */
 import { execFileSync } from 'node:child_process';
@@ -89,14 +89,29 @@ async function gif(browser: Browser, base: string): Promise<void> {
   console.log('  ✓ gameplay.gif');
 }
 
+/** The 3D tavern from the player's seat, once the Originale sit at the table and a trick is under way. */
+async function tavern(browser: Browser, base: string): Promise<void> {
+  const p = await open(browser, base, '?ansicht=3d&seed=7&autoplay=1');
+  await p.waitForFunction(() => document.body.classList.contains('d3'), null, { timeout: 240_000 });
+  // The camera's opening move, then a few cards on the table.
+  await wait(14_000);
+  await shot(p, 'tavern');
+}
+
 async function main(): Promise<void> {
   if (!existsSync('dist/index.html')) throw new Error('Run `npm run build` first.');
   mkdirSync(OUT, { recursive: true });
   const server = await preview({ preview: { port: 4179, strictPort: true }, logLevel: 'silent' });
   const base = 'http://localhost:4179';
-  const browser = await chromium.launch();
+  // WebGL for the 3D shot: the GPU through ANGLE, with SwiftShader as the fallback.
+  const browser = await chromium.launch({
+    args: ['--use-angle=metal', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+  });
   try {
     console.log('Screenshots:');
+    await tavern(browser, base);
+    // `npm run screenshots -- tavern` takes only the 3D shot.
+    if (process.argv.includes('tavern')) return;
     await icons(browser);
 
     let p = await open(browser, base, '');
