@@ -8,7 +8,7 @@ import type { Look, Mood } from '../characters/types';
 
 export type Quality = 'hoch' | 'mittel';
 export type Sound = 'karte' | 'knall' | 'stich';
-export type Gesture = 'play' | 'slam' | 'wave' | 'hit' | 'drink' | 'cheer';
+export type Gesture = 'play' | 'slam' | 'wave' | 'hit' | 'drink' | 'cheer' | 'pound';
 
 export interface TavernOptions {
   /** @deprecated Unused: the tavern has no asset files any more, everything is built in code. */
@@ -33,6 +33,11 @@ export interface Tavern {
   /** Puts the table into a given state at once, e.g. when switching to 3D in the middle of a game. */
   sync(backs: readonly number[], trick: readonly { seat: Seat; card: Card }[]): void;
   shake(): void;
+  /**
+   * A rare big moment: the figure at `seat` pounds the table with both fists, the camera jolts and everything
+   * on the table jumps and lands again. Resolves when it has settled.
+   */
+  pound(seat: Seat): Promise<void>;
   /** Who sits at seats 1–3 (the human is seat 0 and not shown). Loads their models on first use. */
   setPeople(looks: readonly (Look | null)[]): Promise<void>;
   gesture(seat: Seat, g: Gesture): void;

@@ -8,6 +8,8 @@ import { serveFigureJobs, setWorkerScript } from './figure/meshes';
 import { createPost } from './post';
 import { buildRoom } from './scene';
 import { Tweens, easeInOut } from './tween';
+import { Hops } from './hop';
+import { POUND_DUR, POUND_HIT } from './figure/animate';
 
 export { createAtelier } from './atelier';
 
@@ -40,6 +42,7 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
   const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 30);
   const tw = new Tweens();
   let shakeAmp = 0;
+  const hops = new Hops();
   const people = new People(hoch);
   const cards = new CardTable(tw, opts.speed, opts.sound, s => (shakeAmp = Math.max(shakeAmp, s)));
 
@@ -114,8 +117,9 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     const t = (now - t0) / 1000;
-    const moving = tw.busy;
+    const moving = tw.busy || hops.busy;
     tw.update(now);
+    hops.update(dt);
     // On the lighter setting, a still table is drawn at half rate to save battery and heat.
     const skip = !hoch && !moving && shakeAmp < 0.001 && intro >= 1 && (frameNo++ & 1) === 1;
     if (!document.hidden && room && post && !skip) {
@@ -154,17 +158,19 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
     room = await buildRoom(renderer, opts.quality, p => opts.progress?.(p * ROOM_SHARE));
     if (disposed) return;
     room.scene.add(cards.root, people.root);
+    people.setMugs(room.mugs);
     resize();
     post = createPost(renderer, room.scene, camera, opts.quality);
     resize();
     // Compile shaders before the first visible frame to avoid a stutter.
     await renderer.compileAsync(room.scene, camera);
     cards.preload(fullDeck());
-    if (import.meta.env.DEV) Object.assign(window, { __tavern: { renderer, camera, scene: room.scene, cards, pose } });
+    if (import.meta.env.DEV)
+      Object.assign(window, { __tavern: { renderer, camera, scene: room.scene, cards, people, pose } });
     frame();
   })();
 
-  return {
+  const api: Tavern = {
     ready,
     deal: (order: readonly Seat[], perPacket: number, pass: 0 | 1) => cards.deal(order, perPacket, pass),
     play: (seat: Seat, card: Card, slam: boolean) => {
@@ -191,6 +197,19 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
       shadowFrames = 3;
     },
     shake: () => (shakeAmp = 1),
+    pound: async seat => {
+      people.gesture(seat, 'pound');
+      const speed = opts.speed();
+      await new Promise(r => setTimeout(r, POUND_DUR * POUND_HIT * 1000));
+      if (disposed || !room) return;
+      opts.sound('knall');
+      shakeAmp = 3.2;
+      const fists = people.fists(seat) ?? new THREE.Vector3();
+      hops.start(room.mugs, fists, 0.15);
+      hops.start(cards.root.children, fists, 0.17);
+      shadowFrames = 60;
+      await new Promise(r => setTimeout(r, 1200 * Math.max(0.5, speed)));
+    },
     dispose() {
       disposed = true;
       clearInterval(watchdog);
@@ -210,4 +229,6 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
       renderer.dispose();
     },
   };
+  if (import.meta.env.DEV) Object.assign(window, { __tavernApi: api });
+  return api;
 };
