@@ -36,21 +36,23 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
   const cards = new CardTable(tw, opts.speed, opts.sound, s => (shakeAmp = Math.max(shakeAmp, s)));
 
   // Camera rig: `pose` is where the director wants the camera, the rest is added on top every frame.
-  const pose = { pos: new THREE.Vector3(), look: new THREE.Vector3(0, 0.95, -0.2), fov: 38 };
+  const pose = { pos: new THREE.Vector3(), look: new THREE.Vector3(0, 0.99, -0.3), fov: 38 };
   const mouse = new THREE.Vector2();
   const mouseNow = new THREE.Vector2();
   const framing = () => {
     const a = camera.aspect;
-    // Wide screens: a seated, cinematic view. Narrower ones: fit the table's width and look down more
-    // steeply, so the cards at the sides stay in the picture on a phone held upright.
-    if (a >= 1.2) return { pos: new THREE.Vector3(0, 1.72, 2.05), fov: 40 };
-    const hfov = THREE.MathUtils.degToRad(a >= 0.8 ? 56 : 52);
-    const fov = Math.min(95, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hfov / 2) / a)));
-    // Stay in front of the lantern, which hangs over the middle of the table.
-    const dir = new THREE.Vector3(0, 1.4, a >= 0.8 ? 1.2 : 1.05).normalize();
-    // Half the width to keep in view: the table plus the shoulders of the people at the sides.
-    const dist = (a >= 0.8 ? 1.3 : 1.12) / Math.tan(hfov / 2);
-    return { pos: pose.look.clone().addScaledVector(dir, dist), fov };
+    // From the player's chair, a little above seated eye level: the Originale look back at you across
+    // the table. Wide screens get the seat itself; narrower ones lean back and widen the lens until the
+    // table and the shoulders of the people at the sides fit, rising a little so the hand has room below.
+    const look = new THREE.Vector3(0, 0.99, -0.3);
+    if (a >= 1.2) return { pos: new THREE.Vector3(0, 1.36, 1.5), look, fov: 52 };
+    const hfov = THREE.MathUtils.degToRad(a >= 0.8 ? 62 : 58);
+    const fov = Math.min(100, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hfov / 2) / a)));
+    const dir = new THREE.Vector3(0, a >= 0.8 ? 0.42 : 0.6, 1).normalize();
+    const dist = (a >= 0.8 ? 1.25 : 1.0) / Math.tan(hfov / 2);
+    // Upright phones: aim higher, so the table sits low in the tall picture, right above the hand.
+    if (a < 0.8) look.y += 0.22;
+    return { pos: look.clone().addScaledVector(dir, dist), look, fov };
   };
 
   let disposed = false;
@@ -64,6 +66,7 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
     camera.aspect = w / h;
     const f = framing();
     pose.pos.copy(f.pos);
+    pose.look.copy(f.look);
     pose.fov = f.fov;
     camera.fov = f.fov;
     camera.updateProjectionMatrix();

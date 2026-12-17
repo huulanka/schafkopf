@@ -18,13 +18,17 @@ const FACE_TINT = '#f4ede2';
 const BACK_TINT = '#d9cfbd';
 /** Played cards are shown bigger and tilted up towards the viewer, so the trick reads at a glance. */
 const TRICK_SCALE = 1.35;
-const TRICK_TILT = 0.22;
-/** Where each seat's card lands in the trick (x, z): a cross, each card towards the one who played it. */
+/** How far a played card leans up from the table towards the player's low, seated camera. */
+const TRICK_TILT = 0.95;
+/**
+ * Where each seat's card lands in the trick (x, z): a cross, each card towards the one who played it,
+ * spread wide enough that, leaning up, the cards in front hide no more than the foot of those behind.
+ */
 const TRICK_AT: readonly [number, number][] = [
-  [0, 0.2],
-  [-0.21, 0.0],
-  [0, -0.19],
-  [0.21, 0.0],
+  [0, 0.22],
+  [-0.25, 0.0],
+  [0, -0.24],
+  [0.25, 0.0],
 ];
 
 /** A rounded rectangle the size of a card, a little bigger: the dark edge that sets a card off the wood. */
