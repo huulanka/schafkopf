@@ -128,7 +128,7 @@ const MOODS: Record<
   }
 > = {
   // brow: lift of [left, right] in metres; tilt: inner-end rotation of [left, right].
-  neutral: { mouth: { smile: 0.15 }, brow: [0, 0], tilt: [0, 0], lid: 0, squint: 0 },
+  neutral: { mouth: { smile: 0.2 }, brow: [0.002, 0.002], tilt: [-0.12, -0.12], lid: 0, squint: 0.1 },
   happy: { mouth: { smile: 1, open: 0.3 }, brow: [0.01, 0.01], tilt: [-0.15, -0.15], lid: 0.12, squint: 0.7 },
   angry: { mouth: { frown: 1 }, brow: [-0.012, -0.012], tilt: [0.6, 0.6], lid: 0.3, squint: 0.35 },
   shocked: { mouth: { open: 0.75, wide: 0.5 }, brow: [0.026, 0.026], tilt: [-0.22, -0.22], lid: -0.3, squint: -0.15 },

@@ -31,7 +31,9 @@ export interface HeadPlan {
   old: boolean;
 }
 
-export const isWoman = (l: Look) => l.outfit === 'dirndl' || l.hairStyle === 'bun' || !!l.earrings;
+/** A woman's figure: from `Look.body`, or for older looks without it, guessed from the outfit and hair. */
+export const isWoman = (l: Look) =>
+  l.body ? l.body === 'w' : l.outfit === 'dirndl' || l.hairStyle === 'bun' || !!l.earrings;
 
 const mixHex = (a: string, b: string, t: number) => new THREE.Color(a).lerp(new THREE.Color(b), t);
 
@@ -73,7 +75,7 @@ export function planHead(l: Look): HeadPlan {
   const eyeR = young ? 0.0215 : 0.0205;
   const ex = 0.037;
   const ey = HC + 0.006;
-  const ez = 0.068;
+  const ez = 0.065;
   for (const x of [-1, 1]) {
     s.carve.sphere([x * ex, ey, ez + 0.007], eyeR + 0.003, {
       k: 0.012,

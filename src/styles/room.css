@@ -304,6 +304,30 @@ body.d3 #tafel {
   border-radius: 10px;
   font-family: Alegreya, serif;
 }
+body.d3 #protokoll {
+  background: var(--glas);
+  border: 1px solid var(--kante);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+@media (min-width: 700px) {
+  /* In the tavern the slate keeps out of the scene: small, in the corner, see-through. */
+  body.d3 #tafel {
+    top: 64px;
+    left: 14px;
+    width: clamp(130px, 14vw, 180px);
+    padding: 6px 10px 8px;
+    font-size: 13px;
+  }
+  /* The reasons sit low in the right corner, narrow enough to leave the hand and the faces free. */
+  body.d3 #protokoll {
+    right: 14px;
+    bottom: 14px;
+    width: min(220px, 22vw);
+    max-height: 34vh;
+    font-size: 12.5px;
+  }
+}
 body.d3 #tafel h3 {
   font-family: Alegreya, serif;
   font-weight: 800;
