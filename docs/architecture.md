@@ -66,6 +66,14 @@ legal moves, known parties, voids, points and tricks. A test compares it with `r
 seat after every action of many sessions. The browser game renders only from this view, so a seat
 that does not hold the table (an online guest) can use the same UI.
 
+### Network
+
+`src/net/` connects an online table without a server of its own: the host's browser holds the `Table`
+and drives it with `driveDeal`, guests send intents and get their own `viewFor` turned so they sit at
+seat 0. Transports, the checked protocol and the trust model are described in
+[multiplayer.md](multiplayer.md#network-layer). The tests play whole sessions with three guests over an
+in-memory transport and check that no guest ever receives a card of another hand.
+
 ## AI
 
 See [ai.md](ai.md). Every decision function returns `Decision<T> = { value, reason }`; the
