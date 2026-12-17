@@ -66,6 +66,7 @@ import {
   cardSize,
   seatRect,
   prost,
+  shake,
   type Box,
 } from './anim';
 import { askYesNo, humanBid } from './panel';
@@ -312,6 +313,25 @@ function turnStarts(s: Seat, phase: Exclude<Phase, 'idle'>): void {
 }
 
 /** Per deal: what the presentation remembers between events. */
+/** Big moments stay rare: at most one table pound in this many deals. */
+const POUND_EVERY = 3;
+let dealsShown = 0;
+let poundedAt = -POUND_EVERY;
+
+/**
+ * „Auf'n Tisch hau'n“: an Original pounds the table – in 3D the camera jolts and everything on the table
+ * jumps. Only for real highlights, and never twice within a few deals.
+ */
+async function pound(seat: Seat): Promise<void> {
+  if (seat === 0 || dealsShown - poundedAt < POUND_EVERY) return;
+  poundedAt = dealsShown;
+  const t = tavern();
+  if (t) return t.pound(seat);
+  SND.knall();
+  shake();
+  await sleep(600);
+}
+
 export interface DealShow {
   /** Money everybody paid into the Stock when the cards were thrown in. */
   paid: number[] | null;
@@ -330,6 +350,7 @@ export async function present(events: TableEvent[], refresh: () => void, st: Dea
     switch (e.type) {
       case 'dealt':
         if (e.packet === 0) {
+          dealsShown++;
           renderFilz(R);
           setInfo(R);
           renderTafel();
@@ -423,6 +444,7 @@ export async function present(events: TableEvent[], refresh: () => void, st: Dea
           }
           stamp(word.toUpperCase() + '!');
           SND.klopf();
+          if (e.type === 're') await pound(e.seat);
           await sleep(1600);
         }
         renderFilz(R);
@@ -464,6 +486,7 @@ export async function present(events: TableEvent[], refresh: () => void, st: Dea
         const w = e.winner;
         await collectAnim(w);
         if (e.pts >= 25) funken(seatRect(w));
+        if (e.pts >= 35 && w !== 0) await pound(w);
         if (e.pts >= 20 && w !== 0) {
           quip(w, 'trickBig', 0.5, 'happy');
           if (e.pts >= 25) prost(w);
@@ -616,6 +639,18 @@ export async function settlementDialog(
     vibrate([15, 40, 15]);
     if (r.schwarz || me >= 3 * o.tarif.solo) schaum();
   } else if (me < 0) SND.boo();
+  // A real highlight: the Original with the most at stake pounds the table – in triumph or in rage.
+  const big =
+    r.schwarz ||
+    g.tout ||
+    g.sie ||
+    r.durchmarsch != null ||
+    Math.max(...total.map(d => Math.abs(d))) >= 3 * o.tarif.solo;
+  if (big) {
+    const s = ([1, 2, 3] as Seat[]).sort((a, b) => Math.abs(total[b]!) - Math.abs(total[a]!))[0]!;
+    setMood(s, total[s]! > 0 ? 'happy' : 'angry', 3000);
+    await pound(s);
+  }
   // Moods: winners grin, losers fume
   for (const s of [1, 2, 3] as const) {
     const mood: Mood =

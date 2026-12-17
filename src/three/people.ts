@@ -24,7 +24,22 @@ export const SEAT_R = 1.0;
 interface Sitter {
   root: THREE.Group;
   anim: Animator;
+  /** The bone the mug hangs on while drinking. */
+  hand: THREE.Object3D;
+  /** Where the hand was when it took hold of the mug. */
+  grabbed: THREE.Vector3 | null;
 }
+
+/** A seat's mug and where it stands when nobody holds it. */
+interface Mug {
+  obj: THREE.Object3D;
+  pos: THREE.Vector3;
+  quat: THREE.Quaternion;
+}
+
+const UP = new THREE.Vector3(0, 1, 0);
+/** The handle relative to the mug (see drinks.ts), a little outside so the fingers close around it. */
+const HANDLE = new THREE.Vector3(0.075, 0.11, 0);
 
 export class People {
   readonly root = new THREE.Group();
@@ -32,9 +47,19 @@ export class People {
   private seated = '';
   private focus: THREE.Vector3 | null = null;
   private detail: FigureQuality;
+  private mugs: (Mug | null)[] = [null, null, null, null];
 
   constructor(hoch = true) {
     this.detail = hoch ? FIGURE_HIGH : FIGURE_MEDIUM;
+  }
+
+  /** The beer of each seat; the figures drink from their own. */
+  setMugs(mugs: readonly THREE.Object3D[]): void {
+    this.mugs = mugs.map(m => {
+      // Only the glass is lifted; the Bierfilzl stays on the table.
+      const obj = (m.userData.vessel as THREE.Object3D | undefined) ?? m;
+      return { obj, pos: obj.position.clone(), quat: obj.quaternion.clone() };
+    });
   }
 
   /** The seating that is being built or was built last. */
@@ -111,7 +136,13 @@ export class People {
     rig.root.rotation.y = Math.atan2(-dx, -dz);
     const anim = new Animator(rig);
     anim.lookAt(this.focus);
-    return { root: rig.root, anim };
+    const mug = this.mugs[s];
+    if (mug) {
+      rig.root.updateMatrixWorld(true);
+      mug.obj.updateMatrixWorld(true);
+      anim.setMug(rig.root.worldToLocal(mug.obj.localToWorld(HANDLE.clone())));
+    }
+    return { root: rig.root, anim, hand: rig.hand.R, grabbed: null };
   }
 
   gesture(s: number, g: Gesture): void {
@@ -132,13 +163,50 @@ export class People {
     for (const x of this.sitters) x?.anim.lookAt(p);
   }
 
+  /** Where a figure's fists come down on the table, in world space; null for an empty chair. */
+  fists(s: number): THREE.Vector3 | null {
+    const p = this.sitters[s];
+    if (!p) return null;
+    return p.root.localToWorld(new THREE.Vector3(0, 0.8, 0.5));
+  }
+
   /** True while someone is in the middle of a gesture (shadows then need redrawing). */
   get busy(): boolean {
     return this.sitters.some(x => x?.anim.busy);
   }
 
   update(dt: number): void {
-    for (const p of this.sitters) p?.anim.update(dt);
+    for (const [s, p] of this.sitters.entries()) {
+      if (!p) continue;
+      p.anim.update(dt);
+      this.carry(p, this.mugs[s] ?? null);
+    }
+  }
+
+  /** While a figure drinks, its mug follows the hand and tips towards the mouth; then it is back in place. */
+  private carry(p: Sitter, mug: Mug | null): void {
+    if (!mug) return;
+    const h = p.anim.holding;
+    if (h == null) {
+      if (p.grabbed) {
+        p.grabbed = null;
+        mug.obj.position.copy(mug.pos);
+        mug.obj.quaternion.copy(mug.quat);
+      }
+      return;
+    }
+    // Everything in the space of the glass's parent (the mug's group on the table).
+    const parent = mug.obj.parent!;
+    p.root.updateMatrixWorld(true);
+    parent.updateMatrixWorld(true);
+    const hand = parent.worldToLocal(p.hand.getWorldPosition(new THREE.Vector3()));
+    p.grabbed ??= hand.clone();
+    mug.obj.position.copy(mug.pos).add(hand.sub(p.grabbed));
+    // Tip the top towards the drinker while the mug is at the mouth.
+    const toward = parent.worldToLocal(p.root.getWorldPosition(new THREE.Vector3())).sub(mug.pos).setY(0).normalize();
+    const axis = new THREE.Vector3().crossVectors(UP, toward).normalize();
+    const tip = 0.85 * THREE.MathUtils.smoothstep(h, 0.2, 0.42) * (1 - THREE.MathUtils.smoothstep(h, 0.62, 0.86));
+    mug.obj.quaternion.copy(mug.quat).premultiply(new THREE.Quaternion().setFromAxisAngle(axis, tip));
   }
 }
 

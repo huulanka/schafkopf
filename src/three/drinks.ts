@@ -73,11 +73,15 @@ export class Drinks {
     coaster.position.y = -0.002;
     coaster.receiveShadow = true;
     g.add(coaster);
-    if (kind === 'weiss') this.weissbier(g, level);
-    else if (kind === 'stein') this.steinkrug(g);
-    else this.mass(g, kind, level);
-    g.traverse(o => {
-      if ((o as THREE.Mesh).isMesh && o !== coaster) o.castShadow = true;
+    // The glass itself is a group of its own, so it can be lifted off the coaster (`userData.vessel`).
+    const v = new THREE.Group();
+    g.add(v);
+    g.userData.vessel = v;
+    if (kind === 'weiss') this.weissbier(v, level);
+    else if (kind === 'stein') this.steinkrug(v);
+    else this.mass(v, kind, level);
+    v.traverse(o => {
+      if ((o as THREE.Mesh).isMesh) o.castShadow = true;
     });
     return g;
   }

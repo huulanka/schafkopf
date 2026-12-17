@@ -20,6 +20,8 @@ import { butzenfenster } from './props/window';
 
 export interface Room {
   scene: THREE.Scene;
+  /** Each seat's beer, standing on its Bierfilzl (index = seat). */
+  mugs: THREE.Group[];
   update(t: number, dt: number): void;
 }
 
@@ -259,6 +261,7 @@ export async function buildRoom(
     scene.add(j);
   }
   const order: Drink[] = ['hell', 'stein', 'weiss', 'dunkel'];
+  const mugs: THREE.Group[] = [];
   for (const s of [0, 1, 2, 3]) {
     const [dx, dz] = SEAT_DIR[s]!;
     const k = drinks.make(order[s]!, 0.5 + Math.random() * 0.45);
@@ -269,6 +272,7 @@ export async function buildRoom(
     // Handle towards the drinker's hand.
     k.rotation.y = Math.atan2(dx, dz) + Math.PI / 2 + (Math.random() - 0.5) * 0.6;
     scene.add(k);
+    mugs.push(k);
   }
 
   // ---- decades of Stammtisch on the table top ----
@@ -382,6 +386,7 @@ gl_FragColor = vec4(uColor * f * h * n * 0.065, 1.); }`,
   const coneMat = cone.material;
   return {
     scene,
+    mugs,
     update(t: number) {
       coneMat.uniforms.uTime!.value = t;
       stove.update(t);

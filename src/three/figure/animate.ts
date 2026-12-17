@@ -13,8 +13,10 @@ import { MOUTH, type MouthShape } from './head';
 
 const TABLE_Y = 0.8;
 const REST = HAND_REST;
+/** Where the mug stands, unless the figure is told where its own mug is (`setMug`). */
 const MUG = new THREE.Vector3(-0.38, TABLE_Y + 0.12, 0.4);
-const MOUTH_AT = new THREE.Vector3(-0.04, 1.13, 0.16);
+/** Where the hand holds a mug while drinking: in front of the chin, so the tipped rim reaches the lips. */
+const SIP_AT = new THREE.Vector3(-0.05, 1.08, 0.25);
 
 interface Pose {
   hand: Partial<Record<Side, THREE.Vector3>>;
@@ -27,7 +29,20 @@ interface Pose {
   mouth?: Partial<Record<MouthShape, number>>;
 }
 
-type Track = (k: number) => Omit<Pose, 'w'>;
+/** What a track may need to know about the figure's surroundings. */
+interface Around {
+  /** Where the hand takes hold of the figure's own mug. */
+  mug: THREE.Vector3;
+}
+type Track = (k: number, a: Around) => Omit<Pose, 'w'>;
+
+/** Length of the table pound and the point of its track where the fists hit the table. */
+export const POUND_DUR = 1.4;
+export const POUND_HIT = 0.5;
+
+/** The drink gesture holds the mug between these two points of its track. */
+const GRAB = 0.24;
+const LET_GO = 0.84;
 
 const lerpV = (a: THREE.Vector3, b: THREE.Vector3, t: number) => a.clone().lerp(b, t);
 const bump = (k: number, a: number, b: number) => THREE.MathUtils.smoothstep(k, a, b);
@@ -91,15 +106,46 @@ const TRACKS: Record<Gesture, { dur: number; track: Track }> = {
     }),
   },
   drink: {
-    dur: 2.4,
-    track: k => {
+    dur: 2.8,
+    track: (k, a) => {
+      // Reach for the mug's handle, lift it to the mouth, drink, put it back where it was, let go.
       const p =
-        k < 0.3
-          ? lerpV(REST.R, MUG, bump(k, 0, 0.3))
-          : k < 0.75
-            ? lerpV(MUG, MOUTH_AT, bump(k, 0.3, 0.5))
-            : lerpV(MOUTH_AT, REST.R, bump(k, 0.75, 1));
-      return { hand: { R: p }, lean: 0.05, nod: -0.35 * env(k, 0.45, 0.35), mouth: { open: 0.4 * env(k, 0.45, 0.3) } };
+        k < GRAB
+          ? lerpV(REST.R, a.mug, bump(k, 0, GRAB))
+          : k < 0.66
+            ? lerpV(a.mug, SIP_AT, bump(k, GRAB, 0.48))
+            : k < LET_GO
+              ? lerpV(SIP_AT, a.mug, bump(k, 0.66, LET_GO - 0.02))
+              : lerpV(a.mug, REST.R, bump(k, LET_GO, 1));
+      return {
+        hand: { R: p },
+        lean: 0.05,
+        nod: -0.35 * env(k, 0.42, 0.42) * (k < 0.7 ? 1 : 0),
+        mouth: { open: 0.4 * env(k, 0.42, 0.45) * (k < 0.7 ? 1 : 0) },
+      };
+    },
+  },
+  pound: {
+    dur: POUND_DUR,
+    track: k => {
+      // Both fists up – a breath – and down onto the table at POUND_HIT, then they stay a moment.
+      const up = { L: new THREE.Vector3(0.2, 1.3, 0.26), R: new THREE.Vector3(-0.2, 1.3, 0.26) };
+      const down = {
+        L: new THREE.Vector3(0.16, TABLE_Y + 0.05, 0.5),
+        R: new THREE.Vector3(-0.16, TABLE_Y + 0.05, 0.5),
+      };
+      const at = (s: Side) =>
+        k < POUND_HIT - 0.08
+          ? lerpV(REST[s], up[s], bump(k, 0, POUND_HIT - 0.12))
+          : k < POUND_HIT
+            ? lerpV(up[s], down[s], (k - (POUND_HIT - 0.08)) / 0.08)
+            : lerpV(down[s], REST[s], bump(k, 0.75, 1));
+      return {
+        hand: { L: at('L'), R: at('R') },
+        lean: k < POUND_HIT ? -0.15 * bump(k, 0, POUND_HIT) : 0.35 * (1 - bump(k, POUND_HIT + 0.1, 1)),
+        nod: 0.2 * env(k, POUND_HIT, 0.4),
+        mouth: { wide: env(k, 0.3, 0.5), open: 0.8 * env(k, POUND_HIT - 0.05, 0.4) },
+      };
     },
   },
   cheer: {
@@ -162,8 +208,23 @@ export class Animator {
   private nod = 0;
   private hands: Record<Side, THREE.Vector3> = { L: REST.L.clone(), R: REST.R.clone() };
 
+  private around: Around = { mug: MUG.clone() };
+
   constructor(private rig: Rig) {
     sit(rig);
+  }
+
+  /** The handle of the figure's mug, in the figure's own space. */
+  setMug(p: THREE.Vector3): void {
+    this.around.mug.copy(p);
+  }
+
+  /** Between grabbing and letting go of the mug during a drink: 0…1 through that hold, else null. */
+  get holding(): number | null {
+    const x = this.gestures.find(g => g.g === 'drink');
+    if (!x) return null;
+    const k = (this.t - x.t0) / x.dur;
+    return k >= GRAB && k <= LET_GO ? (k - GRAB) / (LET_GO - GRAB) : null;
   }
 
   gesture(g: Gesture): void {
@@ -207,7 +268,7 @@ export class Animator {
     this.gestures = this.gestures.filter(x => t - x.t0 < x.dur);
     for (const x of this.gestures) {
       const k = (t - x.t0) / x.dur;
-      const p = TRACKS[x.g].track(k);
+      const p = TRACKS[x.g].track(k, this.around);
       const w = env(k, 0.08, 0.1);
       for (const s of ['L', 'R'] as const) if (p.hand[s]) want[s].lerp(p.hand[s]!, w);
       lean += p.lean;
