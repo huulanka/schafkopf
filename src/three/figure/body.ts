@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Look } from '../../characters/types';
-import { drive, runSliced, toGeometry } from '../gen/sdf';
+import { drive, toGeometry } from '../gen/sdf';
 import { toon } from '../gen/stylize';
 import { faceSteps } from './face';
 import type { Face } from './head';
@@ -136,10 +136,6 @@ function trims(l: Look, chest: THREE.Bone, j: Joints): void {
 }
 
 export const buildFigure = (l: Look, q: FigureQuality = FIGURE_HIGH): Rig => drive(figureSteps(l, q));
-
-/** Builds a figure without blocking: the work is cut into slices of a few milliseconds. */
-export const buildFigureSliced = (l: Look, q: FigureQuality = FIGURE_HIGH): Promise<Rig> =>
-  runSliced(figureSteps(l, q));
 
 export function* figureSteps(l: Look, q: FigureQuality): Generator<void, Rig> {
   const root = new THREE.Group();

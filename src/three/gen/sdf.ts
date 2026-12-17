@@ -78,6 +78,44 @@ export interface MeshOptions {
   within?: THREE.Box3;
 }
 
+/**
+ * Records the meshes of a build in the order they are made, and plays recorded ones back. Only one build
+ * may use the tape at a time; `withTape` takes care of that for a sliced job.
+ */
+interface Tape {
+  play: readonly SculptMesh[] | null;
+  at: number;
+  rec: SculptMesh[];
+}
+let tape: Tape | null = null;
+
+/**
+ * Runs a stepwise job with a tape: meshes from `play` are used instead of meshing (in order, as long as
+ * there are any), and every mesh the job uses comes back in `meshes`. The tape is only active while the
+ * job runs, so other jobs sliced in between are not affected.
+ */
+export function* withTape<T>(
+  job: Generator<void, T>,
+  play: readonly SculptMesh[] | null,
+): Generator<void, { value: T; meshes: SculptMesh[] }> {
+  const own: Tape = { play, at: 0, rec: [] };
+  for (;;) {
+    const before = tape;
+    tape = own;
+    let r: IteratorResult<void, T>;
+    try {
+      r = job.next();
+    } finally {
+      tape = before;
+    }
+    if (r.done) {
+      // What was played back counts as used, too.
+      return { value: r.value, meshes: [...(play ?? []).slice(0, own.at), ...own.rec] };
+    }
+    yield;
+  }
+}
+
 /** Runs a stepwise job to the end at once. */
 export function drive<T>(job: Generator<void, T>): T {
   let r = job.next();
@@ -329,6 +367,16 @@ export class Sculpt {
 
   /** The same, in small steps: the caller decides when to yield (see `runSliced`). */
   *steps(cell: number, opts: MeshOptions = {}): Generator<void, SculptMesh> {
+    // A figure is built from its Look the same way every time, so its meshes come in a fixed order: a tape
+    // can replay them from a cache or a worker instead of meshing again.
+    const t = tape;
+    if (t?.play && t.at < t.play.length) return t.play[t.at++]!;
+    const m = yield* this.meshSteps(cell, opts);
+    t?.rec.push(m);
+    return m;
+  }
+
+  private *meshSteps(cell: number, opts: MeshOptions): Generator<void, SculptMesh> {
     const box = (opts.within ?? this.bounds()).clone().expandByScalar(cell * 2);
     const B = 4;
     this.margin = cell * B * 1.8 + 0.002;

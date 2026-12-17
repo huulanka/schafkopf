@@ -4,11 +4,19 @@ import { fullDeck } from '../engine/cards';
 import type { CreateTavern, Tavern, TavernOptions } from './api';
 import { CardTable } from './cards';
 import { People } from './people';
+import { serveFigureJobs, setWorkerScript } from './figure/meshes';
 import { createPost } from './post';
 import { buildRoom } from './scene';
 import { Tweens, easeInOut } from './tween';
 
 export { createAtelier } from './atelier';
+
+// The same module is the figure worker's script: there it only answers figure jobs (see figure/meshes.ts).
+serveFigureJobs();
+setWorkerScript(import.meta.url);
+
+/** Share of the loading bar for the room; the Originale fill the rest. */
+const ROOM_SHARE = 0.45;
 
 /**
  * Entry point of the 3D tavern, loaded on demand. Owns the renderer, the camera director (opening dolly,
@@ -142,7 +150,8 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
 
   const ready = (async () => {
     await cards.init();
-    room = await buildRoom(renderer, opts.quality, p => opts.progress?.(p));
+    // The room is the first part of the loading bar, the people the rest (see setPeople).
+    room = await buildRoom(renderer, opts.quality, p => opts.progress?.(p * ROOM_SHARE));
     if (disposed) return;
     room.scene.add(cards.root, people.root);
     resize();
@@ -167,7 +176,7 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
       return cards.collect(w);
     },
     setPeople: async looks => {
-      await people.seat(looks);
+      await people.seat(looks, p => opts.progress?.(ROOM_SHARE + (1 - ROOM_SHARE) * p));
       shadowFrames = 3;
     },
     gesture: (seat, g) => people.gesture(seat, g),

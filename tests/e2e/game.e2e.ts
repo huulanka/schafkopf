@@ -61,16 +61,13 @@ describe('classic table', () => {
 });
 
 describe('3D tavern', () => {
-  it('builds the room without errors', async () => {
+  it('builds the room and seats the Originale without errors', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const errors: string[] = [];
     const p = await page(ctx, errors);
-    await p.goto(`${BASE}/?ansicht=3d&qualitaet=mittel&seed=7&autoplay=1&tempo=schnell`);
-    // The room is ready when the loading bar is full. Seating the Originale is not awaited here: on a machine
-    // without a GPU the sculpting barely gets time between the slow software-rendered frames.
-    await p.waitForFunction(() => document.querySelector<HTMLElement>('#laden3d s')?.style.width === '100%', null, {
-      timeout: 100_000,
-    });
+    await p.goto(`${BASE}/?ansicht=3d&qualitaet=mittel&seed=7`);
+    // The figures are meshed in workers, so even a software renderer gets them seated.
+    await p.waitForFunction(() => document.body.classList.contains('d3'), null, { timeout: 110_000 });
     await p.waitForTimeout(3000);
     expect(await p.locator('canvas#szene').count()).toBe(1);
     // WebGL warnings from the software renderer are fine; real errors are not.
