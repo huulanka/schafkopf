@@ -80,7 +80,7 @@ export const ROSTER: Character[] = [
       hairStyle: 'parted',
       glasses: 'round',
       outfit: 'anzug',
-      outfitColor: '#33363b',
+      outfitColor: '#2e3d5e',
       accent: '#b3122a',
       age: 'mid',
     },
