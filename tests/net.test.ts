@@ -209,6 +209,8 @@ describe('protocol checks', () => {
     expect(parseLook({ ...LOOK, skin: 'red"/><script>alert(1)</script>' })).toBeNull();
     expect(parseLook({ ...LOOK, hat: 'krone' })).toBeNull();
     expect(parseLook({ ...LOOK, outfit: undefined })).toBeNull();
+    expect(parseLook({ ...LOOK, body: 'x' })).toBeNull();
+    expect(parseLook({ ...LOOK, body: undefined })).toEqual({ ...LOOK, body: undefined });
   });
 
   it('cleans names and drops malformed or host-only messages', () => {

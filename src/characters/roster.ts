@@ -19,6 +19,7 @@ export const ROSTER: Character[] = [
     strength: 'profi',
     rivals: ['kevin', 'dokta'],
     look: {
+      body: 'm',
       bg: '#355c3a',
       skin: '#eab894',
       cheeks: '#d9766a',
@@ -46,6 +47,7 @@ export const ROSTER: Character[] = [
     strength: 'stammtisch',
     rivals: ['pfarrer'],
     look: {
+      body: 'w',
       bg: '#8a3b2b',
       skin: '#f4caa8',
       cheeks: '#e77',
@@ -70,6 +72,7 @@ export const ROSTER: Character[] = [
     strength: 'stammtisch',
     rivals: ['wastl', 'sepp'],
     look: {
+      body: 'm',
       bg: '#2a3a4a',
       skin: '#f0c6a2',
       cheeks: '#e9a',
@@ -94,6 +97,7 @@ export const ROSTER: Character[] = [
     strength: 'profi',
     rivals: ['resi', 'kevin'],
     look: {
+      body: 'm',
       bg: '#4a3a5a',
       skin: '#efc3a0',
       cheeks: '#e88',
@@ -120,6 +124,7 @@ export const ROSTER: Character[] = [
     strength: 'stammtisch',
     rivals: ['dokta', 'kevin'],
     look: {
+      body: 'm',
       bg: '#5a6a2a',
       skin: '#e8b48a',
       cheeks: '#e07a5f',
@@ -147,6 +152,7 @@ export const ROSTER: Character[] = [
     strength: 'anfaenger',
     rivals: ['sepp'],
     look: {
+      body: 'm',
       bg: '#3a6a6a',
       skin: '#f2cfb0',
       cheeks: '#f0a090',
