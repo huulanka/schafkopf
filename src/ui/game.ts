@@ -164,6 +164,8 @@ export const online = {
   table: null as Table | null,
   /** Who sits at seats 1–3, for names, portraits and the 3D figures. */
   chars: [] as Character[],
+  /** Stores the hosted table after every action, so a reloaded page can open it again. */
+  keep: null as (() => void) | null,
 };
 
 /** Whether this session may be stored and resumed (not in demo mode, with a fixed seed or in a tournament). */
@@ -526,6 +528,7 @@ export async function runde(): Promise<void> {
     {
       show: ev => {
         if (keepDeal()) saveDeal(T.phase === 'idle' ? null : T.save());
+        online.keep?.();
         host?.publish(ev);
         return present(ev, () => look(T), st);
       },

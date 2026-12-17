@@ -33,7 +33,7 @@ import {
 import { openSchool } from './school';
 import { banner } from './anim';
 import { live, runde, tipp, resumeDeal, online } from './game';
-import { guestLoop, isGuest, joinTable, openTable, roomFromLink } from './online';
+import { guestLoop, isGuest, joinTable, openTable, resumeHosting, roomFromLink } from './online';
 import { disable3d, enable3d, openAtelier } from './view3d';
 import { activeTour, chooseFormat, resumeTour, tourChars, tourMenu } from './turnier';
 
@@ -120,7 +120,7 @@ async function menu(inGame: boolean, resumed = false): Promise<void> {
     const v = await dlg(menuHTML(inGame, tourLabel(), resumed), { wide: true });
     if (v === 'spielen' || v === 'zu') return;
     if (v === 'online') {
-      if (online.host || isGuest()) banner('Online', 'Du bist scho an am Tisch', 2000);
+      if (isGuest()) banner('Online', 'Du bist scho an am Tisch', 2000);
       else if (await openTable()) return;
       seatCurrent();
     }
@@ -200,6 +200,8 @@ async function main(): Promise<void> {
     await guestLoop();
     seatCurrent();
     await menu(false);
+  } else if (!live.autoplay && !room && (await resumeHosting())) {
+    // The online table this browser hosted before a reload is open again.
   } else if (live.autoplay) {
     // Demo mode shows the AI's reasoning, unless the screen is too small for it.
     if (matchMedia('(min-width: 700px)').matches) $('#protokoll').classList.add('an');
