@@ -1,6 +1,15 @@
-import { type Seat, type SeatView, type TableEvent, Table, roundFromView } from '../engine';
+import { type Seat, type SeatView, type TableEvent, type TableSave, Table, roundFromView } from '../engine';
 import { type Character, type Look, byId, guest as guestChar } from '../characters';
-import { BroadcastTransport, Guest, Host, type OnlineModule, type SeatInfo, type Transport, randomId } from '../net';
+import {
+  BroadcastTransport,
+  Guest,
+  Host,
+  type HostSeat,
+  type OnlineModule,
+  type SeatInfo,
+  type Transport,
+  randomId,
+} from '../net';
 import { portrait } from '../art/portraits';
 import { $, esc, eurPlain, cls, sleep } from './dom';
 import { S, PARAMS } from './state';
@@ -164,22 +173,51 @@ const closeDialog = (v: string) => document.querySelector<HTMLElement>(`#dlg-box
 
 // ---- host ------------------------------------------------------------------------------------------------
 
-/** Opens a table: the host's profile, the link with its QR code, and a list of who has sat down. */
-export async function openTable(): Promise<boolean> {
-  const p = await profileDialog('Tisch aufmachen', 'Tisch aufmachen');
-  if (!p) return false;
-  const room = randomId(10);
-  const link = tableLink(room);
+interface HostSave {
+  room: string;
+  table: TableSave;
+  seats: HostSeat[];
+  at: number;
+}
+
+const HOSTING = 'schafkopf.online.wirt.v1';
+/** A table the host's page lost (reload, closed tab) can be picked up again for this long. */
+const RESUME_MS = 3 * 60 * 60 * 1000;
+
+function saveHosting(room: string): void {
+  const { host, table } = online;
+  if (!host || !table) return;
+  try {
+    const s: HostSave = { room, table: table.save(), seats: host.saveSeats(), at: Date.now() };
+    localStorage.setItem(HOSTING, JSON.stringify(s));
+  } catch {
+    /* the table just cannot be resumed */
+  }
+}
+
+function loadHosting(): HostSave | null {
+  try {
+    const s = JSON.parse(localStorage.getItem(HOSTING) ?? 'null') as HostSave | null;
+    if (s && typeof s.room === 'string' && Date.now() - s.at < RESUME_MS && s.seats?.length === 4) return s;
+  } catch {
+    /* fall through */
+  }
+  localStorage.removeItem(HOSTING);
+  return null;
+}
+
+let hostRoom = '';
+
+/** Builds the host for a room and makes it the table this browser plays at. */
+async function startHosting(room: string, p: Profile, table: Table, restore?: HostSeat[]): Promise<Host | null> {
   let net: Transport;
   try {
     net = await transportFor(room);
   } catch (e) {
     console.warn('online module unavailable', e);
     banner('Koa Netz', 'Da Tisch geht grad ned auf', 2400);
-    return false;
+    return null;
   }
-  const { rules, tarif } = settingsRules();
-  const table = new Table({ rules, tarif, seed: Math.floor(Math.random() * 2 ** 32), dealer: 3 });
   const ai = S.table.map(byId).map(c => ({ name: c.name, char: c.id }));
   const host = new Host(net, table, { name: p.name, look: lookOf(p) }, ai, {
     fallback: async s => {
@@ -190,22 +228,54 @@ export async function openTable(): Promise<boolean> {
       seatPeople(seats);
       const ul = document.getElementById('online-sitze');
       if (ul) ul.innerHTML = seatList(seats, 0);
+      if (online.host === host) saveHosting(room);
     },
+    restore,
   });
+  hostRoom = room;
   seatPeople(host.seats);
+  return host;
+}
+
+function goLive(host: Host, table: Table): void {
+  online.host = host;
+  online.table = table;
+  online.keep = () => saveHosting(hostRoom);
+  onlineTafel(() => table.balances);
+  saveHosting(hostRoom);
+}
+
+/** Closes the table this browser hosts; the guests are told the host is gone. */
+function stopHosting(): void {
+  online.host?.close();
+  online.host = null;
+  online.table = null;
+  online.keep = null;
+  online.chars = [];
+  tafelHook.html = null;
+  localStorage.removeItem(HOSTING);
+}
+
+/** The link, its QR code and who sits where. Resolves 'los' (start), 'zu' (close the table) or 'weiter'. */
+async function linkDialog(host: Host, room: string, running: boolean): Promise<string> {
+  const link = tableLink(room);
   const qr = local()
     ? ''
     : await loadModule().then(
         m => m.qrSvg(link),
         () => '',
       );
-  const v = await dlg(
-    `<h2>Dei Tisch is offa</h2>
+  const buttons = running
+    ? `<button class="bt grau" type="button" data-v="zu">Tisch zuamacha</button><button class="bt" type="button" data-v="weiter">Weiterspuin</button>`
+    : `<button class="bt grau" type="button" data-v="zu">Zuamacha</button><button class="bt" type="button" data-v="los">Anfanga</button>`;
+  return dlg(
+    `<h2>${running ? 'Dei Online-Tisch' : 'Dei Tisch is offa'}</h2>
 <p class="kreide">Schick deine Leit den Link – oder lass'n vom Handy abscanna. Freie Plätz übernimmt da Stammtisch.</p>
 <div class="online-link">${qr ? `<div class="qr">${qr}</div>` : ''}<div><input type="text" readonly id="online-link" value="${esc(link)}">
 <button class="bt klein grau" type="button" data-a="kopiern">Link kopiern</button></div></div>
 <ul class="online-sitze" id="online-sitze">${seatList(host.seats, 0)}</ul>
-<div class="unten"><button class="bt grau" type="button" data-v="zu">Zuamacha</button><button class="bt" type="button" data-v="los">Anfanga</button></div>`,
+<p class="klein">Kimmt wer ned rei? Manche Firmen- und Hotel-WLANs sperrn direkte Verbindungen – im Mobilnetz geht's meistens.</p>
+<div class="unten">${buttons}</div>`,
     {
       wide: true,
       onClick: el => {
@@ -216,13 +286,61 @@ export async function openTable(): Promise<boolean> {
       },
     },
   );
-  if (v !== 'los') {
+}
+
+/** Opens a table: the host's profile, the link with its QR code, and a list of who has sat down. */
+export async function openTable(): Promise<boolean> {
+  if (online.host) {
+    // Already hosting: show the link again, or close the table.
+    if ((await linkDialog(online.host, hostRoom, true)) === 'zu') {
+      stopHosting();
+      banner('Zuagmacht', 'Jetzt spuist wieder mit dein Stammtisch', 2400);
+      return false;
+    }
+    return true;
+  }
+  const p = await profileDialog('Tisch aufmachen', 'Tisch aufmachen');
+  if (!p) return false;
+  const room = randomId(10);
+  const { rules, tarif } = settingsRules();
+  const table = new Table({ rules, tarif, seed: Math.floor(Math.random() * 2 ** 32), dealer: 3 });
+  const host = await startHosting(room, p, table);
+  if (!host) return false;
+  if ((await linkDialog(host, room, false)) !== 'los') {
     host.close();
     return false;
   }
-  online.host = host;
-  online.table = table;
-  onlineTafel(() => table.balances);
+  goLive(host, table);
+  return true;
+}
+
+/**
+ * After a reload of the host's page: offer to open the same table again. The guests are waiting for it
+ * and get their seats back as soon as they reconnect; until then their characters play.
+ */
+export async function resumeHosting(): Promise<boolean> {
+  const save = loadHosting();
+  if (!save) return false;
+  const v = await dlg(
+    `<h2>Dei Online-Tisch</h2><p class="kreide">Du host an Tisch mit Freind offa ghabt. Mach ma weiter? Deine Leit kemman von selber wieder rei.</p>
+<div class="unten"><button class="bt grau" type="button" data-v="zu">Na, zuamacha</button><button class="bt" type="button" data-v="los">Weiterspuin</button></div>`,
+  );
+  if (v !== 'los') {
+    localStorage.removeItem(HOSTING);
+    return false;
+  }
+  let table: Table;
+  try {
+    table = Table.load(save.table);
+  } catch (e) {
+    console.warn('online table could not be restored', e);
+    localStorage.removeItem(HOSTING);
+    return false;
+  }
+  const host = await startHosting(save.room, loadProfile(), table, save.seats);
+  if (!host) return false;
+  goLive(host, table);
+  banner('Wieder offa', 'Deine Leit kemman glei zruck', 2400);
   return true;
 }
 
@@ -259,7 +377,12 @@ function next(): Promise<Update | null> {
   });
 }
 
+const SEATED = 'schafkopf.online.gast.v1';
+/** How long a guest waits for a host whose page went away (reload, lost connection). */
+const HOST_GRACE_MS = 90_000;
+
 function goneHome(title: string, text: string): void {
+  sessionStorage.removeItem(SEATED);
   at.gone = true;
   at.guest?.leave();
   tafelHook.html = null;
@@ -270,7 +393,9 @@ function goneHome(title: string, text: string): void {
 
 /** Join the table of a link: profile, connect, wait to be seated. Resolves false if it did not work out. */
 export async function joinTable(room: string): Promise<boolean> {
-  const p = await profileDialog('Zum Tisch', 'Hinsetzen');
+  // Back after a reload of this tab: sit down again straight away.
+  const again = sessionStorage.getItem(SEATED) === room && loadProfile().name ? loadProfile() : null;
+  const p = again ?? (await profileDialog('Zum Tisch', 'Hinsetzen'));
   if (!p) {
     history.replaceState(null, '', location.pathname + location.search);
     return false;
@@ -286,12 +411,19 @@ export async function joinTable(room: string): Promise<boolean> {
   at.gone = false;
   at.queue = [];
   let seated = false;
+  let away: ReturnType<typeof setTimeout> | null = null;
   at.guest = new Guest(
     net,
     { name: p.name, look: lookOf(p), token: p.token },
     {
       seats: seats => {
         seated = true;
+        sessionStorage.setItem(SEATED, room);
+        if (away) {
+          clearTimeout(away);
+          away = null;
+          banner('Da Wirt is wieder do', 'Weiter geht’s', 1800);
+        }
         seatPeople(seats);
         const ul = document.getElementById('online-sitze');
         if (ul) ul.innerHTML = seatList(seats, 0);
@@ -310,22 +442,39 @@ export async function joinTable(room: string): Promise<boolean> {
         goneHome('Ois bsetzt', 'Am Tisch is koa Platz mehr frei');
         closeDialog('zu');
       },
-      hostLeft: () => goneHome('Da Wirt is ganga', 'Der Tisch is aufglöst'),
+      hostLeft: () => {
+        // A reloaded host page comes back with the same room; give it time before giving up.
+        banner('Da Wirt is weg', 'Mir wartn a weng, vielleicht kimmt er glei wieder', 3000);
+        away ??= setTimeout(() => {
+          goneHome('Da Wirt is ganga', 'Der Tisch is aufglöst');
+          closeDialog('zu');
+        }, HOST_GRACE_MS);
+      },
     },
   );
   onlineTafel(() => live.V?.balances ?? [0, 0, 0, 0]);
+  // While waiting: say when the seat is ours, and give a hint when no table answers.
+  void (async () => {
+    const t0 = Date.now();
+    let hinted = false;
+    while (!seated && !at.gone) {
+      await sleep(250);
+      const w = document.getElementById('online-warten');
+      if (!hinted && w && Date.now() - t0 > 20_000) {
+        hinted = true;
+        w.innerHTML =
+          'Koa Tisch gfunden. Is da Wirt no do und sei Tisch offa? Manche Firmen- und Hotel-WLANs sperrn direkte Verbindungen – probier’s im Mobilnetz.';
+      }
+    }
+    const w = document.getElementById('online-warten');
+    if (w && seated) w.textContent = 'Du hockst. Jetzt wart ma, bis da Wirt ofangt.';
+  })();
   const v = await dlg(
     `<h2>Am Tisch</h2><p class="kreide" id="online-warten">Suach an Tisch …</p>
 <ul class="online-sitze" id="online-sitze"></ul>
 <div class="unten"><button class="bt grau" type="button" data-v="zu">Wieder geh</button><button class="bt versteckt" type="button" data-v="los">Los</button></div>`,
     { wide: true },
   );
-  // Waiting for the host to start: say so once the seat is ours.
-  void (async () => {
-    while (!seated && !at.gone) await sleep(200);
-    const w = document.getElementById('online-warten');
-    if (w) w.textContent = 'Du hockst. Jetzt wart ma, bis da Wirt ofangt.';
-  })();
   if (v !== 'los' || at.gone) {
     if (!at.gone) goneHome('Pfiad di', 'Du bist wieder dahoam');
     return false;

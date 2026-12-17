@@ -1,8 +1,8 @@
 # Multiplayer concept
 
 Status: **steps 1 and 2 are implemented**: the `Table` state machine, `driveDeal` with a controller per seat, a UI that
-renders from one seat's view via `roundFromView`, the network layer, and the lobby with table link and QR code. Steps 3–5
-are being built. This document describes how online play could work while the game stays a single
+renders from one seat's view via `roundFromView`, the network layer, and the lobby with table link and QR code. Step 3 (AI
+takes over, rejoin, host reload) is done too; steps 4–5 are next. This document describes how online play could work while the game stays a single
 static HTML file on GitHub Pages, with no server of our own to run.
 
 ## Does online play need a server?
@@ -83,6 +83,12 @@ _Status: built and tested (`src/net/`, `tests/net.test.ts`), with the Trystero t
 - `ui/online.ts` is the lobby: _Mit Freind spuin_ asks for a name and a figure, opens a table and shows the link, its QR
   code and who has sat down. The host's browser runs the normal game loop in host mode; a guest opening the link runs
   `guestLoop`, which shows each update with the offline presenter and answers when it is the guest's turn.
+- **Reloads:** the host stores its table (seed + action log) and seats with the guests' tokens after every
+  action. A reloaded host page offers to open the same table again; guests wait up to 90 seconds for the host to
+  come back and then get their seats again, while their characters play in between. A guest's own reload sits
+  down again at once, without asking for name and figure.
+- When no table answers within 20 seconds, the guest gets a hint (link still valid? company or hotel Wi-Fi often
+  blocks direct connections, mobile data usually works).
 - `?netz=lokal` swaps Trystero for the BroadcastChannel transport, so a table can be tried with two tabs of one
   browser and no network.
 

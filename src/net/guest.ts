@@ -11,7 +11,10 @@ export interface GuestHandlers {
   update(events: TableEvent[], view: SeatView): void;
   refused(reason: string): void;
   full(): void;
-  /** The host is gone; the table cannot go on. */
+  /**
+   * The host's connection is gone. It may come back (a reloaded page): the guest keeps asking every new
+   * peer, and `seats` is called again when the host is back.
+   */
   hostLeft(): void;
 }
 
@@ -38,7 +41,9 @@ export class Guest {
       if (!this.host && !this.turnedAway) this.join(p);
     });
     net.onPeerLeave(p => {
-      if (p === this.host) this.on.hostLeft();
+      if (p !== this.host) return;
+      this.host = null;
+      this.on.hostLeft();
     });
   }
 
@@ -46,6 +51,11 @@ export class Guest {
   act(a: SeatAction): void {
     if (this.seat == null || !this.host) return;
     this.send({ v: PROTOCOL, t: 'act', action: rotateAction(a, back(this.seat)) as SeatAction }, this.host);
+  }
+
+  /** True while the guest is connected to a host that has seated it. */
+  get seated(): boolean {
+    return this.host != null && this.seat != null;
   }
 
   leave(): void {

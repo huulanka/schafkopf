@@ -22,6 +22,7 @@ import {
   type MemoryTransport,
   type SeatAction,
   type SeatInfo,
+  type HostSeat,
   back,
   parseLook,
   parseToHost,
@@ -54,6 +55,12 @@ function botAction(v: SeatView): SeatAction {
   }
 }
 
+/** The bot's action for an absolute seat, as the guest would send it. */
+function botActionFor(table: Table, s: Seat): Action {
+  const a = botAction(rotateView(table.viewFor(s), s));
+  return { ...a, seat: s } as Action;
+}
+
 interface TestGuest {
   guest: Guest;
   net: MemoryTransport;
@@ -62,9 +69,11 @@ interface TestGuest {
   refused: string[];
   /** Answer automatically when it is this guest's turn. */
   auto: boolean;
+  hostLeft?: number;
 }
 
-function joinGuest(hub: MemoryHub, name: string, token: string, table: Table, auto = true): TestGuest {
+function joinGuest(hub: MemoryHub, name: string, token: string, table: Table | (() => Table), auto = true): TestGuest {
+  const tableNow = () => (typeof table === 'function' ? table() : table);
   const net = hub.join();
   const g: TestGuest = { net, seats: [], updates: [], refused: [], auto } as unknown as TestGuest;
   g.guest = new Guest(
@@ -77,27 +86,26 @@ function joinGuest(hub: MemoryHub, name: string, token: string, table: Table, au
         // Nothing of another seat's hand may ever reach a guest.
         const me = g.guest.seat!;
         for (const o of SEATS)
-          if (o !== me) expect(view.hand.filter(c => table.round!.hands[o]!.includes(c))).toEqual([]);
+          if (o !== me) expect(view.hand.filter(c => tableNow().round!.hands[o]!.includes(c))).toEqual([]);
         if (g.auto && view.phase !== 'idle' && view.turn === 0) g.guest.act(botAction(view));
       },
       refused: r => g.refused.push(r),
       full: () => g.refused.push('full'),
-      hostLeft: () => {},
+      hostLeft: () => (g.hostLeft = (g.hostLeft ?? 0) + 1),
     },
   );
   return g;
 }
 
-function openTable(seed: number) {
-  const hub = new MemoryHub();
-  const table = new Table({ rules: RULES, tarif: DEFAULT_TARIF, seed });
+function openTable(seed: number, hub = new MemoryHub(), from?: { table: Table; seats: HostSeat[] }) {
+  const table = from?.table ?? new Table({ rules: RULES, tarif: DEFAULT_TARIF, seed });
   const rng = mulberry32(seed);
   const host = new Host(
-    hub.join('host'),
+    hub.join(from ? 'host2' : 'host'),
     table,
     { name: 'Wirt', look: LOOK },
     ['sepp', 'resi', 'dokta'].map(c => ({ name: byId(c).name, char: c })),
-    { fallback: async s => decide(table, s, AI, rng).value },
+    { fallback: async s => decide(table, s, AI, rng).value, restore: from?.seats },
   );
   const play = (): Promise<void> =>
     driveDeal(table, async s => (host.isGuest(s) ? host.act(s) : decide(table, s, AI, rng).value), {
@@ -190,6 +198,37 @@ describe('online table', () => {
     expect(again.updates.at(-1)!.view.balances).toEqual(rotateView(table.viewFor(seat), seat).balances);
     await play();
     expect(again.refused).toEqual([]);
+  });
+
+  it('takes its guests back when the host page is reloaded in the middle of a deal', async () => {
+    const first = openTable(5);
+    let table = first.table;
+    const g = joinGuest(first.hub, 'Anna', 'annatoken', () => table);
+    await tick();
+    await tick();
+    const seat = g.guest.seat!;
+    // Play into the middle of a deal, then lose the host page.
+    table.apply({ type: 'deal' });
+    while (table.phase !== 'play' || (table.round?.tricks.length ?? 0) < 2) {
+      const s = table.turn!;
+      table.apply(s === seat ? botActionFor(table, s) : decide(table, s, AI, mulberry32(1)).value);
+    }
+    const save = table.save();
+    const seats = first.host.saveSeats();
+    first.host.close();
+    await tick();
+    expect(g.hostLeft).toBe(1);
+    // The reloaded page restores the table and opens the same room again.
+    table = Table.load(save);
+    const second = openTable(5, first.hub, { table, seats });
+    expect(second.host.seats[seat]!.online).toBe(false);
+    await tick();
+    await tick();
+    expect(g.guest.seat).toBe(seat);
+    expect(second.host.seats[seat]!.online).toBe(true);
+    expect(g.updates.at(-1)!.view.hand.length).toBe(table.viewFor(seat).hand.length);
+    while (!table.last) await second.play();
+    expect(g.refused).toEqual([]);
   });
 
   it('says the table is full to a fourth guest', async () => {

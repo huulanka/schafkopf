@@ -81,7 +81,7 @@ move. The groundwork for shareable online replays.
 
 Implements [multiplayer.md](multiplayer.md) steps 2–4, without a backend:
 
-_Status: in progress. Done: game loop decoupled from the UI, network layer, lobby with table link and QR code._
+_Status: in progress. Done: game loop decoupled from the UI, network layer, lobby with table link and QR code, AI takeover, rejoin and host reload. Next: fair shuffle and replays, voice chat._
 
 - **Table link:** _Tisch aufmachen_ creates a link and QR code. Free seats are filled by the Stammtisch; a dropped player
   is taken over by their character at once and gets the seat back on rejoin.

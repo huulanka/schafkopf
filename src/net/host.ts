@@ -15,6 +15,11 @@ export interface HostOptions {
   fallback(seat: Seat): Promise<Action>;
   /** Called when somebody sits down, leaves or comes back. */
   changed?(seats: readonly HostSeat[]): void;
+  /**
+   * Seats from before a reload of the host's page (`Host.saveSeats`). Guests start offline and get their
+   * seat back when they join again with their token; until then their character plays.
+   */
+  restore?: readonly HostSeat[];
 }
 
 /**
@@ -37,10 +42,13 @@ export class Host {
     ai: { name: string; char: string }[],
     private opts: HostOptions,
   ) {
-    this.seats = [
-      { kind: 'host', name: host.name, look: host.look, online: true },
-      ...ai.slice(0, 3).map(a => ({ kind: 'ai' as const, name: a.name, char: a.char, online: true })),
-    ];
+    this.seats =
+      opts.restore?.length === 4
+        ? opts.restore.map(({ peer: _peer, ...s }, i) => ({ ...s, online: i === 0 || s.kind === 'ai' }))
+        : [
+            { kind: 'host', name: host.name, look: host.look, online: true },
+            ...ai.slice(0, 3).map(a => ({ kind: 'ai' as const, name: a.name, char: a.char, online: true })),
+          ];
     net.onMessage((m, from) => this.receive(m, from));
     net.onPeerLeave(p => this.left(p));
   }
@@ -73,6 +81,11 @@ export class Host {
   refuse(s: Seat, reason: string): void {
     const peer = this.seats[s]!.peer;
     if (peer) this.send({ v: PROTOCOL, t: 'refused', reason }, peer);
+  }
+
+  /** The seats to store with the table, so a reloaded host page can take its guests back (`restore`). */
+  saveSeats(): HostSeat[] {
+    return this.seats.map(({ peer: _peer, ...s }) => ({ ...s }));
   }
 
   close(): void {
