@@ -14,8 +14,8 @@ import { butzenfenster } from './props/window';
 
 /**
  * The tavern room: panelled walls, beams, a dusk window, the Stammtisch under a lamp, chairs,
- * Maßkrüge, smoke and a visible cone of lamp light. Models, textures and the HDRI are CC0 assets from
- * Poly Haven (see public/3d/CREDITS.md); mugs, coasters, smoke and light are built here.
+ * Maßkrüge, smoke and a visible cone of lamp light. Everything is built in code: furniture and decor in
+ * props/, materials from the procedural kit, the reflections from a PMREM environment.
  */
 
 export interface Room {

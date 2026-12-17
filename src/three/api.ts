@@ -11,7 +11,7 @@ export type Sound = 'karte' | 'knall' | 'stich';
 export type Gesture = 'play' | 'slam' | 'wave' | 'hit' | 'drink' | 'cheer';
 
 export interface TavernOptions {
-  /** Folder with models, textures and the HDRI, ending in a slash. */
+  /** @deprecated Unused: the tavern has no asset files any more, everything is built in code. */
   assets: string;
   /** Animation time factor of the game (1 = normal, smaller = faster). */
   speed: () => number;
