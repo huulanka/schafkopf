@@ -40,7 +40,7 @@ describe('classic table', () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const errors: string[] = [];
     const p = await page(ctx, errors);
-    await p.goto(`${BASE}/?seed=11&autoplay=1&tempo=schnell`);
+    await p.goto(`${BASE}/?ansicht=klassisch&seed=11&autoplay=1&tempo=schnell`);
     // The Kreidetafel counts the deal once it is settled.
     await p.waitForFunction(() => /Runde [1-9]/.test(document.body.innerText), null, { timeout: 90_000 });
     expect(errors).toEqual([]);
@@ -82,7 +82,7 @@ describe('online table', () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const errors: string[] = [];
     const host = await page(ctx, errors);
-    await host.goto(`${BASE}/?netz=lokal&tempo=schnell`);
+    await host.goto(`${BASE}/?ansicht=klassisch&netz=lokal&tempo=schnell`);
     await host.waitForSelector('#dlg.an');
     await host.click('[data-v="online"]');
     await host.fill('#online-name', 'Wirtin');

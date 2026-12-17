@@ -15,6 +15,11 @@ const TABLE_Y = 0.8;
 const REST = HAND_REST;
 /** Where the mug stands, unless the figure is told where its own mug is (`setMug`). */
 const MUG = new THREE.Vector3(-0.38, TABLE_Y + 0.12, 0.4);
+/** Hands holding a fan of cards (see heldSpot in cards.ts): together just in front of the body. */
+const HOLD: Record<Side, THREE.Vector3> = {
+  L: new THREE.Vector3(0.07, TABLE_Y + 0.05, 0.38),
+  R: new THREE.Vector3(-0.01, TABLE_Y + 0.06, 0.4),
+};
 /** Where the hand holds a mug while drinking: in front of the chin, so the tipped rim reaches the lips. */
 const SIP_AT = new THREE.Vector3(-0.05, 1.08, 0.25);
 
@@ -209,6 +214,13 @@ export class Animator {
   private hands: Record<Side, THREE.Vector3> = { L: REST.L.clone(), R: REST.R.clone() };
 
   private around: Around = { mug: MUG.clone() };
+  private holdWant = 0;
+  private holdW = 0;
+
+  /** True while the figure has cards in its hand: the hands then hold the fan instead of resting. */
+  holdCards(on: boolean): void {
+    this.holdWant = on ? 1 : 0;
+  }
 
   constructor(private rig: Rig) {
     sit(rig);
@@ -261,7 +273,11 @@ export class Animator {
     const ease = (k: number) => 1 - Math.exp(-dt * k);
 
     // ---- gestures: blend their poses over the rest pose ----
-    const want: Record<Side, THREE.Vector3> = { L: REST.L.clone(), R: REST.R.clone() };
+    this.holdW += (this.holdWant - this.holdW) * ease(4);
+    const want: Record<Side, THREE.Vector3> = {
+      L: REST.L.clone().lerp(HOLD.L, this.holdW),
+      R: REST.R.clone().lerp(HOLD.R, this.holdW),
+    };
     let lean = 0;
     let nod = 0;
     const mouthAdd: Partial<Record<MouthShape, number>> = {};

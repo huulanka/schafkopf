@@ -125,6 +125,7 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
     if (!document.hidden && room && post && !skip) {
       renderer.shadowMap.needsUpdate = moving || people.busy || shadowFrames-- > 0;
       room.update(t, dt);
+      people.holding(cards.fanSizes);
       people.update(dt);
       mouseNow.lerp(mouse, 1 - Math.exp(-dt * 3));
       // Opening shot: from the doorway in to the table.
