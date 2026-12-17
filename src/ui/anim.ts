@@ -7,7 +7,7 @@ import { clearPlayed, renderHand, renderHandCards, setBacks, showPlayed } from '
 import { sortHand } from '../engine';
 import { tavern } from './view3d';
 
-interface Box {
+export interface Box {
   left: number;
   top: number;
   width: number;

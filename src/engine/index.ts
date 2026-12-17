@@ -6,3 +6,5 @@ export * from './rules';
 export * from './round';
 export * from './scoring';
 export * from './table';
+export * from './view';
+export * from './session';

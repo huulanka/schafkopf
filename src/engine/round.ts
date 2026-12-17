@@ -165,10 +165,14 @@ export class Round {
     return illegalReason(this.hands[seat]!, this.trickCards(), this.game!, this.ctx, this.searched, card);
   }
 
-  play(seat: Seat, card: Card): PlayResult {
+  /**
+   * Play a card. `trusted` skips the legality check, for a redacted round that replays a card another
+   * seat played (its hand is hidden, so only its card count goes down).
+   */
+  play(seat: Seat, card: Card, trusted = false): PlayResult {
     if (this.done) throw new Error('Round is over');
     if (this.turn() !== seat) throw new Error(`Not seat ${seat}'s turn`);
-    if (!this.legal(seat).includes(card)) throw new Error(`Illegal card ${card} by seat ${seat}`);
+    if (!trusted && !this.legal(seat).includes(card)) throw new Error(`Illegal card ${card} by seat ${seat}`);
     const g = this.game!;
     if (this.trick.length) {
       const led = this.ctx.eff(this.trick[0]!.card);
@@ -177,7 +181,10 @@ export class Round {
     if (g.type === 'sau' && this.trick.length === 0 && this.ctx.eff(card) === g.suit) this.searched = true;
     if (g.type === 'sau' && card === `${g.suit}A`) this.revealed = true;
     const hand = this.hands[seat]!;
-    hand.splice(hand.indexOf(card), 1);
+    const i = hand.indexOf(card);
+    if (i >= 0) hand.splice(i, 1);
+    else if (!trusted) throw new Error(`Seat ${seat} does not hold ${card}`);
+    if (this.counts) this.counts[seat]!--;
     this.trick.push({ seat, card });
     this.played.add(card);
     if (this.trick.length < 4) return { done: false };

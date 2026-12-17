@@ -19,8 +19,9 @@ beginners, a living Stammtisch and a cinematic 3D tavern.
 
 ### 1.1 Table state machine (prerequisite for almost everything)
 
-_Status: `Table`, `roundFor` / `viewFor`, seed + action log and the move of the UI and the simulator are done. Still
-open: the `TableView` interface (best done together with the stage-4 prototype) and resuming a session after a reload._
+_Status: done. `Table`, `roundFor` / `viewFor`, seed + action log, `driveDeal` with one controller per seat, a UI that
+renders only from seat 0's view (`roundFromView`), and resuming a running deal after a reload. The 3D tavern
+implements the `Tavern` interface in `three/api.ts` instead of a separate `TableView`._
 
 As described in [multiplayer.md](multiplayer.md#prerequisite-refactor-the-real-work):
 

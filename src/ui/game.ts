@@ -1,7 +1,8 @@
 import {
   type Card,
-  type Game,
   type Seat,
+  type SeatView,
+  type Phase,
   SEATS,
   Round,
   cardName,
@@ -18,6 +19,9 @@ import {
   totalDeltas,
   bockReason,
   BOCK_GAMES,
+  gameRank,
+  roundFromView,
+  driveDeal,
 } from '../engine';
 import { type Strength, type Decision, decide, heuristicPlay } from '../ai';
 import { BANTER, byId, quipFor, type Mood } from '../characters';
@@ -25,7 +29,8 @@ import { assessBid, assessPlay } from '../training/trainer';
 import { recordGame } from '../stats/stats';
 import { portrait } from '../art/portraits';
 import { $, esc, eur, eurPlain, cls, sleep } from './dom';
-import { S, KONTO, STATS, PARAMS, saveKonto, saveStats } from './state';
+import { S, KONTO, STATS, PARAMS, saveKonto, saveStats, loadDeal, saveDeal } from './state';
+import { cardSVG } from '../art/cards';
 import { SND, vibrate } from './sound';
 import {
   seatTable,
@@ -60,6 +65,7 @@ import {
   cardSize,
   seatRect,
   prost,
+  type Box,
 } from './anim';
 import { askYesNo, humanBid } from './panel';
 import { humanPlay } from './input';
@@ -75,7 +81,12 @@ const SEED = PARAMS.has('seed') ? Number(PARAMS.get('seed')) : null;
 export const live = {
   /** The session table; recreated when the stored balance no longer matches it (e.g. after a reset). */
   T: null as Table | null,
-  /** The current deal (also after it ended, for the "Letzter Stich" dialog). */
+  /** What seat 0 may see of the table, refreshed after every action. */
+  V: null as SeatView | null,
+  /**
+   * The current deal as seat 0 knows it (other hands hidden), rebuilt from `V`; also after it ended,
+   * for the "Letzter Stich" dialog.
+   */
   R: null as Round | null,
   /** Why each card of the current and last trick was played. */
   reasons: new Map<string, ReasonEntry>(),
@@ -130,10 +141,44 @@ function tableFor(): Table {
       bock: KONTO.bock ?? [],
       stock: KONTO.stock ?? 0,
     });
-  } else if (JSON.stringify([T.rules, T.tarif]) !== JSON.stringify([rules, tarif])) {
+  } else if (T.phase === 'idle' && JSON.stringify([T.rules, T.tarif]) !== JSON.stringify([rules, tarif])) {
     T.apply({ type: 'rules', rules, tarif });
   }
   return T;
+}
+
+/** Whether this session may be stored and resumed (not in demo mode, with a fixed seed or in a tournament). */
+const keepDeal = () => !auto() && SEED == null && !activeTour();
+
+/**
+ * After a reload: take up the deal that was running, if it still fits the stored balance. Call before the
+ * first `runde()`; it then carries on where the deal stopped.
+ */
+export function resumeDeal(): boolean {
+  const save = keepDeal() ? loadDeal() : null;
+  if (!save) return false;
+  try {
+    const T = Table.load(save);
+    if (T.phase === 'idle' || tableState(T) !== kontoState()) throw new Error('stale');
+    live.T = T;
+    look(T);
+    return true;
+  } catch {
+    saveDeal(null);
+    return false;
+  }
+}
+
+/** Puts a deal that is already running on the table (after a reload). */
+function showRunning(T: Table): void {
+  look(T);
+  const R = live.R!;
+  renderFilz(R);
+  setInfo(R);
+  renderTafel();
+  renderHand(R, false);
+  for (const s of [1, 2, 3] as const) setBacks(s, R.handSize(s));
+  for (const p of R.trick) $('.slot' + p.seat).innerHTML = `<div class="card">${cardSVG(p.card)}</div>`;
 }
 
 /** The AI's action for `s`; seat 0 in demo mode plays like a Stammtisch player without extra boldness. */
@@ -142,11 +187,282 @@ function aiFor(T: Table, s: Seat): Decision<Action> {
   return decide(T, s, p, live.rng);
 }
 
-/** The value of an AI decision, narrowed to the action type the current phase expects. */
-function aiValue<K extends Action['type']>(T: Table, s: Seat, type: K): Decision<Extract<Action, { type: K }>> {
+/** Seat 0 sees the table only through its own view; the UI renders from it, never from the full deal. */
+function look(T: Table): void {
+  live.V = T.viewFor(0);
+  live.R = roundFromView(live.V);
+}
+
+/** The bid to beat: the last announced game, and who announced it. */
+function bestBid(v: SeatView): { minRank: number; bidder: Seat | null } {
+  const last = v.bids.filter(b => b.game).pop();
+  return { minRank: last ? gameRank(last.game!) : 0, bidder: last?.seat ?? null };
+}
+
+/** Where the card of the next play flies from (the human's hand card, or the seat). */
+let playedFrom: Box | null = null;
+
+/** The human at seat 0 answers through the UI. */
+async function humanAct(phase: Exclude<Phase, 'idle'>): Promise<Action> {
+  const V = live.V!;
+  const R = live.R!;
+  switch (phase) {
+    case 'klopf': {
+      const yes = await askYesNo(
+        `Deine erstn ${R.perHand === 6 ? 'drei' : 'vier'} Kartn. Klopfst?`,
+        'Klopfa!',
+        'Ned klopfa',
+      );
+      return { type: 'klopf', seat: 0, yes };
+    }
+    case 'bid': {
+      const { minRank, bidder } = bestBid(V);
+      const game = await humanBid(R, minRank, bidder, V.rules);
+      if (S.trainer) {
+        const a = assessBid(R.hands[0]!, minRank, V.rules, game, S.derb);
+        STATS.bids[a.grade]++;
+        showWirt(a.grade, a.text);
+      }
+      return { type: 'bid', seat: 0, game };
+    }
+    case 'kontra': {
+      const yes = await askYesNo(
+        `${nameOf(V.player!)} spuit ${gname(V.game!)}. Gibst Kontra?`,
+        'Kontra!',
+        'Passt scho',
+      );
+      return { type: 'kontra', seat: 0, yes };
+    }
+    case 're':
+      return { type: 're', seat: 0, yes: await askYesNo('Kontra gega di! Sagst Re?', 'Re!', 'Lieber ned') };
+    case 'play': {
+      const p = await humanPlay(R);
+      playedFrom = p.r;
+      if (S.trainer) setTimeout(() => trainerFeedback(R, p.c), 60);
+      return { type: 'play', seat: 0, card: p.c };
+    }
+  }
+}
+
+/** An AI seat (and seat 0 in demo mode): think a moment, decide, and note why. */
+async function aiAct(T: Table, s: Seat, phase: Exclude<Phase, 'idle'>): Promise<Action> {
+  const think = { klopf: 300, bid: 650, kontra: 0, re: 0, play: T.round!.trick.length ? 600 : 750 }[phase];
+  await sleep(s === 0 && phase === 'play' ? 500 : think);
   const d = aiFor(T, s);
-  if (d.value.type !== type) throw new Error(`AI answered ${d.value.type} in phase ${type}`);
-  return d as Decision<Extract<Action, { type: K }>>;
+  const a = d.value;
+  if (s === 0) {
+    if (a.type === 'play') {
+      const el = document.querySelector(`#hand .card[data-c="${a.card}"]`);
+      playedFrom = el ? rectOf(el) : seatRect(0);
+    }
+    return a;
+  }
+  if (a.type === 'klopf' && a.yes) logReason(s, 'klopft', d.reason);
+  if (a.type === 'bid') logReason(s, a.game ? `sagt ${gname(a.game)} an` : 'sagt weiter', d.reason);
+  if (a.type === 'kontra' && a.yes) logReason(s, 'gibt Kontra', d.reason);
+  if (a.type === 're' && a.yes) logReason(s, 'sagt Re', d.reason);
+  if (a.type === 'play') {
+    live.reasons.set(a.card, { seat: s, reason: d.reason });
+    logReason(s, cardName(a.card), d.reason);
+  }
+  return a;
+}
+
+/** Before a seat acts: show whose turn it is; a new trick keeps only the reasons of the last one. */
+function turnStarts(s: Seat, phase: Exclude<Phase, 'idle'>): void {
+  if (phase === 'kontra' || phase === 're') return;
+  if (phase !== 'klopf' || s !== 0) markTurn(s);
+  const R = live.R!;
+  if (phase === 'play' && R.trick.length === 0) {
+    const last = R.lastTrick;
+    for (const [k] of live.reasons) if (!last?.cards.some(x => x.card === k)) live.reasons.delete(k);
+  }
+}
+
+/** Per deal: what the presentation remembers between events. */
+interface DealShow {
+  /** Money everybody paid into the Stock when the cards were thrown in. */
+  paid: number[] | null;
+  zam: boolean;
+}
+
+/**
+ * Shows the events of one action from seat 0's point of view: animations, sounds, banners, quips. It only
+ * uses the seat's view (`live.V` / `live.R`), so an online guest can drive it with what the host sends.
+ */
+async function present(events: TableEvent[], refresh: () => void, st: DealShow): Promise<void> {
+  const O = live.R;
+  refresh();
+  const R = live.R!;
+  for (const e of events) {
+    switch (e.type) {
+      case 'dealt':
+        if (e.packet === 0) {
+          renderFilz(R);
+          setInfo(R);
+          renderTafel();
+          await sleep(300);
+          await dealAnim(R, 0);
+          renderFilz(R);
+        } else {
+          markTurn(-1);
+          await dealAnim(R, 1);
+        }
+        break;
+      case 'klopf':
+        if (e.yes) {
+          SND.klopf();
+          if (e.seat === 0) {
+            say(0, '*klopf klopf*');
+            vibrate([20, 60, 20]);
+          } else {
+            tavern()?.gesture(e.seat, 'slam');
+            quip(e.seat, 'klopf', 1, 'smug');
+            await sleep(900);
+          }
+        }
+        setInfo(R);
+        renderFilz(R);
+        break;
+      case 'bid':
+        if (e.seat === 0) {
+          say(0, e.game ? 'I dad spuin!' : 'Weiter.');
+          await sleep(500);
+        } else {
+          if (e.game) quip(e.seat, e.game.type === 'sau' ? 'play' : 'playSolo', 1, 'smug');
+          else quip(e.seat, 'pass', 0.85);
+          await sleep(1000);
+        }
+        break;
+      case 'stock':
+        if (!R.game) st.paid = e.deltas;
+        break;
+      case 'zam': {
+        st.zam = true;
+        markTurn(-1);
+        const V = live.V!;
+        banner(
+          'Zamgschmissn!',
+          st.paid
+            ? `Jeder zahlt ${eurPlain(-st.paid[0]!)} in Stock – jetzt san ${eurPlain(V.stock)} drin`
+            : 'Koaner spuit – es werd neu gebn',
+          2200,
+        );
+        quip(randomSeat(), 'zam', 1, 'angry');
+        if (st.paid) SND.klirr();
+        break;
+      }
+      case 'game': {
+        markTurn(-1);
+        const g = e.game;
+        const bp = e.player;
+        renderHand(R, false);
+        renderFilz(R);
+        setInfo(R);
+        if (g.type === 'ramsch') {
+          banner('Ramsch!', 'Wer de meistn Augn hod, zahlt', 2200);
+          quip(randomSeat(), 'ramsch');
+        } else {
+          banner(bp === 0 ? 'Du spuist' : nameOf(bp!) + ' spuit', gname(g), 2400);
+          if (g.tout && bp) quip(bp, 'tout', 1, 'smug');
+          if (g.type === 'bettel' && bp) quip(bp, 'bettel');
+        }
+        SND.tusch();
+        await sleep(2400);
+        if (g.sie) {
+          stamp('SIE!');
+          schaum(60);
+          SND.klirr();
+          await sleep(1800);
+        }
+        break;
+      }
+      case 'kontra':
+      case 're':
+        if (e.yes) {
+          const word = e.type === 'kontra' ? 'Kontra' : 'Re';
+          if (e.seat === 0) say(0, word + '!');
+          else quip(e.seat, e.type, 1, e.type === 'kontra' ? 'angry' : 'smug');
+          tavern()?.gesture(e.seat, 'slam');
+          const bp = R.player;
+          if (e.type === 'kontra' && bp) {
+            setMood(bp, 'shocked');
+            tavern()?.gesture(bp, 'hit');
+          }
+          stamp(word.toUpperCase() + '!');
+          SND.klopf();
+          await sleep(1600);
+        }
+        renderFilz(R);
+        break;
+      case 'play': {
+        const s = e.seat;
+        const c = e.card;
+        const prev = O!.trick;
+        if (s === 0) renderHand(R, false);
+        else setBacks(s, R.handSize(s));
+        const winsNow = trickWinner([...prev.map(t => t.card), c], R.ctx) === prev.length;
+        const slam =
+          prev.length > 0 && winsNow && R.ctx.isTrump(c) && prev.reduce((a, t) => a + points(t.card), 0) >= 15;
+        const from =
+          s === 0
+            ? (playedFrom ?? seatRect(0))
+            : rectOf($('#backs' + s), ...(cardSize().map(x => x * 0.5) as [number, number]));
+        playedFrom = null;
+        await playAnim(s, c, from, slam);
+        // ---- Reactions ----
+        if (e.revealed) {
+          if (s === 0) say(0, 'I hob de Sau!');
+          else quip(s, 'reveal', 1, 'happy');
+          renderFilz(R);
+          setInfo(R);
+        } else if (e.searched && s !== 0 && s !== R.partner) quip(s, 'search', 0.5);
+        else if (prev.length && points(c) >= 10 && s !== 0 && R.game!.type !== 'ramsch') {
+          const wi = trickWinner(
+            prev.map(t => t.card),
+            R.ctx,
+          );
+          if (R.knownSide(s, prev[wi]!.seat) === 'same') quip(s, 'smear', 0.4);
+        }
+        break;
+      }
+      case 'trick': {
+        markTurn(-1);
+        await sleep(850);
+        const w = e.winner;
+        await collectAnim(w);
+        if (e.pts >= 25) funken(seatRect(w));
+        if (e.pts >= 20 && w !== 0) {
+          quip(w, 'trickBig', 0.5, 'happy');
+          if (e.pts >= 25) prost(w);
+        }
+        if (e.pts >= 20 && R.game!.type !== 'ramsch') {
+          const loser = SEATS.find(x => x !== 0 && x !== w && R.knownSide(x, w) === 'opp' && Math.random() < 0.3);
+          if (loser) quip(loser, 'trickLost', 1, 'angry');
+        }
+        renderFilz(R);
+        setInfo(R);
+        await sleep(250);
+        break;
+      }
+      case 'end':
+        markTurn(-1);
+        if (R.early === 'tout') {
+          banner('Tout verlorn!', 'Do is oana durchgrutscht', 2000);
+          SND.boo();
+          await sleep(2000);
+        }
+        if (R.early === 'bettel') {
+          banner('Bettel verlorn!', 'Der hod an Stich gmacht', 2000);
+          SND.boo();
+          await sleep(2000);
+        }
+        break;
+      case 'rules':
+      case 'bock':
+        break;
+    }
+  }
 }
 
 /** One complete game, from the deal to the settlement. */
@@ -158,261 +474,34 @@ export async function runde(): Promise<void> {
   if (tour) seatWith(tourChars(tour));
   else seatTable();
   renderSeats();
-  T.apply({ type: 'deal' });
-  const R = T.round!;
-  live.R = R;
   live.reasons.clear();
   clearLog();
   hideWirt();
   clearTrick();
   markTurn(-1);
-  renderFilz(R);
-  setInfo(R);
-  renderTafel();
   $('#hand').innerHTML = '';
   for (const s of [1, 2, 3] as const) setBacks(s, 0);
-  await sleep(300);
-  await dealAnim(R, 0);
-  renderFilz(R);
-
-  // ---- Klopfen ----
-  while (T.phase === 'klopf') {
-    const s = T.turn!;
-    if (s === 0) {
-      const yes = auto()
-        ? aiValue(T, 0, 'klopf').value.yes
-        : await askYesNo(`Deine erstn ${R.perHand === 6 ? 'drei' : 'vier'} Kartn. Klopfst?`, 'Klopfa!', 'Ned klopfa');
-      T.apply({ type: 'klopf', seat: 0, yes });
-      if (yes) {
-        SND.klopf();
-        say(0, '*klopf klopf*');
-        vibrate([20, 60, 20]);
-      }
-    } else {
-      markTurn(s);
-      await sleep(300);
-      const d = aiValue(T, s, 'klopf');
-      T.apply(d.value);
-      if (d.value.yes) {
-        SND.klopf();
-        tavern()?.gesture(s, 'slam');
-        quip(s, 'klopf', 1, 'smug');
-        logReason(s, 'klopft', d.reason);
-        await sleep(900);
-      }
-    }
-    setInfo(R);
-    renderFilz(R);
-  }
-  markTurn(-1);
-  await dealAnim(R, 1);
-
-  // ---- Reizen ----
-  let stockPaid: number[] | null = null;
-  const onBid = (ev: TableEvent[]) => {
-    for (const e of ev) if (e.type === 'stock') stockPaid = e.deltas;
-  };
-  while (T.phase === 'bid') {
-    const s = T.turn!;
-    markTurn(s);
-    const minRank = T.minRank;
-    if (s === 0) {
-      const g: Game | null = auto() ? aiValue(T, 0, 'bid').value.game : await humanBid(R, minRank, T.bidder, T.rules);
-      if (S.trainer && !auto()) {
-        const a = assessBid(R.hands[0]!, minRank, T.rules, g, S.derb);
-        STATS.bids[a.grade]++;
-        showWirt(a.grade, a.text);
-      }
-      onBid(T.apply({ type: 'bid', seat: 0, game: g }));
-      say(0, g ? 'I dad spuin!' : 'Weiter.');
-      await sleep(500);
-    } else {
-      await sleep(650);
-      const d = aiValue(T, s, 'bid');
-      const g = d.value.game;
-      onBid(T.apply(d.value));
-      logReason(s, g ? `sagt ${gname(g)} an` : 'sagt weiter', d.reason);
-      if (g) quip(s, g.type === 'sau' ? 'play' : 'playSolo', 1, 'smug');
-      else quip(s, 'pass', 0.85);
-      await sleep(1000);
-    }
-  }
-  markTurn(-1);
-  if (!R.game) {
-    const paid = stockPaid as number[] | null;
-    banner(
-      'Zamgschmissn!',
-      paid
-        ? `Jeder zahlt ${eurPlain(-paid[0]!)} in Stock – jetzt san ${eurPlain(T.stock)} drin`
-        : 'Koaner spuit – es werd neu gebn',
-      2200,
-    );
-    quip(randomSeat(), 'zam', 1, 'angry');
-    if (paid) SND.klirr();
-    if (!tour) syncKonto(T, before, paid ?? [0, 0, 0, 0]);
+  playedFrom = null;
+  if (T.phase !== 'idle') showRunning(T);
+  const st: DealShow = { paid: null, zam: false };
+  await driveDeal(
+    T,
+    (s, phase) => {
+      turnStarts(s, phase);
+      return s === 0 && !auto() ? humanAct(phase) : aiAct(T, s, phase);
+    },
+    {
+      show: ev => {
+        if (keepDeal()) saveDeal(T.phase === 'idle' ? null : T.save());
+        return present(ev, () => look(T), st);
+      },
+    },
+  );
+  if (st.zam) {
+    if (!tour) syncKonto(T, before, st.paid ?? [0, 0, 0, 0]);
     renderTafel();
     await sleep(2400);
     return;
-  }
-  const best = R.game;
-  const bp = R.player;
-  renderHand(R, false);
-  renderFilz(R);
-  setInfo(R);
-  if (best.type === 'ramsch') {
-    banner('Ramsch!', 'Wer de meistn Augn hod, zahlt', 2200);
-    quip(randomSeat(), 'ramsch');
-  } else {
-    banner(bp === 0 ? 'Du spuist' : nameOf(bp!) + ' spuit', gname(best), 2400);
-    if (best.tout && bp) quip(bp, 'tout', 1, 'smug');
-    if (best.type === 'bettel' && bp) quip(bp, 'bettel');
-  }
-  SND.tusch();
-  await sleep(2400);
-
-  if (best.sie) {
-    stamp('SIE!');
-    schaum(60);
-    SND.klirr();
-    await sleep(1800);
-    return abrechnung(T, before, tour);
-  }
-
-  // ---- Kontra / Re ----
-  while (T.phase === 'kontra') {
-    const s = T.turn!;
-    let k: boolean;
-    if (s === 0)
-      k = auto()
-        ? aiValue(T, 0, 'kontra').value.yes
-        : await askYesNo(`${nameOf(bp!)} spuit ${gname(best)}. Gibst Kontra?`, 'Kontra!', 'Passt scho');
-    else {
-      const d = aiValue(T, s, 'kontra');
-      k = d.value.yes;
-      if (k) logReason(s, 'gibt Kontra', d.reason);
-    }
-    T.apply({ type: 'kontra', seat: s, yes: k });
-    if (k) {
-      if (s === 0) say(0, 'Kontra!');
-      else quip(s, 'kontra', 1, 'angry');
-      tavern()?.gesture(s, 'slam');
-      if (bp) {
-        setMood(bp, 'shocked');
-        tavern()?.gesture(bp, 'hit');
-      }
-      stamp('KONTRA!');
-      SND.klopf();
-      await sleep(1600);
-    }
-  }
-  while (T.phase === 're') {
-    const s = T.turn!;
-    let re: boolean;
-    if (s === 0)
-      re = auto() ? aiValue(T, 0, 're').value.yes : await askYesNo('Kontra gega di! Sagst Re?', 'Re!', 'Lieber ned');
-    else {
-      const d = aiValue(T, s, 're');
-      re = d.value.yes;
-      if (re) logReason(s, 'sagt Re', d.reason);
-    }
-    T.apply({ type: 're', seat: s, yes: re });
-    if (re) {
-      if (s === 0) say(0, 'Re!');
-      else quip(s, 're', 1, 'smug');
-      tavern()?.gesture(s, 'slam');
-      stamp('RE!');
-      SND.klopf();
-      await sleep(1600);
-    }
-  }
-  renderFilz(R);
-
-  // ---- Spielen ----
-  while (T.phase === 'play') {
-    const s = T.turn!;
-    markTurn(s);
-    let c: Card;
-    let from;
-    const lead = R.trick.length === 0;
-    if (lead) {
-      // keep the reasons of the last trick for the "Letzter Stich" dialog
-      const last = R.lastTrick;
-      for (const [k] of live.reasons) if (!last?.cards.some(x => x.card === k)) live.reasons.delete(k);
-    }
-    if (s === 0) {
-      const before = T.roundFor(0);
-      if (auto()) {
-        await sleep(500);
-        c = aiValue(T, 0, 'play').value.card;
-        const el = document.querySelector(`#hand .card[data-c="${c}"]`);
-        from = el ? rectOf(el) : seatRect(0);
-      } else {
-        const p = await humanPlay(R);
-        c = p.c;
-        from = p.r;
-      }
-      if (S.trainer && !auto()) setTimeout(() => trainerFeedback(before, c), 60);
-    } else {
-      await sleep(lead ? 750 : 600);
-      const d = aiValue(T, s, 'play');
-      c = d.value.card;
-      live.reasons.set(c, { seat: s, reason: d.reason });
-      logReason(s, cardName(c), d.reason);
-      from = rectOf($('#backs' + s), ...(cardSize().map(x => x * 0.5) as [number, number]));
-    }
-    const prev = R.trick.slice();
-    const ev = T.apply({ type: 'play', seat: s, card: c });
-    const played = ev.find(e => e.type === 'play')!;
-    const trick = ev.find(e => e.type === 'trick');
-    if (s === 0) renderHand(R, false);
-    else setBacks(s, R.hands[s]!.length);
-    const winsNow = trickWinner([...prev.map(t => t.card), c], R.ctx) === prev.length;
-    const slam = prev.length > 0 && winsNow && R.ctx.isTrump(c) && prev.reduce((a, t) => a + points(t.card), 0) >= 15;
-    await playAnim(s, c, from, slam);
-
-    // ---- Reactions ----
-    if (played.revealed) {
-      if (s === 0) say(0, 'I hob de Sau!');
-      else quip(s, 'reveal', 1, 'happy');
-      renderFilz(R);
-      setInfo(R);
-    } else if (played.searched && s !== 0 && s !== R.partner) quip(s, 'search', 0.5);
-    else if (prev.length && points(c) >= 10 && s !== 0 && R.game!.type !== 'ramsch') {
-      const wi = trickWinner(
-        prev.map(t => t.card),
-        R.ctx,
-      );
-      if (R.knownSide(s, prev[wi]!.seat) === 'same') quip(s, 'smear', 0.4);
-    }
-    if (trick) {
-      markTurn(-1);
-      await sleep(850);
-      const w = trick.winner;
-      await collectAnim(w);
-      if (trick.pts >= 25) funken(seatRect(w));
-      if (trick.pts >= 20 && w !== 0) {
-        quip(w, 'trickBig', 0.5, 'happy');
-        if (trick.pts >= 25) prost(w);
-      }
-      if (trick.pts >= 20 && R.game!.type !== 'ramsch') {
-        const loser = SEATS.find(x => x !== 0 && x !== w && R.knownSide(x, w) === 'opp' && Math.random() < 0.3);
-        if (loser) quip(loser, 'trickLost', 1, 'angry');
-      }
-      renderFilz(R);
-      setInfo(R);
-      await sleep(250);
-    }
-  }
-  markTurn(-1);
-  if (R.early === 'tout') {
-    banner('Tout verlorn!', 'Do is oana durchgrutscht', 2000);
-    SND.boo();
-    await sleep(2000);
-  }
-  if (R.early === 'bettel') {
-    banner('Bettel verlorn!', 'Der hod an Stich gmacht', 2000);
-    SND.boo();
-    await sleep(2000);
   }
   return abrechnung(T, before, tour);
 }
@@ -430,7 +519,7 @@ function trainerFeedback(before: Round, c: Card): void {
 }
 
 async function abrechnung(T: Table, before: string, tour: Tournament | null): Promise<void> {
-  const R = T.round!;
+  const R = live.R!;
   const r = T.last!;
   const g = R.game!;
   const total = totalDeltas(r);
@@ -447,7 +536,7 @@ async function abrechnung(T: Table, before: string, tour: Tournament | null): Pr
     });
     if (KONTO.hist.length > 60) KONTO.hist.shift();
     saveKonto();
-    recordGame(STATS, R, r, KONTO.bal[0]!);
+    recordGame(STATS, T.round!, r, KONTO.bal[0]!);
     saveStats();
   }
   renderTafel();
@@ -579,9 +668,9 @@ async function banter(): Promise<void> {
 
 /** "Tipp" button: the recommended card with its reason. */
 export function tipp(): void {
-  const T = live.T;
-  if (!T || T.phase !== 'play' || T.turn !== 0) return;
-  const d = heuristicPlay(T.roundFor(0), 0);
+  const V = live.V;
+  if (!V || !live.R || V.phase !== 'play' || V.turn !== 0) return;
+  const d = heuristicPlay(live.R, 0);
   const el = document.querySelector(`#hand .card[data-c="${d.value}"]`);
   if (el) {
     el.classList.remove('tipp');
