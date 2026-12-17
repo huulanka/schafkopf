@@ -32,7 +32,7 @@ import {
 import { openSchool } from './school';
 import { banner } from './anim';
 import { live, runde, tipp } from './game';
-import { disable3d, enable3d } from './view3d';
+import { disable3d, enable3d, openAtelier } from './view3d';
 import { activeTour, chooseFormat, resumeTour, tourChars, tourMenu } from './turnier';
 
 function decorate(): void {
@@ -56,6 +56,10 @@ function syncSettings(): void {
 /** Classic table or 3D tavern; switching works in the middle of a game. */
 function syncView(): void {
   const view = PARAMS.get('ansicht') ?? S.ansicht;
+  if (view === 'atelier') {
+    if (!document.getElementById('atelier')) void openAtelier();
+    return;
+  }
   if (view !== '3d') {
     if (document.body.classList.contains('d3')) {
       disable3d();

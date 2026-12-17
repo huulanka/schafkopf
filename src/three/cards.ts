@@ -30,7 +30,7 @@ const RIGHT = DIR.map(d => new THREE.Vector3(d.z, 0, -d.x));
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
-async function svgTexture(svg: string, w = 512): Promise<THREE.Texture> {
+export async function svgTexture(svg: string, w = 512): Promise<THREE.Texture> {
   const body = svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
   const h = Math.round(w * 1.6);
   const full = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 100 160" width="${w}" height="${h}"><defs>${CARD_DEFS}</defs>${body}</svg>`;

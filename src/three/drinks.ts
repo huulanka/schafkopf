@@ -37,7 +37,8 @@ function weissR(y: number): number {
 export class Drinks {
   private glass = new THREE.MeshStandardMaterial({
     color: '#dfe9e2',
-    roughness: 0.08,
+    // Not mirror-smooth: soft highlights read better in the stylised light and never sparkle in the bloom.
+    roughness: 0.2,
     metalness: 0.1,
     transparent: true,
     opacity: 0.3,

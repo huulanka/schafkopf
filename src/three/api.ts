@@ -40,3 +40,16 @@ export interface Tavern {
 }
 
 export type CreateTavern = (canvas: HTMLCanvasElement, opts: TavernOptions) => Tavern;
+
+export interface AtelierOptions {
+  /** Building progress between 0 and 1. */
+  progress?: (p: number) => void;
+}
+
+/** The look-dev view (`?ansicht=atelier`): every generated asset on a turntable. */
+export interface Atelier {
+  readonly ready: Promise<void>;
+  dispose(): void;
+}
+
+export type CreateAtelier = (host: HTMLElement, opts: AtelierOptions) => Atelier;
