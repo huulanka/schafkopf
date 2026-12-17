@@ -118,14 +118,21 @@ const TRACKS: Record<Gesture, { dur: number; track: Track }> = {
 
 const MOODS: Record<
   Mood,
-  { mouth: Partial<Record<MouthShape, number>>; brow: [number, number]; tilt: [number, number] }
+  {
+    mouth: Partial<Record<MouthShape, number>>;
+    brow: [number, number];
+    tilt: [number, number];
+    /** Upper lids (positive heavier, negative wider) and lower lids (raised by a squint). */
+    lid: number;
+    squint: number;
+  }
 > = {
   // brow: lift of [left, right] in metres; tilt: inner-end rotation of [left, right].
-  neutral: { mouth: { smile: 0.2 }, brow: [0, 0], tilt: [0, 0] },
-  happy: { mouth: { smile: 0.9, open: 0.25 }, brow: [0.008, 0.008], tilt: [-0.1, -0.1] },
-  angry: { mouth: { frown: 0.8 }, brow: [-0.008, -0.008], tilt: [0.45, 0.45] },
-  shocked: { mouth: { wide: 1 }, brow: [0.018, 0.018], tilt: [-0.15, -0.15] },
-  smug: { mouth: { smirk: 0.9 }, brow: [0.014, -0.004], tilt: [-0.1, 0.2] },
+  neutral: { mouth: { smile: 0.15 }, brow: [0, 0], tilt: [0, 0], lid: 0, squint: 0 },
+  happy: { mouth: { smile: 1, open: 0.3 }, brow: [0.01, 0.01], tilt: [-0.15, -0.15], lid: 0.12, squint: 0.7 },
+  angry: { mouth: { frown: 1 }, brow: [-0.012, -0.012], tilt: [0.6, 0.6], lid: 0.3, squint: 0.35 },
+  shocked: { mouth: { open: 0.75, wide: 0.5 }, brow: [0.026, 0.026], tilt: [-0.22, -0.22], lid: -0.3, squint: -0.15 },
+  smug: { mouth: { smirk: 1 }, brow: [0.02, -0.006], tilt: [-0.15, 0.32], lid: 0.42, squint: 0.25 },
 };
 
 export class Animator {
@@ -141,6 +148,12 @@ export class Animator {
   private browR = 0;
   private tiltL = 0;
   private tiltR = 0;
+  private lidW = 0;
+  private squintW = 0;
+  /** Where the eyes dart to (yaw, pitch), and when they move next. */
+  private gaze = new THREE.Vector2();
+  private gazeNow = new THREE.Vector2();
+  private gazeAt = 0;
   private yaw = 0;
   private pitch = 0;
   private look: THREE.Vector3 | null = null;
@@ -243,7 +256,14 @@ export class Animator {
     this.pitch += (pitch - this.pitch) * ease(4);
     r.neck.rotation.set(this.pitch * 0.4 + this.nod * 0.5, this.yaw * 0.4, 0);
     r.head.rotation.set(this.pitch * 0.6 + this.nod * 0.5, this.yaw * 0.6, Math.sin(t * 0.37) * 0.03);
-    for (const e of r.face.eyes) e.rotation.set(0, Math.sin(t * 0.5) * 0.05, 0);
+    // Eyes: quick darts between still moments, a little ahead of the head when it turns.
+    if (t > this.gazeAt) {
+      this.gaze.set((Math.random() - 0.5) * 0.22, (Math.random() - 0.5) * 0.1);
+      this.gazeAt = t + 0.6 + Math.random() * 2.4;
+    }
+    this.gazeNow.lerp(this.gaze, ease(28));
+    const lead = (yaw - this.yaw) * 0.5;
+    for (const e of r.face.eyes) e.rotation.set(this.gazeNow.y, this.gazeNow.x + lead, 0);
 
     // ---- arms: two-bone IK to the hand targets ----
     r.root.updateMatrixWorld(true);
@@ -256,10 +276,15 @@ export class Animator {
     }
     this.blink = Math.max(0, this.blink - dt * 7);
     const lid = this.blink > 0 ? Math.sin(this.blink * Math.PI) : 0;
-    for (const l of r.face.lids) l.rotation.x = lid * 1.3;
-
     if (t > this.moodUntil) this.mood('neutral');
     const m = MOODS[this.moodNow];
+    this.lidW += (m.lid - this.lidW) * ease(10);
+    this.squintW += (m.squint - this.squintW) * ease(10);
+    // The upper lid follows the gaze up and down a little, as real lids do.
+    const open = this.lidW - this.gazeNow.y * 0.6;
+    for (const l of r.face.lids) l.rotation.x = open + (r.face.lidClosed - open) * lid;
+    for (const l of r.face.lower) l.rotation.x = -this.squintW * 0.5;
+
     const talking = t < this.talkUntil ? Math.max(0, Math.sin(t * 17) * 0.5 + Math.sin(t * 7.3) * 0.3) : 0;
     const infl = r.face.mouth.morphTargetInfluences!;
     MOUTH.forEach((k, i) => {
