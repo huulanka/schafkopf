@@ -88,14 +88,15 @@ npm install
 npm run dev        # http://localhost:5173 with hot reload
 ```
 
-| Command                           | What it does                                                       |
-| --------------------------------- | ------------------------------------------------------------------ |
-| `npm run build`                   | Type-check and build the single-file game into `dist/index.html`   |
-| `npm test`                        | Unit tests and a 1 500-game AI self-play rules check (Vitest)      |
-| `npm run lint` / `npm run format` | ESLint (typescript-eslint) and Prettier                            |
-| `npm run check`                   | Everything CI runs: lint, types, tests, build                      |
-| `npm run simulate`                | Benchmark AI strengths and update the table below                  |
-| `npm run screenshots`             | Re-create the README images and GIF with Playwright (needs ffmpeg) |
+| Command                           | What it does                                                                        |
+| --------------------------------- | ----------------------------------------------------------------------------------- |
+| `npm run build`                   | Type-check and build the single-file game into `dist/index.html`                    |
+| `npm test`                        | Unit tests and a 1 500-game AI self-play rules check (Vitest)                       |
+| `npm run e2e`                     | Browser tests of the build: a whole deal, the 3D room, an online table (Playwright) |
+| `npm run lint` / `npm run format` | ESLint (typescript-eslint) and Prettier                                             |
+| `npm run check`                   | Everything CI runs: lint, types, tests, build                                       |
+| `npm run simulate`                | Benchmark AI strengths and update the table below                                   |
+| `npm run screenshots`             | Re-create the README images and GIF with Playwright (needs ffmpeg)                  |
 
 Handy URL parameters while developing: `?seed=42` (reproducible deal), `?autoplay=1` (AI plays your seat), `?tempo=schnell`, `?open=schule`, `?open=lektion:trumpf`, `?open=stammtisch`, `?open=statistik`.
 

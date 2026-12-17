@@ -198,7 +198,9 @@ function saveHosting(room: string): void {
 function loadHosting(): HostSave | null {
   try {
     const s = JSON.parse(localStorage.getItem(HOSTING) ?? 'null') as HostSave | null;
-    if (s && typeof s.room === 'string' && Date.now() - s.at < RESUME_MS && s.seats?.length === 4) return s;
+    // Only worth asking when a friend actually sat down; a table nobody joined is just forgotten.
+    const joined = s?.seats?.some(x => x.token) ?? false;
+    if (s && typeof s.room === 'string' && Date.now() - s.at < RESUME_MS && s.seats?.length === 4 && joined) return s;
   } catch {
     /* fall through */
   }
