@@ -23,6 +23,21 @@ function quality(): Quality {
   return touch || weak ? 'mittel' : 'hoch';
 }
 
+/**
+ * Whether 'auto' shows the 3D tavern: on computers with WebGL 2 and more than four cores. Phones, tablets
+ * and weak machines get the classic table, which is made for small screens and touch.
+ */
+export function wants3d(): boolean {
+  const touch = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;
+  const weak = (navigator.hardwareConcurrency ?? 8) <= 4;
+  if (touch || weak || location.protocol === 'file:') return false;
+  try {
+    return !!document.createElement('canvas').getContext('webgl2');
+  } catch {
+    return false;
+  }
+}
+
 async function loadModule(): Promise<{ createTavern: CreateTavern; createAtelier: CreateAtelier }> {
   // In development Vite serves the TypeScript source; the build ships the module next to index.html.
   const url = import.meta.env.DEV ? '/src/three/tavern.ts' : new URL('3d/tavern.js', document.baseURI).href;

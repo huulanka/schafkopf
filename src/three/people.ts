@@ -163,6 +163,11 @@ export class People {
     for (const x of this.sitters) x?.anim.lookAt(p);
   }
 
+  /** Whether each figure has cards in its hand (index = seat). */
+  holding(counts: readonly number[]): void {
+    for (const [s, p] of this.sitters.entries()) p?.anim.holdCards((counts[s] ?? 0) > 0);
+  }
+
   /** Where a figure's fists come down on the table, in world space; null for an empty chair. */
   fists(s: number): THREE.Vector3 | null {
     const p = this.sitters[s];

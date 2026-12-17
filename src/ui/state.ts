@@ -19,8 +19,8 @@ export interface Settings extends RuleOptions {
   /** "figur" = every character plays at their own strength. */
   staerke: 'figur' | Strength;
   table: string[];
-  /** Classic 2D table or the 3D tavern (preview). */
-  ansicht: 'klassisch' | '3d';
+  /** Classic 2D table, the 3D tavern, or 'auto': 3D where the device handles it well (see `wants3d`). */
+  ansicht: 'auto' | 'klassisch' | '3d';
 }
 
 export const DEFAULTS: Settings = {
@@ -36,7 +36,7 @@ export const DEFAULTS: Settings = {
   trainer: false,
   staerke: 'figur',
   table: DEFAULT_TABLE.slice(),
-  ansicht: 'klassisch',
+  ansicht: 'auto',
 };
 
 export interface Konto {
@@ -87,6 +87,18 @@ export const S: Settings = store.get(K.s, structuredClone(DEFAULTS));
 export const KONTO: Konto = store.get<Konto>(K.k, { bal: [0, 0, 0, 0], runde: 0, hist: [], dealer: 3 });
 export const STATS: Stats = store.get<Stats>(K.st, emptyStats());
 export const PROGRESS: Progress = store.get<Progress>(K.p, { lessons: {}, practiceStreak: 0 });
+
+// Until December 2026 'klassisch' was the stored default for everyone; the tavern was a preview. Once, it
+// becomes 'auto', so the 3D tavern reaches the players it was made for.
+const ANSICHT_V2 = 'schafkopf.ansicht.v2';
+try {
+  if (!localStorage.getItem(ANSICHT_V2)) {
+    if (S.ansicht === 'klassisch') S.ansicht = 'auto';
+    localStorage.setItem(ANSICHT_V2, '1');
+  }
+} catch {
+  /* storage unavailable */
+}
 
 export const saveSettings = (): void => store.set(K.s, S);
 export const saveKonto = (): void => store.set(K.k, KONTO);

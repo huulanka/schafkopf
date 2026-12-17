@@ -95,6 +95,26 @@ export async function svgTexture(svg: string, w = 512): Promise<THREE.Texture> {
   return t;
 }
 
+/**
+ * A card in an opponent's hand: the fan stands upright between the figure's hands, its faces turned to the
+ * figure and tipped back so they can be read from above, the backs towards the rest of the table. It is
+ * spread around a point below the cards, like a fan held at the bottom.
+ */
+function heldSpot(s: Seat, off: number): [THREE.Vector3, THREE.Quaternion] {
+  const TIP = 0.42;
+  const roll = -off * 0.13;
+  // The pivot: just in front of the hands, a little towards the figure's left hand.
+  const pivot = DIR[s]!.clone().multiplyScalar(0.6).addScaledVector(RIGHT[s]!, -0.04);
+  pivot.y = TABLE_TOP + 0.05;
+  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-TIP, YAW[s]!, roll, 'YXZ'));
+  // From the pivot up along the card's own (rolled, tipped) up axis to its centre; each card a hair
+  // further back so they don't fight in depth.
+  const p = pivot
+    .addScaledVector(new THREE.Vector3(0, 1, 0).applyQuaternion(q), H * 0.42)
+    .addScaledVector(new THREE.Vector3(0, 0, 1).applyQuaternion(q), off * 0.0012);
+  return [p, q];
+}
+
 /** Flat orientation on the table: face up or down, turned towards `yaw`. */
 function flat(yaw: number, faceUp: boolean): THREE.Quaternion {
   const e = new THREE.Euler(faceUp ? -Math.PI / 2 : Math.PI / 2, yaw, 0, 'YXZ');
@@ -236,6 +256,7 @@ export class CardTable {
 
   private fanSpot(s: Seat, i: number, n: number): [THREE.Vector3, THREE.Quaternion] {
     const off = i - (n - 1) / 2;
+    if (s !== 0) return heldSpot(s, off);
     const p = DIR[s]!.clone()
       .multiplyScalar(0.5 - Math.abs(off) * 0.004)
       .addScaledVector(RIGHT[s]!, -off * 0.045);
@@ -295,6 +316,11 @@ export class CardTable {
   }
 
   // ---- choreography -------------------------------------------------------------------------------
+
+  /** How many cards each seat holds. */
+  get fanSizes(): number[] {
+    return this.fans.map(f => f.length);
+  }
 
   clear(): void {
     for (const o of [...this.fans.flat(), ...this.trick, ...this.piles.flat()]) this.remove(o);

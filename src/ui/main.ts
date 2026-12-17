@@ -34,7 +34,7 @@ import { openSchool } from './school';
 import { banner } from './anim';
 import { live, runde, tipp, resumeDeal, online } from './game';
 import { guestLoop, isGuest, joinTable, openTable, resumeHosting, roomFromLink } from './online';
-import { disable3d, enable3d, openAtelier } from './view3d';
+import { disable3d, enable3d, openAtelier, wants3d } from './view3d';
 import { activeTour, chooseFormat, resumeTour, tourChars, tourMenu } from './turnier';
 
 function decorate(): void {
@@ -57,7 +57,9 @@ function syncSettings(): void {
 
 /** Classic table or 3D tavern; switching works in the middle of a game. */
 function syncView(): void {
-  const view = PARAMS.get('ansicht') ?? S.ansicht;
+  const asked = PARAMS.get('ansicht') ?? S.ansicht;
+  const auto = asked === 'auto';
+  const view = auto ? (wants3d() ? '3d' : 'klassisch') : asked;
   if (view === 'atelier') {
     if (!document.getElementById('atelier')) void openAtelier();
     return;
@@ -74,7 +76,8 @@ function syncView(): void {
     trick: live.R ? live.R.trick : [],
     looks: [1, 2, 3].map(s => charAt(s as 1 | 2 | 3).look),
   })).then(ok => {
-    if (!ok) banner('3D geht do ned', 'Da Wirt bleibt beim klassischen Tisch', 2600);
+    // Chosen on purpose it is worth a word; on 'auto' the classic table just stays.
+    if (!ok && !auto) banner('3D geht do ned', 'Da Wirt bleibt beim klassischen Tisch', 2600);
     else for (const p of live.R?.trick ?? []) showPlayed(p.seat, p.card);
   });
 }
