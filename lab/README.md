@@ -102,3 +102,12 @@ Not built, on purpose: **batch pricing.** Batch APIs answer within hours, but a 
 next question exists; only lockstep rounds over hundreds of deals could use it, with a turnaround of days. Not yet
 built: **belief–action consistency** (is the card a best response to the model's own stated belief?) – it needs the
 grade under the stated belief instead of the honest posterior and comes with the pilot analysis.
+
+## Frozen studies
+
+`lab/studies/main-v1.json` lists every run of the main study (agent, deal range, probes, cost cap) and the
+fingerprint of everything that shapes a measurement: prompt and probe wording, rules, reference bot, agents, seed
+list (`anchor-v2`), and hashes of the harness and the analysis code. A test recomputes it, so a change to any of
+these fails the build until the study gets a new version. `--study main-v1` on an anchor run refuses runs the study
+does not list or code that no longer matches. `npm run lab -- analyze <runs> --confirm` computes the pre-registered
+tests (`lab/confirm.ts`, `docs/lab/preregistration-main-v1.md`); runs split into deal ranges are merged per agent.

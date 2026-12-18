@@ -1,0 +1,73 @@
+{
+  "study": "main-v1",
+  "status": "frozen 2026-12-18, to be pre-registered on OSF before the first run",
+  "seedList": "anchor-v2",
+  "runs": [
+    {
+      "agent": "haiku-5.5",
+      "deals": "0:200",
+      "probes": true,
+      "budgetUsd": 1.5,
+      "concurrency": 8
+    },
+    {
+      "agent": "haiku-5.5",
+      "deals": "200:400",
+      "probes": true,
+      "budgetUsd": 1.5,
+      "concurrency": 8
+    },
+    {
+      "agent": "deepseek-v4.1-flash",
+      "deals": "0:200",
+      "probes": true,
+      "budgetUsd": 4.5,
+      "concurrency": 8
+    },
+    {
+      "agent": "deepseek-v4.1-flash",
+      "deals": "200:400",
+      "probes": true,
+      "budgetUsd": 4.5,
+      "concurrency": 8
+    },
+    {
+      "agent": "qwen4-35b-low",
+      "deals": "0:200",
+      "probes": true,
+      "budgetUsd": 2.5,
+      "concurrency": 8
+    },
+    {
+      "agent": "qwen4-35b-low",
+      "deals": "200:400",
+      "probes": true,
+      "budgetUsd": 2.5,
+      "concurrency": 8
+    },
+    {
+      "agent": "haiku-5.5",
+      "deals": "0:200",
+      "probes": false,
+      "budgetUsd": 1,
+      "concurrency": 8
+    },
+    {
+      "agent": "haiku-5.5",
+      "deals": "200:400",
+      "probes": false,
+      "budgetUsd": 1,
+      "concurrency": 8
+    }
+  ],
+  "fingerprint": {
+    "prompt": "wdm-prompt-1 dfc1b8030205237b",
+    "probe": "wdm-probe-1",
+    "rules": "wdm-rules-1 be7921daebb04ed3",
+    "reference": "{\"strength\":\"profi\",\"aggr\":0}",
+    "agents": "969288266782d4aa",
+    "seedList": "anchor-v2 93396882763af018",
+    "harness": "7182cb5adeae4eff",
+    "analysis": "wdm-analysis-1 2ef2f4630a937642"
+  }
+}
