@@ -111,3 +111,18 @@ list (`anchor-v2`), and hashes of the harness and the analysis code. A test reco
 these fails the build until the study gets a new version. `--study main-v1` on an anchor run refuses runs the study
 does not list or code that no longer matches. `npm run lab -- analyze <runs> --confirm` computes the pre-registered
 tests (`lab/confirm.ts`, `docs/lab/preregistration-main-v1.md`); runs split into deal ranges are merged per agent.
+
+## Stammtischprotokoll
+
+```bash
+npm run lab -- protocol lab/runs/<dir> lab/runs/<dir2> ...   # → lab/protocols/WdM-YYYY-NNNN/WdM-YYYY-NNNN.pdf
+```
+
+An automatic, light-hearted report on any set of runs, typeset with [Typst](https://typst.app) (`lab/report/`):
+setup, rule competence, money on identical cards, card-play loss overall and by trick, bidding, beliefs, cost, the
+agents' own remarks to the table, the most expensive card of the evening, and a grumpy **Reviewer 2**. Every
+number comes from the logs via the lab's analysis; the abstract and the review are generated from those numbers by
+fixed rules (no model is asked) and marked as such. Charts are drawn in Typst itself, with only the fonts that ship
+with it, so no package download is needed. Without Typst installed, the command writes `data.json` and `main.typ`
+to compile elsewhere. Example from the pilot: [`docs/lab/protocols/WdM-2026-0001.pdf`](../docs/lab/protocols/WdM-2026-0001.pdf).
+This is a show piece for exploratory runs, not the paper of the pre-registered study.

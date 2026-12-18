@@ -10,3 +10,4 @@ test-results/
 .env
 lab/runs/
 lab/validation/
+lab/protocols/
