@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: 'If you use the lab, its data or its results, please cite it as below.'
+title: 'Wirtshaus der Maschinen: language models at the Schafkopf table'
+abstract: >-
+  An open, reproducible benchmark in which language models play Schafkopf, a four-player trick-taking game with a
+  hidden partner, against strong reference bots on duplicate deals. Decisions are graded by a double-dummy
+  Perfect-Information Monte Carlo evaluator; stated beliefs about hidden cards are scored against the honest
+  posterior.
+type: software
+authors:
+  - alias: huulanka
+repository-code: 'https://github.com/huulanka/schafkopf'
+url: 'https://huulanka.github.io/schafkopf/'
+license: MIT
+keywords:
+  - large language models
+  - imperfect information
+  - card games
+  - Schafkopf
+  - benchmark
+  - belief probing

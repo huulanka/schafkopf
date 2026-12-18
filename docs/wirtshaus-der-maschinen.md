@@ -1,8 +1,9 @@
 # Wirtshaus der Maschinen
 
-Status: **concept v2.** First drafted on 2026-12-17, challenged against the code and the literature on 2026-12-18.
-Nothing here is implemented yet. Stage 0 (the spike) ends in an explicit go/no-go decision before anything else is
-built.
+Status: **concept v2**, first drafted on 2026-12-17 and challenged against the code and the literature on
+2026-12-18. Stages 0–2 are done (spike, reference evaluator, lab core, pilot); the main study is frozen and awaits
+its pre-registration. The current state is summarised in the [README](../README.md#status); the reports are in
+[`docs/lab/`](lab/).
 
 > A lab in which large language models play Schafkopf against classic AI – reproducible, graded decision by decision,
 > and written up as research. Half benchmark, half Stammtisch: openly a fun project that still meets professional

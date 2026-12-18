@@ -1,7 +1,7 @@
 {
   "name": "schafkopf",
   "version": "1.0.0",
-  "description": "Bavarian Schafkopf in the browser: full rules, explainable AI opponents, a training mode and a rowdy Wirtshaus — shipped as a single HTML file.",
+  "description": "An open research lab on how language models play Schafkopf, a four-player card game with a hidden partner – built on a complete, explainable browser game.",
   "type": "module",
   "private": true,
   "license": "MIT",
