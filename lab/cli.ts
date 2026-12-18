@@ -1,4 +1,5 @@
-import { existsSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { RULES_TEXT, PROMPT_VERSION } from './prompt/render';
@@ -16,12 +17,15 @@ import { analyzeRun, groupRuns, mergeRuns, readRun, reportTable } from './analyz
 import { anchorDeals, loadSeedList } from './seeds';
 import { fingerprint, loadStudy } from './study';
 import { confirm, confirmTable } from './confirm';
+import { buildProtocol } from './report/protocol';
 
 const USAGE = `Wirtshaus der Maschinen – lab runner
 
   npm run lab -- spike --model <openrouter-model-id | random> [options]
   npm run lab -- anchor --agent <name> | --model random [anchor options]
   npm run lab -- analyze <run-dir>... [--no-grades] [--no-probes] [--json <file>] [--confirm]
+  npm run lab -- protocol <run-dir>... [--no-grades] [--number WdM-YYYY-NNNN] [--out <dir>]
+                        a Stammtischprotokoll: Typst report with charts, table talk and Reviewer 2
 
 Anchor options (paper 1 measurement runs):
   --agent <name>        an agent from lab/agents.ts (model, pinned provider, token limit, reasoning effort)
@@ -195,6 +199,36 @@ async function analyzeCommand(dirs: string[], v: Values): Promise<void> {
   }
 }
 
+/** A Stammtischprotokoll (Typst report) for the given runs: data.json + main.typ, compiled to PDF if Typst is installed. */
+async function protocolCommand(dirs: string[], v: Values): Promise<void> {
+  if (!dirs.length) throw new Error('protocol needs at least one run directory');
+  const year = new Date().getFullYear();
+  const base = join('lab', 'protocols');
+  const existing = existsSync(base) ? readdirSync(base).filter(n => n.startsWith(`WdM-${year}-`)).length : 0;
+  const number = v.number ? String(v.number) : `WdM-${year}-${String(existing + 1).padStart(4, '0')}`;
+  const out = v.out && v.out !== join('lab', 'runs') ? String(v.out) : join(base, number);
+  console.error(
+    `${number}: analysing ${dirs.length} run(s)${v['no-grades'] ? '' : ' and grading every card (takes a while)'} …`,
+  );
+  const data = buildProtocol(dirs.map(readRun), {
+    number,
+    date: new Date().toISOString().slice(0, 10),
+    grades: !v['no-grades'],
+    worlds: 32,
+  });
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, 'data.json'), JSON.stringify(data, null, 2) + '\n');
+  copyFileSync(join(import.meta.dirname, 'report', 'template.typ'), join(out, 'main.typ'));
+  try {
+    execFileSync('typst', ['compile', join(out, 'main.typ'), join(out, `${number}.pdf`)], { stdio: 'inherit' });
+    console.log(`→ ${join(out, `${number}.pdf`)}`);
+  } catch (e) {
+    console.warn(
+      `Typst did not run (${e instanceof Error ? e.message : e}); compile ${join(out, 'main.typ')} yourself.`,
+    );
+  }
+}
+
 async function main(): Promise<void> {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
@@ -208,6 +242,7 @@ async function main(): Promise<void> {
       'no-probes': { type: 'boolean', default: false },
       study: { type: 'string' },
       confirm: { type: 'boolean', default: false },
+      number: { type: 'string' },
       'no-grades': { type: 'boolean', default: false },
       resume: { type: 'string' },
       json: { type: 'string' },
@@ -223,12 +258,18 @@ async function main(): Promise<void> {
     },
   });
   const cmd = positionals[0];
-  if (values.help || !cmd || !['spike', 'anchor', 'analyze'].includes(cmd) || (cmd === 'spike' && !values.model)) {
+  if (
+    values.help ||
+    !cmd ||
+    !['spike', 'anchor', 'analyze', 'protocol'].includes(cmd) ||
+    (cmd === 'spike' && !values.model)
+  ) {
     console.log(USAGE);
     process.exitCode = values.help ? 0 : 1;
     return;
   }
   if (cmd === 'analyze') return analyzeCommand(positionals.slice(1), values);
+  if (cmd === 'protocol') return protocolCommand(positionals.slice(1), values);
   if (existsSync('.env')) process.loadEnvFile('.env');
   if (cmd === 'anchor') return anchorCommand(values);
 
