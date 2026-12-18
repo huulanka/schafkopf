@@ -98,12 +98,34 @@ What this means for the paper: the grade is a **consistent, low-noise measure of
 player**, which ranks known players correctly and predicts results – but it is not evidence of optimal play, and
 "loss" must be read as "distance to a strong reference", never "distance to optimal". This wording goes into the
 paper. A stronger reference (more worlds, or an α-μ / information-set search on top of the solver) is possible
-future work and does not block RQ1–RQ3: the models' losses in the spike are an order of magnitude larger than the
-differences between Profi and DD-PIMC (see §5).
+future work. It does not block RQ1–RQ3: the grade separates the spike's models clearly, from Profi's level to five
+times its loss (§5).
 
 ## 5. The spike, re-graded
 
-<!-- filled from `npm run lab:validate -- spike` -->
+The 20 spike deals of each finished model run (`docs/lab/spike-report.md`), graded from the logs alone – no new
+API calls. Card-play decisions with a real choice; the reference row is Profi in the model's seat on the same deals.
+
+| Agent                     | Decisions | Card-play loss, mean ± se ¢ | Loss > 12 ¢ | Tricks 1–3 | Tricks 6–8 | Money per deal ¢ |
+| ------------------------- | --------- | --------------------------- | ----------- | ---------- | ---------- | ---------------- |
+| Profi (reference)         | 95        | 0.67 ± 0.14                 | 0 %         | 0.76       | 0.12       | −10.0            |
+| GPT-6.2 Sol               | 104       | 0.78 ± 0.21                 | 1.0 %       | 1.20       | 0.09       | −27.5            |
+| DeepSeek V4.1 Flash       | 103       | 1.89 ± 0.61                 | 2.9 %       | 4.08       | 0.23       | −61.5            |
+| Haiku 5.5                 | 101       | 2.84 ± 1.19                 | 2.0 %       | 4.03       | 0.15       | −47.0            |
+| Qwen4 35B (reasoning low) | 107       | 4.49 ± 1.11                 | 10.3 %      | 6.17       | 3.36       | −107.0           |
+
+What the grade adds to the spike's money numbers:
+
+- **Card play and bidding separate.** GPT-6.2 plays its cards about as well as Profi (0.78 vs. 0.67 ¢), yet loses
+  17.5 ¢ more per deal: the difference comes from its bids (the self-announced Solos and Wenz the spike found), not
+  from card play. Money alone cannot show this.
+- **Where models go wrong.** The weaker models lose almost all of it in the first three tricks; the endgame, where
+  little is hidden, is nearly clean – except for Qwen at low reasoning effort, which still loses 3.4 ¢ per decision
+  late in the deal.
+- **Noise.** With ~100 decisions per agent the standard errors are 0.2–1.2 ¢; the ranking is clear at the extremes
+  and uncertain between DeepSeek and Haiku. The pilot's power analysis uses these variances.
+
+The Qwen run at default reasoning effort is still running and is added when it finishes.
 
 ## Limits
 
