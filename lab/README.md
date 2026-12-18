@@ -99,9 +99,11 @@ npm run lab -- analyze lab/runs/<dir> lab/runs/<dir2> --json analysis.json
   run the whole pipeline with the random model.
 
 Not built, on purpose: **batch pricing.** Batch APIs answer within hours, but a deal needs each answer before the
-next question exists; only lockstep rounds over hundreds of deals could use it, with a turnaround of days. Not yet
-built: **belief–action consistency** (is the card a best response to the model's own stated belief?) – it needs the
-grade under the stated belief instead of the honest posterior and comes with the pilot analysis.
+next question exists; only lockstep rounds over hundreds of deals could use it, with a turnaround of days.
+
+**Belief–action consistency** (RQ3): the model's card is graded once more, this time under its own stated partner
+belief instead of the honest posterior (`gradePlayUnderBelief`, importance-weighted worlds). A model that acts on
+what it says it believes loses little under that grade.
 
 ## Frozen studies
 
