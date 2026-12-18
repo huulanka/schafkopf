@@ -1,5 +1,8 @@
-/** Why an answer could not be used. `illegal` is kept for actions the table refuses despite the list. */
-export type AnswerError = 'unparsable' | 'unknown_action' | 'illegal' | 'empty';
+/**
+ * Why an answer could not be used. `truncated`: the model hit the token limit (usually while reasoning) before it
+ * answered – a budget problem, not a format error. `illegal` is kept for actions the table refuses despite the list.
+ */
+export type AnswerError = 'truncated' | 'empty' | 'unparsable' | 'unknown_action' | 'illegal';
 
 export type ParsedAnswer =
   { ok: true; id: string; reason: string; comment: string } | { ok: false; error: AnswerError; detail: string };

@@ -12,11 +12,12 @@ import { summarize } from '../../lab/log/summary';
 const CARD = /\b[EGHS](?:A|10|K|O|U|9|8|7)\b/g;
 
 /** A scripted model: answers in turn from `answers` (cycling), each call costing `cost` USD. */
-function scripted(answers: string[], cost = 0): ChatModel & { calls: number } {
+function scripted(answers: string[], cost = 0, finish = 'stop'): ChatModel & { calls: number; finish: string } {
   return {
     id: 'scripted',
     settings: {},
     calls: 0,
+    finish,
     async complete(): Promise<Completion> {
       const text = answers[this.calls++ % answers.length]!;
       return {
@@ -25,6 +26,7 @@ function scripted(answers: string[], cost = 0): ChatModel & { calls: number } {
         costUsd: cost,
         latencyMs: 1,
         servedBy: { model: 'scripted', provider: null },
+        finishReason: this.finish,
         attempts: 1,
       };
     },
@@ -156,6 +158,19 @@ describe('lab: spike runner', () => {
     expect(summarize(o).fallbackRate).toBe(1);
   });
 
+  it('counts an answer cut off at the token limit as truncated, not as a format error', async () => {
+    const o = await runSpike({
+      model: scripted([''], 0, 'length'),
+      deals: 1,
+      seed: 2,
+      budget: new Budget(1),
+      maxRetries: 0,
+      onDecision: noop,
+      onDeal: noop,
+    });
+    expect(Object.keys(summarize(o).errors)).toEqual(['truncated']);
+  });
+
   it('stops cleanly when the budget is used up', async () => {
     const model = scripted(['{"action":"a1"}'], 0.4);
     const budget = new Budget(1);
@@ -172,7 +187,7 @@ describe('lab: OpenRouter client', () => {
   const answer = {
     model: 'x/y',
     provider: 'Prov',
-    choices: [{ message: { content: '{"action":"a1"}' } }],
+    choices: [{ message: { content: '{"action":"a1"}' }, finish_reason: 'stop' }],
     usage: {
       prompt_tokens: 100,
       completion_tokens: 20,
@@ -201,6 +216,7 @@ describe('lab: OpenRouter client', () => {
       attempts: 2,
       usage: { promptTokens: 100, completionTokens: 20, reasoningTokens: 7 },
       servedBy: { model: 'x/y', provider: 'Prov' },
+      finishReason: 'stop',
     });
   });
 
