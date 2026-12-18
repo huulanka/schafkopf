@@ -8,6 +8,16 @@ name: Lab
 on:
   workflow_dispatch:
     inputs:
+      study:
+        description: Frozen study in lab/studies/ (empty = exploratory run)
+        required: false
+        default: ''
+        type: string
+      seeds:
+        description: Seed list in lab/seeds/
+        required: true
+        default: 'anchor-v1'
+        type: string
       agent:
         description: Agent name from lab/agents.ts
         required: true
@@ -71,6 +81,8 @@ jobs:
       BUDGET: ${{ inputs.budget }}
       CONCURRENCY: ${{ inputs.concurrency }}
       PROBES: ${{ inputs.probes }}
+      STUDY: ${{ inputs.study }}
+      SEEDS: ${{ inputs.seeds }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -87,7 +99,8 @@ jobs:
         run: |
           flags=()
           [ "$PROBES" = "true" ] || flags+=(--no-probes)
-          npm run lab -- anchor --agent "$AGENT" --deals "$DEALS" --budget "$BUDGET" --concurrency "$CONCURRENCY" --out runs "${flags[@]}"
+          [ -z "$STUDY" ] || flags+=(--study "$STUDY")
+          npm run lab -- anchor --agent "$AGENT" --seeds "$SEEDS" --deals "$DEALS" --budget "$BUDGET" --concurrency "$CONCURRENCY" --out runs "${flags[@]}"
       - name: Analyse from the logs
         if: always()
         run: npm run lab -- analyze runs/* --json analysis.json | tee -a "$GITHUB_STEP_SUMMARY"

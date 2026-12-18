@@ -12,14 +12,16 @@ import { summarize } from './log/summary';
 import { agentSpec } from './agents';
 import { DEFAULT_PROBE_TRICKS, runAnchor } from './anchor';
 import { PROBE_VERSION } from './agent/probe';
-import { analyzeRun, readRun, reportTable } from './analyze';
+import { analyzeRun, groupRuns, mergeRuns, readRun, reportTable } from './analyze';
 import { anchorDeals, loadSeedList } from './seeds';
+import { fingerprint, loadStudy } from './study';
+import { confirm, confirmTable } from './confirm';
 
 const USAGE = `Wirtshaus der Maschinen – lab runner
 
   npm run lab -- spike --model <openrouter-model-id | random> [options]
   npm run lab -- anchor --agent <name> | --model random [anchor options]
-  npm run lab -- analyze <run-dir>... [--no-grades] [--no-probes] [--json <file>]
+  npm run lab -- analyze <run-dir>... [--no-grades] [--no-probes] [--json <file>] [--confirm]
 
 Anchor options (paper 1 measurement runs):
   --agent <name>        an agent from lab/agents.ts (model, pinned provider, token limit, reasoning effort)
@@ -27,6 +29,7 @@ Anchor options (paper 1 measurement runs):
   --deals <a:b>         only deals a … b-1 of the list (default all)
   --concurrency <n>     deals played at the same time (default 4)
   --no-probes           control condition without belief probes
+  --study <name>        run of a frozen study in lab/studies/ (checks the code's fingerprint and the run's spec)
   --resume <run-dir>    continue an interrupted run (same agent, seeds and commit)
   --budget, --retries, --timeout, --out as below
 
@@ -88,8 +91,29 @@ async function anchorCommand(v: Values): Promise<void> {
   }
 
   const git = gitState();
+  // A run of a frozen study: the code must still have the study's fingerprint, and the run must be one it lists.
+  let study: string | null = null;
+  if (v.study) {
+    const st = loadStudy(String(v.study));
+    const now = fingerprint([...new Set(st.runs.map(r => r.agent))], st.seedList);
+    if (JSON.stringify(now) !== JSON.stringify(st.fingerprint))
+      throw new Error(`--study ${st.study}: the code no longer matches the frozen study (${JSON.stringify(now)})`);
+    const listed = st.runs.some(
+      r =>
+        r.agent === agent &&
+        r.deals === `${from}:${to}` &&
+        r.probes === !v['no-probes'] &&
+        list.version === st.seedList,
+    );
+    if (!listed)
+      throw new Error(
+        `--study ${st.study}: agent ${agent}, deals ${from}:${to}, seeds ${list.version} is not one of its runs`,
+      );
+    study = st.study;
+  }
   const config = {
     mode: 'anchor',
+    study,
     agent,
     model: { id: model.id, settings: model.settings },
     seedList: { version: list.version, sha256: list.sha256, deals: [from, to] },
@@ -157,12 +181,18 @@ async function anchorCommand(v: Values): Promise<void> {
 /** Analyse runs from their logs (no API calls) and print a comparison table. */
 async function analyzeCommand(dirs: string[], v: Values): Promise<void> {
   if (!dirs.length) throw new Error('analyze needs at least one run directory');
-  const rows = dirs.map(d => {
-    console.error(`analysing ${d} …`);
-    return analyzeRun(readRun(d), { grades: !v['no-grades'], probes: !v['no-probes'], worlds: 32 });
+  // Runs of the same agent and condition (e.g. split deal ranges) are analysed together.
+  const rows = groupRuns(dirs.map(readRun)).map(group => {
+    const run = mergeRuns(group);
+    console.error(`analysing ${run.dir} …`);
+    return analyzeRun(run, { grades: !v['no-grades'], probes: !v['no-probes'], worlds: 32 });
   });
   if (v.json) writeFileSync(String(v.json), JSON.stringify(rows, null, 2) + '\n');
   console.log(reportTable(rows));
+  if (v.confirm) {
+    console.log('\nConfirmatory tests (pre-registered):\n');
+    console.log(confirmTable(confirm(rows)));
+  }
 }
 
 async function main(): Promise<void> {
@@ -176,6 +206,8 @@ async function main(): Promise<void> {
       seeds: { type: 'string', default: 'anchor-v1' },
       concurrency: { type: 'string', default: '4' },
       'no-probes': { type: 'boolean', default: false },
+      study: { type: 'string' },
+      confirm: { type: 'boolean', default: false },
       'no-grades': { type: 'boolean', default: false },
       resume: { type: 'string' },
       json: { type: 'string' },

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { type Rng, type Seat, Table, mulberry32 } from '../src/engine';
 import type { DecisionRecord } from './agent/llmController';
 import type { ProbeRecord } from './agent/probe';
-import { gradePlay, lossOf } from './eval/grade';
+import { gradePlay, gradePlayUnderBelief, lossOf } from './eval/grade';
 import { posterior } from './eval/posterior';
 import type { DealResult } from './run';
 
@@ -11,6 +11,9 @@ import type { DealResult } from './run';
  * Analysis of anchor runs from their logs alone: no API call, no randomness that is not seeded. Running it twice on
  * the same logs gives identical output (tested). This is what paper 1's numbers are computed with.
  */
+
+/** Bump on any change to how a metric is computed: a frozen study records the version it was registered with. */
+export const ANALYSIS_VERSION = 'wdm-analysis-1';
 
 export type DecisionLine = DecisionRecord & { deal: number };
 export type ProbeLine = ProbeRecord & { deal: number };
@@ -39,6 +42,60 @@ export function readRun(dir: string): RunData {
     probes: of<ProbeLine>('probe'),
     deals: of<DealResult>('deal'),
   };
+}
+
+/**
+ * Several runs of one configuration (e.g. deals 0:200 and 200:400 of a seed list, run separately) as one run.
+ * Refuses runs that differ in anything but the deal range and session fields, and overlapping deals.
+ */
+export function mergeRuns(runs: RunData[]): RunData {
+  if (runs.length === 1) return runs[0]!;
+  const config = (r: RunData) => {
+    const m = r.meta as Record<string, unknown>;
+    const seedList = { ...(m.seedList as Record<string, unknown>), deals: null };
+    return JSON.stringify({ ...m, seedList, git: null, startedAt: null, node: null, budgetUsd: null });
+  };
+  const first = config(runs[0]!);
+  for (const r of runs) if (config(r) !== first) throw new Error(`${r.dir}: other configuration than ${runs[0]!.dir}`);
+  const seen = new Set<number>();
+  for (const r of runs)
+    for (const d of r.deals.filter(x => x.variant === 'model')) {
+      if (seen.has(d.deal)) throw new Error(`deal ${d.deal} occurs in more than one run`);
+      seen.add(d.deal);
+    }
+  // The deal ranges of the parts, joined where they touch (0:200 + 200:400 → 0:400).
+  const ranges = runs
+    .map(r => ((r.meta as Record<string, unknown>).seedList as { deals?: [number, number] } | undefined)?.deals)
+    .filter((x): x is [number, number] => !!x)
+    .sort((a, b) => a[0] - b[0]);
+  const joined: [number, number][] = [];
+  for (const r of ranges) {
+    const last = joined.at(-1);
+    if (last && last[1] === r[0]) last[1] = r[1];
+    else joined.push([r[0], r[1]]);
+  }
+  const seedList = (runs[0]!.meta as Record<string, unknown>).seedList as Record<string, unknown> | undefined;
+  return {
+    dir: runs.map(r => r.dir).join(' + '),
+    meta: {
+      ...runs[0]!.meta,
+      ...(seedList ? { seedList: { ...seedList, deals: joined.length === 1 ? joined[0] : joined } } : {}),
+    },
+    decisions: runs.flatMap(r => r.decisions),
+    probes: runs.flatMap(r => r.probes),
+    deals: runs.flatMap(r => r.deals),
+  };
+}
+
+/** Group runs by agent and condition (with or without probes), in the order first seen. */
+export function groupRuns(runs: RunData[]): RunData[][] {
+  const key = (r: RunData) => {
+    const m = r.meta as Record<string, unknown>;
+    return `${String(m.agent ?? r.meta.model.id)}|${JSON.stringify(m.probeTricks ?? null)}`;
+  };
+  const groups = new Map<string, RunData[]>();
+  for (const r of runs) groups.set(key(r), [...(groups.get(key(r)) ?? []), r]);
+  return [...groups.values()];
 }
 
 export interface Interval {
@@ -79,9 +136,27 @@ export interface AnchorAnalysis {
     errorRate: number;
     /** Total-variation distance of the stated partner belief to the honest posterior; Brier scores against the truth. */
     partner: { n: number; tvd: Interval; brier: number; brierPosterior: number } | null;
+    /**
+     * Belief–action consistency at decisions with a partner probe: the loss of the chosen card under the model's own
+     * stated partner belief and under the honest posterior; `consistent` = share within 1 ¢ of the best card under
+     * its own belief. `skipped`: the belief put ≥ 5 % on a seat that never occurred in the sampled worlds.
+     */
+    consistency: {
+      n: number;
+      consistent: number;
+      lossUnderBelief: Interval;
+      lossUnderPosterior: number;
+      skipped: number;
+    } | null;
     /** Mean absolute error of the stated trump counts, against the posterior's expectation and against the truth. */
     trumps: { n: number; maePosterior: Interval; maeTruth: number; maeTruthPosterior: number } | null;
   };
+  /**
+   * Per-seed values for the confirmatory tests (`lab/confirm.ts`): seed → list of values. Money: model minus Profi
+   * per deal; cardLoss: per graded decision; brierGap: model's Brier minus the posterior's, per partner probe;
+   * consistencyGap: loss under own belief minus loss under the posterior, per partner probe.
+   */
+  perSeed: Record<'money' | 'cardLoss' | 'brierGap' | 'consistencyGap', Record<number, number[]>>;
   cost: {
     totalUsd: number;
     perDealUsd: number;
@@ -147,6 +222,8 @@ export function analyzeRun(
   const losses: { cluster: number; x: number; trick: number }[] = [];
   const partner: { cluster: number; x: number; brier: number; brierPost: number }[] = [];
   const trumps: { cluster: number; x: number; truth: number; truthPost: number }[] = [];
+  const consistency: { cluster: number; x: number; post: number }[] = [];
+  let consistencySkipped = 0;
   if (o.grades || o.probes) {
     const gradeAt = new Map<number, Set<number>>();
     if (o.grades)
@@ -167,6 +244,19 @@ export function analyzeRun(
         }
         const p = probesAt.get(`${d.deal}:${step}`);
         if (p?.answer) scoreProbe(t, d, p, step, partner, trumps);
+        if (o.grades && p?.answer?.partner && act.type === 'play') {
+          const rng = () => mulberry32((d.seed + 7 * step) >>> 0);
+          const own = gradePlayUnderBelief(t, d.seat, p.answer.partner, 64, rng());
+          if (!own) consistencySkipped++;
+          else {
+            const post = gradePlay(t, d.seat, 64, rng());
+            consistency.push({
+              cluster: d.seed,
+              x: lossOf(own, c => c === act.card),
+              post: lossOf(post, c => c === act.card),
+            });
+          }
+        }
         t.apply(act);
       }
     }
@@ -178,8 +268,9 @@ export function analyzeRun(
   const latencies = allAttempts.filter(a => a.error !== 'api_error').map(a => a.latencyMs);
   const meta = run.meta as Record<string, unknown>;
 
+  const probeTricks = meta.probeTricks as number[] | undefined;
   return {
-    agent: String(meta.agent ?? run.meta.model.id),
+    agent: String(meta.agent ?? run.meta.model.id) + (probeTricks && !probeTricks.length ? ' (no probes)' : ''),
     model: run.meta.model.id,
     settings: run.meta.model.settings,
     seedList: meta.seedList ?? null,
@@ -223,6 +314,16 @@ export function analyzeRun(
               brierPosterior: mean(partner.map(p => p.brierPost)),
             }
           : null,
+      consistency:
+        o.grades && o.probes && (consistency.length || consistencySkipped)
+          ? {
+              n: consistency.length,
+              consistent: consistency.length ? consistency.filter(c => c.x < 1).length / consistency.length : NaN,
+              lossUnderBelief: bootstrap(consistency, mulberry32(5)),
+              lossUnderPosterior: mean(consistency.map(c => c.post)),
+              skipped: consistencySkipped,
+            }
+          : null,
       trumps:
         o.probes && trumps.length
           ? {
@@ -232,6 +333,16 @@ export function analyzeRun(
               maeTruthPosterior: mean(trumps.map(t => t.truthPost)),
             }
           : null,
+    },
+    perSeed: {
+      money: bySeed(
+        deals
+          .filter(d => reference.has(d.deal))
+          .map(d => ({ cluster: d.seed, x: d.delta - reference.get(d.deal)!.delta })),
+      ),
+      cardLoss: bySeed(losses),
+      brierGap: bySeed(partner.map(p => ({ cluster: p.cluster, x: p.brier - p.brierPost }))),
+      consistencyGap: bySeed(consistency.map(c => ({ cluster: c.cluster, x: c.x - c.post }))),
     },
     cost: {
       totalUsd,
@@ -304,7 +415,10 @@ function countComplete(deals: DealResult[]): number {
 export function bootstrap(xs: { cluster: number; x: number }[], rng: Rng): Interval {
   const n = xs.length;
   if (!n) return { mean: NaN, lo: NaN, hi: NaN, n: 0 };
-  const clusters = [...groupBy(xs, x => x.cluster).values()].map(g => ({ s: sum(g.map(x => x.x)), n: g.length }));
+  // Sorted by seed, so the result does not depend on the order of the log lines (parallel deals, split runs).
+  const clusters = [...groupBy(xs, x => x.cluster)]
+    .sort(([a], [b]) => a - b)
+    .map(([, g]) => ({ s: sum(g.map(x => x.x)), n: g.length }));
   const means: number[] = [];
   for (let b = 0; b < BOOT; b++) {
     let s = 0;
@@ -323,6 +437,12 @@ export function bootstrap(xs: { cluster: number; x: number }[], rng: Rng): Inter
     hi: means[Math.floor(0.975 * BOOT)]!,
     n,
   };
+}
+
+function bySeed(xs: { cluster: number; x: number }[]): Record<number, number[]> {
+  const out: Record<number, number[]> = {};
+  for (const x of [...xs].sort((a, b) => a.cluster - b.cluster)) (out[x.cluster] ??= []).push(x.x);
+  return out;
 }
 
 function groupBy<T, K>(xs: T[], key: (x: T) => K): Map<K, T[]> {

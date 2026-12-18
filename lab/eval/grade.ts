@@ -49,6 +49,44 @@ export function gradePlay(table: Table, seat: Seat, nWorlds = 32, rng: Rng = mul
 }
 
 /**
+ * Belief–action consistency (RQ3): the value of every legal card under the model's *own* stated partner belief
+ * instead of the honest posterior. Worlds are sampled as usual and reweighted by importance weights
+ * `belief(partner) / frequency(partner)`, so the grade answers "was the card a good choice if the model's belief
+ * were true?". Belief mass on seats that cannot be the partner is dropped (and reported as `impossibleMass`).
+ * Returns null when a seat the model believes in (≥ 5 %) does not occur in the sample.
+ */
+export function gradePlayUnderBelief(
+  table: Table,
+  seat: Seat,
+  belief: Record<number, number>,
+  nWorlds = 64,
+  rng: Rng = mulberry32(0xbe11ef),
+): (Grade<Card> & { impossibleMass: number }) | null {
+  if (table.phase !== 'play' || table.turn !== seat) throw new Error('gradePlayUnderBelief: not this seat’s turn');
+  const set = sampleWorlds(table.roundFor(seat), seat, nWorlds, rng, announcementsOf(table));
+  const freq = new Map<number, number>();
+  for (const w of set.worlds) freq.set(w.partner!, (freq.get(w.partner!) ?? 0) + 1 / set.worlds.length);
+  let impossibleMass = 0;
+  for (const [s, p] of Object.entries(belief)) {
+    if (freq.has(Number(s))) continue;
+    if (p >= 0.05) return null;
+    impossibleMass += p;
+  }
+  const sum = new Map<Card, number>();
+  let total = 0;
+  for (const w of set.worlds) {
+    const weight = (belief[w.partner!] ?? 0) / freq.get(w.partner!)!;
+    if (weight === 0) continue;
+    total += weight;
+    for (const { card, level } of OpenDeal.fromRound(w).values())
+      sum.set(card, (sum.get(card) ?? 0) + weight * moneyAt(w, seat, level, table.tarif));
+  }
+  if (total === 0) return null;
+  const options = [...sum].map(([value, s]) => ({ value, ev: s / total })).sort((a, b) => b.ev - a.ev);
+  return { options, worlds: set.worlds.length, method: set.method, impossibleMass };
+}
+
+/**
  * Expected value of every bid `seat` may make now: each game as if the seat played it as declarer against perfect
  * double-dummy defence, and passing as 0. Later bids, Kontra and Re of the others are not modelled; this is the
  * usual "hand value" approximation and is reported as such. Worlds respect the earlier bids of the deal.
