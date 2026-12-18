@@ -37,3 +37,28 @@ Each run writes a folder under `lab/runs/` (git-ignored):
 
 For anything that will be reported, pin a provider (`--provider`). The run then has the same provider throughout,
 with fallbacks off.
+
+## Stage 1a: the reference evaluator
+
+Every decision is graded by **double-dummy Perfect-Information Monte Carlo (DD-PIMC)**, the method behind strong
+Skat and Bridge programs:
+
+1. **Worlds** (`src/ai/worlds.ts`): the hidden cards are drawn uniformly from all distributions consistent with
+   what the seat knows. A world counts only if every card played so far was legal with it, every announced game was
+   allowed for its hand (a Sauspiel needs a card of the called suit and not its Ace), and Kontra and Re came from the
+   right party. Nothing is relaxed. With few possibilities all worlds are enumerated exactly.
+2. **Open-card solver** (`src/ai/solver.ts`): each world is solved exactly. The money of a game is a step function
+   with nested steps (Schwarz, Schneider, lost, won, Schneider, Schwarz), so the value is the highest step the
+   declaring party can force, found by yes/no AND/OR searches with transposition tables.
+3. **Grades** (`lab/eval/grade.ts`): the expected money of every legal card, in cents for the seat. A decision's
+   _loss_ is the distance to the best card. Bids are valued as the expected money of playing the game as declarer
+   against double-dummy defence, with passing as 0.
+4. **Posterior** (`lab/eval/posterior.ts`): the probability of each hidden card being in each hand, and of each
+   seat being the partner. This is the ground truth for belief probes.
+
+Validation (`npm run lab:validate -- convergence|ladder|duel|spike`) writes JSON lines to `lab/validation/`; the
+results are in [`docs/lab/evaluator-validation.md`](../docs/lab/evaluator-validation.md).
+
+Known limits: PIMC assumes everybody plays with open cards from the next move on (strategy fusion). The posterior
+treats all consistent worlds as equally likely, so it ignores what the other players' choices reveal beyond the
+rules. Bid values ignore later bids, Kontra and Re.

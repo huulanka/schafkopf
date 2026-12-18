@@ -9,3 +9,4 @@ test-results/
 # Lab: API keys and raw run logs
 .env
 lab/runs/
+lab/validation/
