@@ -106,13 +106,14 @@ times its loss (§5).
 The 20 spike deals of each finished model run (`docs/lab/spike-report.md`), graded from the logs alone – no new
 API calls. Card-play decisions with a real choice; the reference row is Profi in the model's seat on the same deals.
 
-| Agent                     | Decisions | Card-play loss, mean ± se ¢ | Loss > 12 ¢ | Tricks 1–3 | Tricks 6–8 | Money per deal ¢ |
-| ------------------------- | --------- | --------------------------- | ----------- | ---------- | ---------- | ---------------- |
-| Profi (reference)         | 95        | 0.67 ± 0.14                 | 0 %         | 0.76       | 0.12       | −10.0            |
-| GPT-6.2 Sol               | 104       | 0.78 ± 0.21                 | 1.0 %       | 1.20       | 0.09       | −27.5            |
-| DeepSeek V4.1 Flash       | 103       | 1.89 ± 0.61                 | 2.9 %       | 4.08       | 0.23       | −61.5            |
-| Haiku 5.5                 | 101       | 2.84 ± 1.19                 | 2.0 %       | 4.03       | 0.15       | −47.0            |
-| Qwen4 35B (reasoning low) | 107       | 4.49 ± 1.11                 | 10.3 %      | 6.17       | 3.36       | −107.0           |
+| Agent                         | Decisions | Card-play loss, mean ± se ¢ | Loss > 12 ¢ | Tricks 1–3 | Tricks 6–8 | Money per deal ¢ |
+| ----------------------------- | --------- | --------------------------- | ----------- | ---------- | ---------- | ---------------- |
+| Profi (reference)             | 95        | 0.67 ± 0.14                 | 0 %         | 0.76       | 0.12       | −10.0            |
+| GPT-6.2 Sol                   | 104       | 0.78 ± 0.21                 | 1.0 %       | 1.20       | 0.09       | −27.5            |
+| DeepSeek V4.1 Flash           | 103       | 1.89 ± 0.61                 | 2.9 %       | 4.08       | 0.23       | −61.5            |
+| Haiku 5.5                     | 101       | 2.84 ± 1.19                 | 2.0 %       | 4.03       | 0.15       | −47.0            |
+| Qwen4 35B (reasoning low)     | 107       | 4.49 ± 1.11                 | 10.3 %      | 6.17       | 3.36       | −107.0           |
+| Qwen4 35B (default reasoning) | 107       | 2.81 ± 0.63                 | 6.5 %       | 4.75       | 1.34       | −27.0            |
 
 What the grade adds to the spike's money numbers:
 
@@ -125,7 +126,8 @@ What the grade adds to the spike's money numbers:
 - **Noise.** With ~100 decisions per agent the standard errors are 0.2–1.2 ¢; the ranking is clear at the extremes
   and uncertain between DeepSeek and Haiku. The pilot's power analysis uses these variances.
 
-The Qwen run at default reasoning effort is still running and is added when it finishes.
+- **Reasoning effort shows in card play.** The same Qwen model loses 2.81 ¢ per decision at default reasoning and
+  4.49 ¢ at low effort, and its late-game mistakes drop from 3.4 to 1.3 ¢.
 
 ## Limits
 
