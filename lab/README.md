@@ -62,3 +62,43 @@ results are in [`docs/lab/evaluator-validation.md`](../docs/lab/evaluator-valida
 Known limits: PIMC assumes everybody plays with open cards from the next move on (strategy fusion). The posterior
 treats all consistent worlds as equally likely, so it ignores what the other players' choices reveal beyond the
 rules. Bid values ignore later bids, Kontra and Re.
+
+## Stage 1b: the anchor format (paper 1)
+
+```bash
+npm run lab -- anchor --model random --deals 0:16                 # free dry run of the whole pipeline
+npm run lab -- anchor --agent haiku-5.5 --deals 0:40 --budget 2   # a measurement run
+npm run lab -- anchor --agent haiku-5.5 --resume lab/runs/<dir>   # continue after a budget stop or crash
+npm run lab -- analyze lab/runs/<dir> lab/runs/<dir2> --json analysis.json
+```
+
+- **Agents** (`lab/agents.ts`): an agent is a model _plus_ its pinned provider, token limit and reasoning effort.
+  Measurement runs take only registered agents, and only from providers in `ALLOWED_PROVIDERS` (the ones that work
+  under the account's privacy setting).
+- **Duplicate deals** (`lab/seeds/anchor-v1.json`): a frozen list of 100 seeds; each is played with the agent in all
+  four seats, and again with a Profi bot and a random player in that seat. Results are compared only on identical
+  cards. A list is never changed once results from it are reported; a new list gets a new version.
+- **Parallel deals** (`--concurrency`): deals are independent, so they run side by side; results do not depend on the
+  order (tested).
+- **Live log**: decisions and probes are written as they happen; a `deal` line marks a finished deal and an
+  `abandoned` line one that was cut off. `--resume` checks that agent, seed list, prompts and commit are unchanged
+  and plays only the missing deals.
+- **Belief probes** (`lab/agent/probe.ts`): after the model's first own card in tricks 2, 4 and 6, the conversation
+  continues with one question – who is the partner (Sauspiel, while open for the seat) and how many trumps each other
+  player holds. The move is already made, so the probe cannot change it; `--no-probes` is the control condition. The
+  question gives a template, not example numbers, which would anchor the estimates.
+- **Prompt caching**: the rules text is identical in every call; agents of providers that need an explicit cache
+  breakpoint (Anthropic) set `cacheRules`, and cached tokens are logged.
+- **Analysis** (`lab/analyze.ts`) works from the log alone – no API call – and is deterministic: RQ1 error rates,
+  RQ2 money on identical deals and DD-PIMC card-play loss, games announced and won, RQ3 partner belief (total
+  variation distance to the honest posterior, Brier score against the truth, with the posterior's own Brier score
+  as the floor) and trump estimates, cost and latency. Intervals are 95 % bootstrap intervals that resample seeds,
+  since the four deals of a seed share their cards.
+- **GitHub Actions** (`.github/workflows/lab.yml`): a manual run with the `OPENROUTER_API_KEY` secret and a cost cap
+  of at most 25 USD; the raw logs are kept as an artifact and optionally published as a release asset. Pull requests
+  run the whole pipeline with the random model.
+
+Not built, on purpose: **batch pricing.** Batch APIs answer within hours, but a deal needs each answer before the
+next question exists; only lockstep rounds over hundreds of deals could use it, with a turnaround of days. Not yet
+built: **belief–action consistency** (is the card a best response to the model's own stated belief?) – it needs the
+grade under the stated belief instead of the honest posterior and comes with the pilot analysis.
