@@ -22,8 +22,9 @@ Options:
   --budget <usd>        hard cost cap for the run (default 10)
   --retries <n>         further requests after an invalid answer (default 2)
   --temperature <x>     sampling temperature (default 0)
-  --max-tokens <n>      answer limit per request (default 1024)
+  --max-tokens <n>      token limit per request, reasoning included (default 16384)
   --reasoning <effort>  OpenRouter reasoning effort: low | medium | high
+  --timeout <s>         seconds per request before it is retried (default 300)
   --out <dir>           where run folders go (default lab/runs)
 
 The key is read from OPENROUTER_API_KEY, e.g. in a git-ignored .env file.`;
@@ -39,8 +40,9 @@ async function main(): Promise<void> {
       budget: { type: 'string', default: '10' },
       retries: { type: 'string', default: '2' },
       temperature: { type: 'string', default: '0' },
-      'max-tokens': { type: 'string', default: '1024' },
+      'max-tokens': { type: 'string', default: '16384' },
       reasoning: { type: 'string' },
+      timeout: { type: 'string', default: '300' },
       out: { type: 'string', default: join('lab', 'runs') },
       help: { type: 'boolean', short: 'h' },
     },
@@ -69,6 +71,7 @@ async function main(): Promise<void> {
           ...(values.provider ? { provider: values.provider } : {}),
           temperature: num('temperature', values.temperature),
           maxTokens: num('max-tokens', values['max-tokens']),
+          timeoutMs: num('timeout', values.timeout) * 1000,
           ...(values.reasoning ? { reasoning: { effort: values.reasoning } } : {}),
         });
 

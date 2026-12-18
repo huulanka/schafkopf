@@ -36,7 +36,7 @@ export class OpenRouterError extends Error {
 interface ApiResponse {
   model?: string;
   provider?: string;
-  choices?: { message?: { content?: string | null } }[];
+  choices?: { message?: { content?: string | null }; finish_reason?: string | null }[];
   usage?: {
     prompt_tokens?: number;
     completion_tokens?: number;
@@ -59,7 +59,7 @@ export class OpenRouterModel implements ChatModel {
     this.settings = {
       provider: o.provider ?? null,
       temperature: o.temperature ?? 0,
-      maxTokens: o.maxTokens ?? 1024,
+      maxTokens: o.maxTokens ?? 16384,
       reasoning: o.reasoning ?? null,
     };
     this.fetch = o.fetch ?? fetch;
@@ -72,7 +72,7 @@ export class OpenRouterModel implements ChatModel {
       model: this.o.model,
       messages: req.messages,
       temperature: this.o.temperature ?? 0,
-      max_tokens: this.o.maxTokens ?? 1024,
+      max_tokens: this.o.maxTokens ?? 16384,
       usage: { include: true },
     };
     if (this.o.provider) b.provider = { order: [this.o.provider], allow_fallbacks: false };
@@ -147,6 +147,7 @@ export class OpenRouterModel implements ChatModel {
       costUsd: cost,
       latencyMs,
       servedBy: { model: r.model ?? this.o.model, provider: r.provider ?? null },
+      finishReason: r.choices?.[0]?.finish_reason ?? null,
       attempts,
     };
   }

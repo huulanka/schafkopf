@@ -20,6 +20,7 @@ export class RandomModel implements ChatModel {
       costUsd: 0,
       latencyMs: 0,
       servedBy: { model: this.id, provider: null },
+      finishReason: 'stop',
       attempts: 1,
     };
   }

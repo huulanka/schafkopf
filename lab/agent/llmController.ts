@@ -14,6 +14,7 @@ export interface Attempt {
   latencyMs: number;
   servedBy: { model: string; provider: string | null };
   httpAttempts: number;
+  finishReason: string | null;
   /** Null if the answer was usable. */
   error: AnswerError | 'api_error' | null;
   detail?: string;
@@ -93,13 +94,21 @@ export async function llmDecide(table: Table, seat: Seat, o: LlmSeatOptions): Pr
         latencyMs: 0,
         servedBy: { model: o.model.id, provider: null },
         httpAttempts: 0,
+        finishReason: null,
         error: 'api_error',
         detail: String(e),
       });
       break;
     }
     o.budget.charge(c.costUsd);
-    const parsed = parseAnswer(c.text, ids);
+    let parsed = parseAnswer(c.text, ids);
+    // An unusable answer cut off by the token limit is a budget problem, not a format error.
+    if (!parsed.ok && c.finishReason === 'length')
+      parsed = {
+        ok: false,
+        error: 'truncated',
+        detail: `cut off at the token limit (${c.usage.completionTokens} tokens)`,
+      };
     const at: Attempt = {
       text: c.text,
       usage: c.usage,
@@ -107,6 +116,7 @@ export async function llmDecide(table: Table, seat: Seat, o: LlmSeatOptions): Pr
       latencyMs: c.latencyMs,
       servedBy: c.servedBy,
       httpAttempts: c.attempts,
+      finishReason: c.finishReason,
       error: parsed.ok ? null : parsed.error,
     };
     if (!parsed.ok) at.detail = parsed.detail;

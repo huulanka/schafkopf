@@ -8,6 +8,8 @@ export interface SpikeSummary {
   decisions: { total: number; forced: number; asked: number };
   /** Share of asked decisions whose first answer was unusable, and counts by error type over all answers. */
   firstAnswerInvalidRate: number;
+  /** The same, counting only rule and format errors (RQ1): not truncation at the token limit, not API errors. */
+  firstAnswerFormatErrorRate: number;
   errors: Record<string, number>;
   /** Share of asked decisions that ended with a reference bot deciding. */
   fallbackRate: number;
@@ -35,6 +37,7 @@ export function summarize(o: SpikeOutcome): SpikeSummary {
     played: model.filter(r => !r.thrownIn).length,
     decisions: { total: recs.length, forced: recs.length - asked.length, asked: asked.length },
     firstAnswerInvalidRate: rate(asked, r => r.attempts[0]?.error != null),
+    firstAnswerFormatErrorRate: rate(asked, r => FORMAT.has(r.attempts[0]?.error ?? '')),
     errors,
     fallbackRate: rate(asked, r => r.source === 'fallback'),
     cost: {
@@ -68,6 +71,7 @@ function paired(a: DealResult[], b: DealResult[]): { mean: number; se: number } 
   return { mean: m, se: sd / Math.sqrt(diffs.length) };
 }
 
+const FORMAT = new Set(['empty', 'unparsable', 'unknown_action', 'illegal']);
 const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
 const mean = (xs: number[]) => (xs.length ? sum(xs) / xs.length : 0);
 const rate = (xs: DecisionRecord[], f: (r: DecisionRecord) => boolean) =>

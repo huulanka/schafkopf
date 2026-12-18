@@ -23,6 +23,8 @@ export interface Completion {
   latencyMs: number;
   /** Model and provider that actually served the call. */
   servedBy: { model: string; provider: string | null };
+  /** Why generation stopped, as the API reports it (`stop`, `length`, …); null if unknown. */
+  finishReason: string | null;
   /** HTTP attempts it took (1 = no retry). */
   attempts: number;
 }
