@@ -36,6 +36,7 @@
     "typecheck": "tsc --noEmit",
     "simulate": "tsx scripts/simulate.ts",
     "lab": "tsx lab/cli.ts",
+    "lab:validate": "tsx lab/eval/validate.ts",
     "screenshots": "tsx scripts/screenshots.ts",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "e2e": "vitest run -c vitest.e2e.config.ts"
