@@ -28,7 +28,7 @@ export function parseAnswer(text: string, ids: readonly string[]): ParsedAnswer 
 }
 
 /** The first balanced `{…}` in the text that parses as a JSON object. */
-function firstJsonObject(text: string): Record<string, unknown> | null {
+export function firstJsonObject(text: string): Record<string, unknown> | null {
   for (let start = text.indexOf('{'); start >= 0; start = text.indexOf('{', start + 1)) {
     let depth = 0;
     let inString = false;

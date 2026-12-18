@@ -24,6 +24,9 @@ export interface Attempt {
 export interface DecisionRecord {
   seat: Seat;
   phase: string;
+  /** Position in the table's action log where this decision's action goes: replaying that many actions restores the
+   *  situation exactly (used to grade decisions and score probes from the log). */
+  step: number;
   /** Number of the trick (1–8) during card play, else 0. */
   trick: number;
   forced: boolean;
@@ -63,6 +66,7 @@ export async function llmDecide(table: Table, seat: Seat, o: LlmSeatOptions): Pr
   const base = {
     seat,
     phase: view.phase,
+    step: table.log.length,
     trick: view.phase === 'play' ? view.tricks.length + 1 : 0,
     actions: actions.map(a => ({ id: a.id, label: a.label })),
     prompt,

@@ -1,0 +1,110 @@
+name: Lab
+
+# Anchor runs of the Wirtshaus der Maschinen lab.
+# - workflow_dispatch: a paid measurement run with the OPENROUTER_API_KEY secret and a hard cost cap; the raw logs
+#   are kept as a workflow artifact and, if asked, published as a release asset.
+# - pull_request touching the lab: the same pipeline with the free random model (no key, no cost).
+
+on:
+  workflow_dispatch:
+    inputs:
+      agent:
+        description: Agent name from lab/agents.ts
+        required: true
+        type: string
+      deals:
+        description: Deals of the seed list, a:b (anchor-v1 has 400)
+        required: true
+        default: '0:40'
+        type: string
+      budget:
+        description: Hard cost cap in USD (at most 25)
+        required: true
+        default: '2'
+        type: string
+      concurrency:
+        description: Deals played at the same time
+        required: true
+        default: '4'
+        type: string
+      probes:
+        description: Ask belief probes (off = control condition)
+        required: true
+        default: true
+        type: boolean
+      publish:
+        description: Publish the raw logs as a release asset
+        required: true
+        default: false
+        type: boolean
+  pull_request:
+    paths: ['lab/**', 'src/ai/**', 'src/engine/**', '.github/workflows/lab.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  dummy:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Anchor run with the random model
+        run: npm run lab -- anchor --model random --deals 0:16 --out runs
+      - name: Re-analyse from the logs
+        run: npm run lab -- analyze runs/* --json analysis.json
+
+  anchor:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    permissions:
+      contents: write
+    env:
+      AGENT: ${{ inputs.agent }}
+      DEALS: ${{ inputs.deals }}
+      BUDGET: ${{ inputs.budget }}
+      CONCURRENCY: ${{ inputs.concurrency }}
+      PROBES: ${{ inputs.probes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check the cost cap
+        run: |
+          awk -v b="$BUDGET" 'BEGIN { exit !(b + 0 > 0 && b + 0 <= 25) }' || { echo "budget must be in (0, 25] USD"; exit 1; }
+      - name: Anchor run
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          flags=()
+          [ "$PROBES" = "true" ] || flags+=(--no-probes)
+          npm run lab -- anchor --agent "$AGENT" --deals "$DEALS" --budget "$BUDGET" --concurrency "$CONCURRENCY" --out runs "${flags[@]}"
+      - name: Analyse from the logs
+        if: always()
+        run: npm run lab -- analyze runs/* --json analysis.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Pack the raw logs
+        if: always()
+        run: tar -czf "lab-run-${GITHUB_RUN_ID}.tar.gz" runs analysis.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lab-run-${{ github.run_id }}
+          path: lab-run-${{ github.run_id }}.tar.gz
+          retention-days: 90
+      - name: Publish as release asset
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "lab-run-${GITHUB_RUN_ID}" "lab-run-${GITHUB_RUN_ID}.tar.gz" --prerelease \
+            --title "Lab run ${GITHUB_RUN_ID}: ${AGENT}" \
+            --notes "Anchor run of agent ${AGENT}, deals ${DEALS}, commit ${GITHUB_SHA}. Raw logs (run.jsonl, summary.json) and the analysis."

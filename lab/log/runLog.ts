@@ -28,10 +28,14 @@ export function gitState(): { commit: string | null; dirty: boolean | null } {
 export class RunLog {
   readonly file: string;
 
-  constructor(readonly dir: string) {
+  /** `append`: continue an existing log (resuming an interrupted run) instead of starting a new one. */
+  constructor(
+    readonly dir: string,
+    append = false,
+  ) {
     mkdirSync(dir, { recursive: true });
     this.file = join(dir, 'run.jsonl');
-    writeFileSync(this.file, '');
+    if (!append) writeFileSync(this.file, '');
   }
 
   write(kind: string, data: object): void {

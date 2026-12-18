@@ -12,6 +12,11 @@ export interface OpenRouterOptions {
   provider?: string;
   temperature?: number;
   maxTokens?: number;
+  /**
+   * Put an explicit cache breakpoint on the system message (the rules text, identical in every call). Needed for
+   * providers such as Anthropic; others cache long identical prefixes on their own.
+   */
+  cacheSystem?: boolean;
   /** Passed through as OpenRouter's `reasoning` parameter, e.g. `{ effort: 'low' }`. */
   reasoning?: Record<string, unknown>;
   timeoutMs?: number;
@@ -39,6 +44,7 @@ interface ApiResponse {
   choices?: { message?: { content?: string | null }; finish_reason?: string | null }[];
   usage?: {
     prompt_tokens?: number;
+    prompt_tokens_details?: { cached_tokens?: number };
     completion_tokens?: number;
     completion_tokens_details?: { reasoning_tokens?: number };
     cost?: number;
@@ -61,6 +67,7 @@ export class OpenRouterModel implements ChatModel {
       temperature: o.temperature ?? 0,
       maxTokens: o.maxTokens ?? 16384,
       reasoning: o.reasoning ?? null,
+      cacheSystem: o.cacheSystem ?? false,
     };
     this.fetch = o.fetch ?? fetch;
     this.sleep = o.sleep ?? (ms => new Promise(r => setTimeout(r, ms)));
@@ -70,7 +77,13 @@ export class OpenRouterModel implements ChatModel {
   body(req: ChatRequest): Record<string, unknown> {
     const b: Record<string, unknown> = {
       model: this.o.model,
-      messages: req.messages,
+      messages: this.o.cacheSystem
+        ? req.messages.map(m =>
+            m.role === 'system'
+              ? { role: m.role, content: [{ type: 'text', text: m.content, cache_control: { type: 'ephemeral' } }] }
+              : m,
+          )
+        : req.messages,
       temperature: this.o.temperature ?? 0,
       max_tokens: this.o.maxTokens ?? 16384,
       usage: { include: true },
@@ -143,6 +156,7 @@ export class OpenRouterModel implements ChatModel {
         promptTokens: r.usage?.prompt_tokens ?? 0,
         completionTokens: r.usage?.completion_tokens ?? 0,
         reasoningTokens: r.usage?.completion_tokens_details?.reasoning_tokens ?? 0,
+        cachedTokens: r.usage?.prompt_tokens_details?.cached_tokens ?? 0,
       },
       costUsd: cost,
       latencyMs,

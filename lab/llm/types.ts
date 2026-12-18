@@ -13,6 +13,8 @@ export interface Usage {
   promptTokens: number;
   completionTokens: number;
   reasoningTokens: number;
+  /** Prompt tokens served from the provider's prompt cache, if it reports them. */
+  cachedTokens?: number;
 }
 
 export interface Completion {
