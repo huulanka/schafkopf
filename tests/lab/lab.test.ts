@@ -61,7 +61,8 @@ describe('lab: answer parsing', () => {
   });
 });
 
-describe('lab: prompt', () => {
+// These play whole deals with Profi bots (Monte Carlo), which is slow on CI runners.
+describe('lab: prompt', { timeout: 60_000 }, () => {
   it('never shows a card the seat cannot know', async () => {
     let checked = 0;
     for (const [d, seed] of dealSeeds(7, 12).entries()) {
@@ -101,7 +102,7 @@ describe('lab: prompt', () => {
   });
 });
 
-describe('lab: spike runner', () => {
+describe('lab: spike runner', { timeout: 60_000 }, () => {
   it('plays every deal three ways and every deal replays from its log', async () => {
     const o = await runSpike({
       model: new RandomModel(1),
