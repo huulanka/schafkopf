@@ -17,5 +17,5 @@
     "noEmit": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["src", "tests", "scripts", "vite.config.ts", "vite.3d.config.ts", "vitest.e2e.config.ts"]
+  "include": ["src", "tests", "scripts", "lab", "vite.config.ts", "vite.3d.config.ts", "vitest.e2e.config.ts"]
 }
