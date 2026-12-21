@@ -3,7 +3,7 @@ import type { Card } from '../engine';
 import type { Look } from '../characters/types';
 import { Animator } from './figure/animate';
 import { buildFigure } from './figure/body';
-import { geweih, herrgottswinkel, standuhr, stammtischSchild } from './props/decor';
+import { geweih, herrgottswinkel, neonring, standuhr, stammtischSchild, wandlampe } from './props/decor';
 import { chair, stammtisch } from './props/furniture';
 import { kachelofen } from './props/stove';
 import { butzenfenster } from './props/window';
@@ -116,6 +116,8 @@ export const EXHIBITS: Exhibit[] = [
   { id: 'geweih', label: 'Hirschgeweih', group: 'Raum', make: () => geweih(M()) },
   { id: 'herrgottswinkel', label: 'Herrgottswinkel', group: 'Raum', make: () => herrgottswinkel(M()) },
   { id: 'standuhr', label: 'Standuhr', group: 'Raum', make: () => animated(standuhr(M())) },
+  { id: 'wandlampe', label: 'Wandlampe', group: 'Raum', make: () => wandlampe(M()) },
+  { id: 'neon', label: 'Neonring', group: 'Raum', make: () => neonring(M()) },
   { id: 'schild', label: 'Stammtisch-Schild', group: 'Raum', make: () => stammtischSchild(M()) },
   {
     id: 'holz-dielen',

@@ -9,17 +9,6 @@
     repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.2) 0 2px, transparent 2px 120px),
     repeating-linear-gradient(90deg, #3a1f0c 0, #4a2a12 40px, #3c210d 80px, #42250f 120px);
 }
-#app::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 10px;
-  background: repeating-linear-gradient(135deg, #fff 0 7px, var(--blue) 7px 14px);
-  opacity: 0.85;
-  z-index: 2;
-}
 #wand {
   position: absolute;
   inset: 0;
@@ -211,7 +200,7 @@ body.d3 .backs {
   padding: 10px 16px;
   border-radius: 10px;
   background: rgba(20, 10, 4, 0.88);
-  color: #f3d48a;
+  color: var(--gold);
   font-family: var(--kreide);
   text-align: center;
 }
@@ -295,117 +284,6 @@ body.d3 .sitz .krug {
   display: none;
 }
 
-/*
- * One design language over the 3D scene: dark glass panels with a thin brass edge, Alegreya for text,
- * Fraktur only for headlines, no glows. The paper props of the classic view (chalkboard, beer mat,
- * white speech bubbles) give way to it.
- */
-body.d3 {
-  --glas: rgba(22, 14, 8, 0.72);
-  --kante: rgba(226, 190, 120, 0.38);
-  --creme: #f3e6cc;
-}
-body.d3 #tafel,
-body.d3 #filz,
-body.d3 .blase,
-body.d3 #banner,
-body.d3 .sitz .name {
-  background: var(--glas);
-  border: 1px solid var(--kante);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  color: var(--creme);
-  text-shadow: none;
-}
-body.d3 #tafel {
-  border-radius: 10px;
-  font-family: Alegreya, serif;
-}
-body.d3 #protokoll {
-  background: var(--glas);
-  border: 1px solid var(--kante);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
-@media (min-width: 700px) {
-  /* In the tavern the slate keeps out of the scene: small, in the corner, see-through. */
-  body.d3 #tafel {
-    top: 64px;
-    left: 14px;
-    width: clamp(130px, 14vw, 180px);
-    padding: 6px 10px 8px;
-    font-size: 13px;
-  }
-  /* The reasons sit low in the right corner, narrow enough to leave the hand and the faces free. */
-  body.d3 #protokoll {
-    right: 14px;
-    bottom: 14px;
-    width: min(220px, 22vw);
-    max-height: 34vh;
-    font-size: 12.5px;
-  }
-}
-body.d3 #tafel h3 {
-  font-family: Alegreya, serif;
-  font-weight: 800;
-  color: var(--creme);
-  border-color: var(--kante);
-}
-body.d3 #filz {
-  width: auto;
-  min-width: 150px;
-  height: auto;
-  aspect-ratio: auto;
-  border-radius: 10px;
-  padding: 10px 14px;
-}
-body.d3 #filz::before,
-body.d3 #filz::after {
-  display: none;
-}
-body.d3 #filz .in {
-  width: auto;
-  max-height: none;
-  color: var(--creme);
-}
-body.d3 #filz b {
-  color: #f1c66b;
-}
-body.d3 .blase {
-  border-radius: 10px;
-  font-weight: 600;
-}
-body.d3 .blase::after {
-  background: var(--glas);
-  border: 1px solid var(--kante);
-  border-width: 0 0 1px 1px;
-}
-body.d3 #banner {
-  padding: 12px 28px 14px;
-  border-radius: 12px;
-  font-size: clamp(26px, 4vw, 46px);
-  color: #f1c66b;
-}
-body.d3 #banner small {
-  color: var(--creme);
-}
-body.d3 .sitz .name {
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-size: 14px;
-}
-body.d3 .sitz .titel,
-body.d3 .sitz .info {
-  color: rgba(243, 230, 204, 0.75);
-  text-shadow: 0 1px 2px #000;
-}
-/* Resi's speech bubble opens to her right: her card goes to the left. */
-body.d3 #s2 .gespielt {
-  left: auto;
-  right: calc(100% + 8px);
-}
-
 /* The Atelier (?ansicht=atelier): look-dev view over the whole page. */
 #atelier {
   position: fixed;
@@ -433,13 +311,13 @@ body.d3 #s2 .gespielt {
   border: 1px solid rgba(243, 212, 138, 0.3);
   border-radius: 6px;
   background: rgba(20, 10, 4, 0.7);
-  color: #f3d48a;
+  color: var(--gold);
   font: 13px/1.3 var(--kreide, serif);
   text-align: left;
   cursor: pointer;
 }
 #atelier .atelier-list button.on {
-  background: #f3d48a;
+  background: var(--gold);
   color: #2a1608;
 }
 #atelier .atelier-caption {
@@ -448,7 +326,7 @@ body.d3 #s2 .gespielt {
   bottom: 14px;
   transform: translateX(-50%);
   margin: 0;
-  color: #f3d48a;
+  color: var(--gold);
   font: 15px var(--kreide, serif);
   text-shadow: 0 1px 3px #000;
 }

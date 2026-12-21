@@ -39,6 +39,7 @@
     "lab:validate": "tsx lab/eval/validate.ts",
     "screenshots": "tsx scripts/screenshots.ts",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "measure:3d": "tsx scripts/measure-3d.ts",
     "e2e": "vitest run -c vitest.e2e.config.ts"
   },
   "devDependencies": {

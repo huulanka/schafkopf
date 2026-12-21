@@ -10,21 +10,10 @@ export const HERRGOTTSWINKEL = `<svg viewBox="0 0 80 100" aria-hidden="true"><pa
 <path d="M40 22v26M33 22h14" stroke="#e9c46a" stroke-width="2"/><circle cx="40" cy="20" r="3" fill="#e9c46a"/>
 <path d="M14 72h52" stroke="#6b4220" stroke-width="5"/><path d="M22 70q-4-10 2-14 6 4 2 14M56 70q-4-10 2-14 6 4 2 14" fill="#3f8f2f"/><circle cx="24" cy="58" r="2" fill="#c8102e"/><circle cx="58" cy="58" r="2" fill="#e9b923"/></svg>`;
 
-export function fenster(night: boolean): string {
-  const sky = night
-    ? `<rect width="70" height="90" fill="#0e1a33"/><circle cx="48" cy="22" r="8" fill="#f6efd0"/><circle cx="51" cy="20" r="7" fill="#0e1a33"/>${[
-        [12, 14],
-        [24, 30],
-        [58, 48],
-        [16, 52],
-        [40, 12],
-      ]
-        .map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".9" fill="#fff"/>`)
-        .join('')}<path d="M0 74Q20 64 40 72T70 68V90H0Z" fill="#0a1222"/>`
-    : `<rect width="70" height="90" fill="#9cc8ee"/><circle cx="52" cy="20" r="7" fill="#fff3b0"/><path d="M8 26q6-6 12 0 6-4 10 2H8z" fill="#fff"/><path d="M0 70Q20 58 40 66T70 60V90H0Z" fill="#5d9a4a"/><path d="M36 64l6-14 6 14z" fill="#e8e8e8"/><path d="M40 52h4v-8h-4z" fill="#b3122a"/>`;
-  return `<svg viewBox="0 0 70 90" aria-hidden="true">${sky}<path d="M35 0V90M0 45H70" stroke="#5a3415" stroke-width="5"/><rect x="2" y="2" width="66" height="86" fill="none" stroke="#5a3415" stroke-width="5"/>
-<path d="M-6 0Q8 40 2 90L-6 90Z M76 0Q62 40 68 90L76 90Z" fill="#b3122a" opacity=".9"/><path d="M-6 0Q8 40 2 90M76 0Q62 40 68 90" stroke="#fff" stroke-width="1" stroke-dasharray="3 3" fill="none" opacity=".5"/></svg>`;
-}
+/** The window of the classic table: the same sunset over the Alps as in the 3D room. */
+export const FENSTER = `<svg viewBox="0 0 70 90" aria-hidden="true"><rect width="70" height="90" fill="url(#abendhimmel)"/><circle cx="46" cy="58" r="9" fill="#ffd27a"/>
+<path d="M0 68 12 56 22 64 36 50 50 66 60 58 70 66V90H0Z" fill="#8a2f68"/><path d="M0 80 16 68 30 78 48 66 70 80V90H0Z" fill="#2c1440"/>
+<path d="M35 0V90M0 45H70" stroke="#4a2420" stroke-width="5"/><rect x="2" y="2" width="66" height="86" fill="none" stroke="#4a2420" stroke-width="5"/></svg>`;
 
 export const LAMPE = `<svg viewBox="0 0 120 90" aria-hidden="true"><path d="M60 0V30" stroke="#2a1a0c" stroke-width="2"/><path d="M28 60Q30 34 60 30Q90 34 92 60Z" fill="#3a4a2a" stroke="#1a220f" stroke-width="2"/>
 <path d="M28 60H92" stroke="#e9b923" stroke-width="3"/><ellipse cx="60" cy="62" rx="16" ry="5" fill="#fff3c0" class="birne"/></svg>`;

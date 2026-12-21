@@ -41,7 +41,9 @@ export function roomEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
   };
   // The lamp over the table, the window at the back left, the stove's glow on the right.
   panel(PAL.lamp, 14, 0.6, 0.6, [0, 2.6, 0], [Math.PI / 2, 0, 0]);
-  panel(PAL.dusk, 2.2, 1.1, 1.2, [-1.5, 1.75, -3.4], [0, 0, 0]);
+  panel(PAL.skyMid, 5, 1.2, 0.7, [-1.3, 2.0, -3.4], [0, 0, 0]);
+  panel(PAL.skyLow, 9, 1.2, 0.5, [-1.3, 1.4, -3.4], [0, 0, 0]);
+  panel(PAL.neon, 7, 0.8, 0.2, [0, 2.3, -3.4], [0, 0, 0]);
   panel(PAL.ember, 3, 0.8, 0.5, [3.4, 0.6, 1], [0, -Math.PI / 2, 0]);
   // The lit table top below the lamp bounces warm light up.
   panel(PAL.woodLight, 1.6, 1.5, 1.5, [0, 0.78, 0], [-Math.PI / 2, 0, 0]);

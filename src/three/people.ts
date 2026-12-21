@@ -180,6 +180,11 @@ export class People {
     return this.sitters.some(x => x?.anim.busy);
   }
 
+  /** True while somebody's lips move. */
+  get talking(): boolean {
+    return this.sitters.some(x => x?.anim.talking);
+  }
+
   update(dt: number): void {
     for (const [s, p] of this.sitters.entries()) {
       if (!p) continue;

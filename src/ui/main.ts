@@ -2,7 +2,7 @@ import '../styles/index.css';
 import { SEATS } from '../engine';
 import { CARD_DEFS, cardSVG } from '../art/cards';
 import { PORTRAIT_DEFS } from '../art/portraits';
-import { GEWEIH, HERRGOTTSWINKEL, fenster } from '../art/props';
+import { FENSTER, GEWEIH, HERRGOTTSWINKEL } from '../art/props';
 import { $, setSpeed, sleep } from './dom';
 import { S, SPEED, PARAMS, saveSettings } from './state';
 import { SND, ambience } from './sound';
@@ -40,8 +40,7 @@ import { activeTour, chooseFormat, resumeTour, tourChars, tourMenu } from './tur
 
 function decorate(): void {
   $('#defs defs').innerHTML = CARD_DEFS + PORTRAIT_DEFS;
-  const h = new Date().getHours();
-  $('#fenster').innerHTML = fenster(h < 7 || h >= 19);
+  $('#fenster').innerHTML = FENSTER;
   $('#geweih').innerHTML = GEWEIH;
   $('#herrgott').innerHTML = HERRGOTTSWINKEL;
 }

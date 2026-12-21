@@ -19,6 +19,14 @@ export { createAtelier } from './atelier';
 serveFigureJobs();
 setWorkerScript(import.meta.url);
 
+/** Milliseconds between two pictures while something moves (also on 120 Hz screens), and while the table is still. */
+const FULL = 1000 / 60;
+const STILL = 1000 / 15;
+/** A still table for people who asked for less motion: only the figures' small life goes on. */
+const CALM = 1000 / 10;
+/** Most pixels drawn per frame and tier: a 5K screen does not get a picture four times as dear. */
+const MAX_PIXELS = { hoch: 6e6, mittel: 1.8e6 } as const;
+
 /** Share of the loading bar for the room; the Originale fill the rest. */
 const ROOM_SHARE = 0.45;
 
@@ -30,11 +38,10 @@ const ROOM_SHARE = 0.45;
 export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: TavernOptions): Tavern => {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   const hoch = opts.quality === 'hoch';
-  let ratio = Math.min(window.devicePixelRatio, 1.5);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const minRatio = hoch ? 1 : 0.75;
-  renderer.setPixelRatio(ratio);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.95;
+  /** The highest ratio this machine has kept up with; the real one also depends on the size of the window. */
+  let ratioCap = hoch ? 2 : 1.25;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   // Shadows are only redrawn while something moves: most of the time the table is still.
@@ -87,6 +94,8 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
   const resize = () => {
     const w = canvas.clientWidth || window.innerWidth;
     const h = canvas.clientHeight || window.innerHeight;
+    const fits = Math.sqrt(MAX_PIXELS[opts.quality] / Math.max(1, w * h));
+    renderer.setPixelRatio(Math.max(minRatio, Math.min(window.devicePixelRatio, ratioCap, fits)));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const f = framing();
@@ -118,13 +127,13 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
     mouse.set(e.clientX / window.innerWidth - 0.5, e.clientY / window.innerHeight - 0.5);
   window.addEventListener('pointermove', onMove);
 
-  // If the machine can't keep up, render fewer pixels rather than stutter.
+  // If the machine can't keep up while something moves, draw fewer pixels rather than stutter.
   let slow = 0;
-  const watchSpeed = (dt: number) => {
-    slow = dt > 1 / 45 ? slow + 1 : Math.max(0, slow - 2);
-    if (slow > 60 && ratio > minRatio) {
-      ratio = Math.max(minRatio, ratio - 0.25);
-      renderer.setPixelRatio(ratio);
+  const watchSpeed = (gap: number) => {
+    slow = gap > 1000 / 40 ? slow + 1 : Math.max(0, slow - 2);
+    const ratio = renderer.getPixelRatio();
+    if (slow > 45 && ratio > minRatio) {
+      ratioCap = Math.max(minRatio, ratio - 0.25);
       resize();
       slow = 0;
     }
@@ -132,48 +141,70 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
 
   const t0 = performance.now();
   let last = t0;
+  /** When the last picture was drawn, and until when the table counts as moving. */
+  let drawn = t0;
+  let awakeUntil = 0;
+  let wasAwake = false;
   let intro = 0;
-  let frameNo = 0;
+
+  /** Draws one picture of the room, `dt` seconds after the one before. */
+  const draw = (now: number, dt: number, moving: boolean) => {
+    const t = (now - t0) / 1000;
+    renderer.shadowMap.needsUpdate = moving || people.busy || shadowFrames-- > 0;
+    room!.update(calm ? 0 : t);
+    people.holding(cards.fanSizes);
+    people.update(dt);
+    // Opening shot: from the doorway in to the table.
+    const k = easeInOut(Math.min(1, intro));
+    intro += dt / 1.6;
+    const start = pose.pos.clone().add(new THREE.Vector3(0.9, 0.5, 1.6));
+    camera.position.lerpVectors(start, pose.pos, k);
+    if (!calm) {
+      camera.position.x += Math.sin(t * 0.21) * 0.012 + mouseNow.x * 0.07;
+      camera.position.y += Math.sin(t * 0.17) * 0.007 - mouseNow.y * 0.04;
+    }
+    if (shakeAmp > 0.001) {
+      camera.position.x += (Math.random() - 0.5) * 0.018 * shakeAmp;
+      camera.position.y += (Math.random() - 0.5) * 0.012 * shakeAmp;
+      shakeAmp *= Math.exp(-dt * 9);
+    }
+    const look = pose.look.clone();
+    const fov = pose.fov * director.apply(dt, camera.position, look);
+    if (fov !== camera.fov) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+    camera.lookAt(look);
+    post!.render();
+  };
+
   const frame = () => {
     if (disposed) return;
     const now = performance.now();
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
-    const t = (now - t0) / 1000;
     const moving = tw.busy || hops.busy || director.busy;
     tw.update(now);
     hops.update(dt);
-    // On the lighter setting, a still table is drawn at half rate to save battery and heat.
-    const skip = !hoch && !moving && shakeAmp < 0.001 && intro >= 1 && (frameNo++ & 1) === 1;
-    if (!document.hidden && room && post && !skip) {
-      renderer.shadowMap.needsUpdate = moving || people.busy || shadowFrames-- > 0;
-      room.update(t, dt);
-      people.holding(cards.fanSizes);
-      people.update(dt);
+    if (!document.hidden) {
       mouseNow.lerp(mouse, 1 - Math.exp(-dt * 3));
-      // Opening shot: from the doorway in to the table.
-      const k = easeInOut(Math.min(1, intro));
-      intro += dt / 1.6;
-      const start = pose.pos.clone().add(new THREE.Vector3(0.9, 0.5, 1.6));
-      camera.position.lerpVectors(start, pose.pos, k);
-      camera.position.x += Math.sin(t * 0.21) * 0.012 + mouseNow.x * 0.07;
-      camera.position.y += Math.sin(t * 0.17) * 0.007 - mouseNow.y * 0.04;
-      if (shakeAmp > 0.001) {
-        camera.position.x += (Math.random() - 0.5) * 0.018 * shakeAmp;
-        camera.position.y += (Math.random() - 0.5) * 0.012 * shakeAmp;
-        shakeAmp *= Math.exp(-dt * 9);
+      if (room && post) {
+        // Full speed only while there is something to see; then a moment longer, until everything has settled.
+        const steering = !calm && mouseNow.distanceToSquared(mouse) > 1e-5;
+        if (moving || people.busy || steering || intro < 1 || shakeAmp > 0.001 || shadowFrames > 0)
+          awakeUntil = now + 500;
+        const awake = now < awakeUntil;
+        const gap = now - drawn;
+        // Half a screen refresh of slack, so 60 Hz never slips to every second frame.
+        if (awake !== wasAwake || gap > (awake ? FULL : people.talking ? FULL * 2 : calm ? CALM : STILL) - 5) {
+          drawn = now;
+          draw(now, Math.min(0.1, gap / 1000), moving);
+          if (awake && wasAwake) watchSpeed(gap);
+          wasAwake = awake;
+        }
       }
-      const look = pose.look.clone();
-      const fov = pose.fov * director.apply(dt, camera.position, look);
-      if (fov !== camera.fov) {
-        camera.fov = fov;
-        camera.updateProjectionMatrix();
-      }
-      camera.lookAt(look);
-      post.render();
-      watchSpeed(dt);
+      hand?.update(dt, mouseNow);
     }
-    if (!document.hidden) hand?.update(dt, mouseNow);
     // Keep tweens running (and the game going) while the tab is in the background.
     if (document.hidden) setTimeout(frame, 50);
     else requestAnimationFrame(frame);
@@ -196,10 +227,10 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
     post = createPost(renderer, room.scene, camera, opts.quality);
     resize();
     // Compile shaders before the first visible frame to avoid a stutter.
-    await renderer.compileAsync(room.scene, camera);
+    await post.compile();
     cards.preload(fullDeck());
     if (import.meta.env.DEV)
-      Object.assign(window, { __tavern: { renderer, camera, scene: room.scene, cards, people, pose, hand } });
+      Object.assign(window, { __tavern: { renderer, camera, scene: room.scene, cards, people, pose, hand, post } });
     frame();
   })();
 

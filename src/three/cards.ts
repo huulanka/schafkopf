@@ -212,13 +212,9 @@ export class CardTable {
     front.position.z = 0.0004;
     back.position.z = -0.0004;
     back.rotation.y = Math.PI;
+    // The edge is the biggest of the three sheets: its shadow is the card's.
     edge.castShadow = true;
-    group.add(edge);
-    for (const m of [front, back]) {
-      m.castShadow = true;
-      m.receiveShadow = true;
-      group.add(m);
-    }
+    group.add(edge, front, back);
     this.root.add(group);
     return { group, front, card: null };
   }
@@ -303,7 +299,7 @@ export class CardTable {
     const n = this.trick.length;
     this.trick.forEach((o, i) => {
       const m = o.front.material as THREE.MeshBasicMaterial;
-      if (m.isMeshBasicMaterial && m.map) m.color.set(i === n - 1 ? FACE_TINT : '#bfb6a8');
+      if (m.isMeshBasicMaterial && m.map) m.color.set(i === n - 1 ? FACE_TINT : '#ddd5c6');
     });
     const last = this.trick[n - 1];
     if (!last) {

@@ -36,8 +36,6 @@ export const createAtelier: CreateAtelier = (host, opts) => {
   const EXHIBITS: Exhibit[] = [...(opts.figures ?? []).map(f => figureExhibit(f.id, f.label, f.look)), ...BASE];
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.95;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
@@ -108,6 +106,8 @@ export const createAtelier: CreateAtelier = (host, opts) => {
   all.onclick = () => select(null);
   list.appendChild(all);
 
+  const post = createPost(renderer, scene, camera, 'hoch');
+
   const ready = (async () => {
     let i = 0;
     for (const ex of EXHIBITS) {
@@ -153,10 +153,9 @@ export const createAtelier: CreateAtelier = (host, opts) => {
       opts.progress?.(i / EXHIBITS.length);
     }
     select(stands.find(s => s.ex.id === params.get('stueck')) ?? null);
-    await renderer.compileAsync(scene, camera);
+    await post.compile();
   })();
 
-  const post = createPost(renderer, scene, camera, 'hoch');
   const resize = () => {
     const w = canvas.clientWidth || window.innerWidth;
     const h = canvas.clientHeight || window.innerHeight;
