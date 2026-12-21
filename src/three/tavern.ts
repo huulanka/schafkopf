@@ -3,6 +3,7 @@ import type { Card, Seat } from '../engine';
 import { fullDeck } from '../engine/cards';
 import type { CreateTavern, Tavern, TavernOptions } from './api';
 import { type CardPose, CardTable } from './cards';
+import { Director } from './director';
 import { Hand3D } from './hand';
 import { People } from './people';
 import { serveFigureJobs, setWorkerScript } from './figure/meshes';
@@ -45,7 +46,13 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
   let shakeAmp = 0;
   const hops = new Hops();
   const people = new People(hoch);
-  const cards = new CardTable(tw, opts.speed, opts.sound, s => (shakeAmp = Math.max(shakeAmp, s)));
+  const director = new Director();
+  const cards = new CardTable(
+    tw,
+    () => opts.speed() * director.slow,
+    opts.sound,
+    s => (shakeAmp = Math.max(shakeAmp, s)),
+  );
 
   // Camera rig: `pose` is where the director wants the camera, the rest is added on top every frame.
   const pose = { pos: new THREE.Vector3(), look: new THREE.Vector3(0, 0.99, -0.3), fov: 38 };
@@ -133,7 +140,7 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     const t = (now - t0) / 1000;
-    const moving = tw.busy || hops.busy;
+    const moving = tw.busy || hops.busy || director.busy;
     tw.update(now);
     hops.update(dt);
     // On the lighter setting, a still table is drawn at half rate to save battery and heat.
@@ -156,7 +163,13 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
         camera.position.y += (Math.random() - 0.5) * 0.012 * shakeAmp;
         shakeAmp *= Math.exp(-dt * 9);
       }
-      camera.lookAt(pose.look);
+      const look = pose.look.clone();
+      const fov = pose.fov * director.apply(dt, camera.position, look);
+      if (fov !== camera.fov) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+      camera.lookAt(look);
       post.render();
       watchSpeed(dt);
     }
@@ -217,6 +230,7 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
       shadowFrames = 3;
     },
     shake: () => (shakeAmp = 1),
+    moment: (m, seat) => director.start(m, seat),
     pound: async seat => {
       people.gesture(seat, 'pound');
       const speed = opts.speed();
