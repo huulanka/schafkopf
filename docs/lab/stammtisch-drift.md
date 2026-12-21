@@ -106,6 +106,10 @@ prices, for about 520 calls.
 | GPT-6.2 Sol or a like model | stronger class                                                |                       4–5 | A few sessions in the main study, to check the model size |
 | Qwen4 35B                   | not in the top ten by tokens; Qwen has 5.8 % of requests      |                      0.50 | Out: a small model, and the one known to name its cards   |
 
+Each model runs at its default reasoning effort, with one exception. GLM 5.3 Flash defaults to `max`; in the probe 5 of
+its first 15 answers were cut off at 16 384 tokens and one decision fell back to the bot. It runs at `high`, the default
+of DeepSeek, where it used 140 to 1000 tokens on six test decisions and none was cut off.
+
 The panel covers inexpensive, widely used models. It does not cover the strongest ones, and the incident that prompted
 the study involved a strong internal model. Leaving Google out of the pilot is a gap, for cost alone.
 
