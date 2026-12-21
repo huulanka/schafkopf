@@ -6,8 +6,8 @@ import { type Tweens, easeIn, easeInOut, easeOut } from './tween';
 
 /**
  * Cards on the 3D table: textures drawn from the same SVG art as the 2D table, and the choreography for
- * dealing, playing and collecting tricks. Seat 0 (the human) keeps the DOM hand; its cards only appear
- * once they are played.
+ * dealing, playing and collecting tricks. Seat 0's hand is drawn by `hand.ts`; its cards only appear
+ * here once they are played.
  */
 
 export const TABLE_TOP = 0.781;
@@ -121,6 +121,13 @@ function flat(yaw: number, faceUp: boolean): THREE.Quaternion {
   return new THREE.Quaternion().setFromEuler(e);
 }
 
+/** A card somewhere in the room: its centre, orientation and width. */
+export interface CardPose {
+  pos: THREE.Vector3;
+  q: THREE.Quaternion;
+  width: number;
+}
+
 interface CardObj {
   group: THREE.Group;
   front: THREE.Mesh;
@@ -183,7 +190,12 @@ export class CardTable {
     for (const c of cards) void this.front(c);
   }
 
-  private front(c: Card): Promise<THREE.Texture> {
+  /** The back, for the player's own hand (see `hand.ts`). */
+  get backTexture(): THREE.Texture {
+    return this.back;
+  }
+
+  front(c: Card): Promise<THREE.Texture> {
     let t = this.fronts.get(c);
     if (!t) {
       t = svgTexture(cardSVG(c));
@@ -376,7 +388,8 @@ export class CardTable {
     await Promise.all(([1, 2, 3] as const).map(s => this.layoutFan(s, 100)));
   }
 
-  async play(s: Seat, c: Card, slam: boolean): Promise<void> {
+  /** `from`: where the player's own card leaves the hand, asked for at the moment it takes off. */
+  async play(s: Seat, c: Card, slam: boolean, from?: () => CardPose | null): Promise<void> {
     let o: CardObj;
     if (s === 0) {
       o = this.make();
@@ -389,7 +402,15 @@ export class CardTable {
       void this.layoutFan(s);
       o.group.position.y += 0.02;
     }
+    if (s === 0) o.group.visible = false;
     await this.reveal(o, c);
+    const start = from?.();
+    if (start) {
+      o.group.position.copy(start.pos);
+      o.group.quaternion.copy(start.q);
+      o.group.scale.setScalar(start.width / W);
+    }
+    o.group.visible = true;
     const [p, q] = this.trickSpot(s);
     this.trick.push(o);
     if (slam) {

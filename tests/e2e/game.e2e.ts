@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
 import { preview, type PreviewServer } from 'vite';
 
-const PORT = 4181;
+const PORT = Number(process.env.E2E_PORT ?? 4181);
 const BASE = `http://localhost:${PORT}`;
 
 let server: PreviewServer;
@@ -95,6 +95,12 @@ describe('3D tavern', () => {
     await p.waitForFunction(() => document.body.classList.contains('d3'), null, { timeout: 110_000 });
     await p.waitForTimeout(3000);
     expect(await p.locator('canvas#szene').count()).toBe(1);
+    // The own hand is drawn in 3D, while its DOM cards stay there for clicks, keys and screen readers.
+    await p.click('[data-v="spielen"]');
+    await p.waitForFunction(() => document.querySelectorAll('#hand .card').length >= 4, null, { timeout: 60_000 });
+    await p.waitForFunction(() => document.body.classList.contains('hand3d'));
+    expect(await p.locator('canvas#handszene').count()).toBe(1);
+    expect(await p.locator('#hand .card').first().getAttribute('aria-label')).toBeTruthy();
     // WebGL warnings from the software renderer are fine; real errors are not.
     expect(errors.filter(e => !/GPU stall|WebGL|swiftshader/i.test(e))).toEqual([]);
     await ctx.close();
@@ -116,7 +122,8 @@ describe('online table', () => {
     expect(link).toMatch(/#tisch=[a-z0-9]+/);
 
     const guest = await page(ctx, errors);
-    await guest.goto(link);
+    // The link does not carry the view; the default would build the 3D tavern in software here.
+    await guest.goto(link.replace('?', '?ansicht=klassisch&'));
     await guest.fill('#online-name', 'Gast');
     await guest.click('[data-v="los"]');
     await host.waitForFunction(() => document.getElementById('online-sitze')?.textContent?.includes('Gast'));

@@ -10,6 +10,21 @@ export type Quality = 'hoch' | 'mittel';
 export type Sound = 'karte' | 'knall' | 'stich';
 export type Gesture = 'play' | 'slam' | 'wave' | 'hit' | 'drink' | 'cheer' | 'pound';
 
+/** Where one card of the player's hand is on the screen, read from the DOM hand every frame. */
+export interface HandSpot {
+  card: Card;
+  /** Centre and width in CSS pixels, roll in radians (clockwise). */
+  x: number;
+  y: number;
+  w: number;
+  roll: number;
+  /** Above the other cards (hovered, focused or dragged). */
+  top: boolean;
+  /** Marked as legal / greyed out as not allowed. */
+  glow: boolean;
+  dim: boolean;
+}
+
 export interface TavernOptions {
   /** @deprecated Unused: the tavern has no asset files any more, everything is built in code. */
   assets: string;
@@ -17,6 +32,11 @@ export interface TavernOptions {
   speed: () => number;
   quality: Quality;
   sound: (s: Sound) => void;
+  /**
+   * The player's own hand: its canvas, and where the cards are right now (null: the DOM shows the hand itself,
+   * as on upright phones).
+   */
+  hand?: { canvas: HTMLCanvasElement; spots: () => readonly HandSpot[] | null };
   /** Loading progress between 0 and 1. */
   progress?: (p: number) => void;
 }

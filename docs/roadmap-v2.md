@@ -177,9 +177,16 @@ knocking, Kontra and Re, the occasional wave after a trick. (First with Quaterni
 - Opponents hold their cards; the 3D tavern is the default on computers with enough power (#22).
 - Around it: browser tests in CI (#18) and bidding thresholds tuned by duels (#19).
 
-### 4.4 Next
+### 4.4 The player's own hand in 3D: done
 
-A 3D hand for the player and the camera director's cinematic moments.
+`three/hand.ts` draws the hand on its own small canvas, at full resolution and only when something moves. The DOM hand
+stays as an invisible layer that takes clicks, drags, keys and screen readers; the 3D cards follow it every frame. New
+cards turn over when they are picked up, moved cards tilt, and a played card flies to the table from exactly where it
+was let go. Upright phones and the classic table keep the flat hand.
+
+### 4.5 Next
+
+The camera director's cinematic moments.
 
 ## Order of work
 
