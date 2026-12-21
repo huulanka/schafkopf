@@ -433,3 +433,155 @@
 .online-sitze small {
   font-size: 12px;
 }
+
+/* ---- Replay of the last deal: open hands around the trick ---- */
+.rp-tisch {
+  --cw: clamp(34px, 5vw, 50px);
+  --ch: calc(var(--cw) * 1.6);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  grid-template-areas: '. oben .' 'links stich rechts' '. unten .';
+  gap: 6px 14px;
+  align-items: center;
+  justify-items: center;
+}
+#dlg .rp-sitz h3 {
+  margin: 0 0 2px;
+  font-size: 17px;
+  text-align: center;
+}
+.rp-sitz h3 small {
+  opacity: 0.75;
+}
+.rp-s0 .rp-hand {
+  margin-top: 8px;
+}
+.rp-s0 {
+  grid-area: unten;
+}
+.rp-s1 {
+  grid-area: links;
+}
+.rp-s2 {
+  grid-area: oben;
+}
+.rp-s3 {
+  grid-area: rechts;
+}
+.rp-hand {
+  display: flex;
+  justify-content: center;
+  min-height: var(--ch);
+}
+.rp-hand .card + .card {
+  margin-left: calc(var(--cw) * -0.42);
+}
+.rp-s0 .rp-hand .card + .card {
+  margin-left: 2px;
+}
+.rp-hand .card.besser {
+  transform: translateY(-8px);
+  filter: drop-shadow(0 0 7px #ffe08a) drop-shadow(0 3px 4px #0008);
+}
+.rp-stich {
+  grid-area: stich;
+  display: grid;
+  grid-template-columns: repeat(3, var(--cw));
+  grid-template-rows: repeat(3, calc(var(--ch) * 0.6));
+  gap: 2px;
+}
+.rp-k0 {
+  position: relative;
+  z-index: 1;
+  grid-area: 2 / 2 / 4 / 3;
+  align-self: end;
+}
+.rp-k1 {
+  grid-area: 1 / 1 / 4 / 2;
+  align-self: center;
+}
+.rp-k2 {
+  grid-area: 1 / 2 / 3 / 3;
+}
+.rp-k3 {
+  grid-area: 1 / 3 / 4 / 4;
+  align-self: center;
+}
+.rp-stich .card.sticht {
+  filter: drop-shadow(0 0 7px #ffe08a) drop-shadow(0 3px 4px #0008);
+}
+#dlg .rp-text {
+  margin: 8px 0 0;
+  min-height: 1.5em;
+  text-align: center;
+  max-width: none;
+}
+#dlg .rp-wirt {
+  margin: 4px auto 6px;
+  min-height: 3em;
+  padding: 4px 10px;
+  border-left: 5px solid transparent;
+}
+#dlg .rp-wirt.gut,
+.rp-zug.gut {
+  border-color: #6fbf5b;
+}
+#dlg .rp-wirt.ok,
+.rp-zug.ok {
+  border-color: #e9b923;
+}
+#dlg .rp-wirt.fehler,
+.rp-zug.fehler {
+  border-color: #e4576a;
+}
+.rp-leiste {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.rp-leiste input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  accent-color: #c9a35a;
+}
+.rp-leiste .bt {
+  min-width: 52px;
+  min-height: 44px;
+}
+.rp-liste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rp-zug {
+  min-height: 40px;
+  padding: 4px 10px;
+  border: 2px solid #ffffff44;
+  border-radius: 8px;
+  background: #0003;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+}
+.rp-zug[aria-current] {
+  background: #e9b92333;
+}
+.nur-vorlesen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-width: 640px) {
+  .rp-tisch {
+    --cw: 38px;
+    grid-template-columns: 1fr;
+    grid-template-areas: 'oben' 'links' 'rechts' 'stich' 'unten';
+  }
+  .rp-hand .card + .card,
+  .rp-s0 .rp-hand .card + .card {
+    margin-left: -4px;
+  }
+}

@@ -74,8 +74,11 @@ _„Kennst di aus mit Schafkopf?“_ and offers the beginner path.
 
 ### 1.5 Replay and analysis
 
+_Status: done for the local table and the host of an online table. Guests have no action log yet._
+
 Built on the action log: step through every trick of the last game, see all hands, and let the trainer show the better
-move. The groundwork for shareable online replays.
+move. It judges each decision only from what the player knew at that moment, although the replay shows all cards. Opened
+from the settlement or the menu. The groundwork for shareable online replays.
 
 ## Stage 2 – Online with friends
 
@@ -167,7 +170,14 @@ knocking, Kontra and Re, the occasional wave after a trick. (First with Quaterni
 - Camera at seated eye level from the player's chair; played cards lean up towards it, large and unlit, the
   newest one lit up. GTAO, soft lamp shadows and a subsurface-like skin falloff on _hoch_.
 
-### 4.3 Next
+### 4.3 A livelier table: done
+
+- Figures come from a cache or a worker, so the Originale sit down in 2–4 s instead of 9 s (#20).
+- They drink from their own glasses, and a rare big moment gets the table pounded (#21).
+- Opponents hold their cards; the 3D tavern is the default on computers with enough power (#22).
+- Around it: browser tests in CI (#18) and bidding thresholds tuned by duels (#19).
+
+### 4.4 Next
 
 A 3D hand for the player and the camera director's cinematic moments.
 

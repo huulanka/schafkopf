@@ -251,7 +251,7 @@ export async function stammtischDialog(): Promise<string[]> {
 }
 
 /** `tour`: a short description of a running tournament, which the play button then continues. */
-export function menuHTML(inGame: boolean, tour?: string, resumed = false): string {
+export function menuHTML(inGame: boolean, tour?: string, resumed = false, replay = false): string {
   const names = S.table.map(id => byId(id).name).join(', ');
   return `<h2>${inGame ? 'Menü' : "Griaß di im Gold'nen Ochsn!"}</h2>
 ${inGame ? '' : `<div class="start-karten">${(['EO', 'GO', 'HO', 'SO', 'HA'] as const).map((c, i) => `<div class="card" style="--r:${(i - 2) * 9}deg">${cardSVG(c)}</div>`).join('')}</div>`}
@@ -260,6 +260,7 @@ ${inGame ? '' : `<div class="start-karten">${(['EO', 'GO', 'HO', 'SO', 'HA'] as 
 <button class="bt gruen" type="button" data-v="schule">Schafkopf-Schule<small>Lektionen, Übungen, Trainer</small></button>
 <button class="bt blau" type="button" data-v="online">Mit Freind spuin<small>Tisch aufmacha, Link schicka – online</small></button>
 <button class="bt rot" type="button" data-v="turnier">Preisschafkopf<small>${tour ? 'Rangliste, Turnier aufgebn' : 'Turnier mit 24 Leit um Punkte und Preise'}</small></button>
+${replay ? '<button class="bt grau" type="button" data-v="replay">Letztes Spiel oschaun<small>Zug für Zug, mit offene Kartn</small></button>' : ''}
 <button class="bt grau" type="button" data-v="stammtisch">Stammtisch wählen<small>Sechs Originale zur Auswahl</small></button>
 <button class="bt grau" type="button" data-v="statistik">Statistik<small>Gewinnquoten und Lernkurve</small></button>
 <button class="bt grau" type="button" data-v="einst">Einstellungen<small>Tarif, Spiele, Trainer, Ton</small></button>

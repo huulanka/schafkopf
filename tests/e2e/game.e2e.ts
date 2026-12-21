@@ -47,6 +47,31 @@ describe('classic table', () => {
     await ctx.close();
   });
 
+  it('replays the finished deal up to the last trick', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const errors: string[] = [];
+    const p = await page(ctx, errors);
+    await p.goto(`${BASE}/?ansicht=klassisch&seed=11&autoplay=1&tempo=schnell`);
+    await p.click('#dlg.an [data-v="replay"]', { timeout: 90_000 });
+    // All hands are open at the start, and every one of the player's decisions gets a verdict.
+    expect(await p.locator('.rp-hand .card').count()).toBe(32);
+    await p.waitForFunction(() => {
+      const own = [...document.querySelectorAll('#rp-liste .rp-zug')];
+      return own.length > 0 && own.every(b => b.matches('.gut, .ok, .fehler'));
+    });
+    await p.keyboard.press('ArrowRight');
+    expect(await p.inputValue('#rp-pos')).toBe('1');
+    await p.keyboard.press('End');
+    expect(await p.locator('.rp-hand .card').count()).toBe(0);
+    expect(await p.locator('.rp-stich .card').count()).toBe(4);
+    expect(await p.textContent('#rp-text')).toMatch(/^Stich 8: .*Da Stich ghert/);
+    // Closing it leads back to the settlement, from where the evening goes on.
+    await p.click('#dlg [data-v="ok"]');
+    await p.waitForSelector('#dlg.an [data-v="weiter"]');
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+
   it('shows the welcome menu and the school', async () => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     const errors: string[] = [];
