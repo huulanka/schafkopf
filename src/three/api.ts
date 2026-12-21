@@ -8,6 +8,8 @@ import type { Look, Mood } from '../characters/types';
 
 export type Quality = 'hoch' | 'mittel';
 export type Sound = 'karte' | 'knall' | 'stich';
+/** Cinematic camera moments: somebody knocks, the called ace falls, the last trick of a Tout. */
+export type Moment = 'klopf' | 'rufsau' | 'tout';
 export type Gesture = 'play' | 'slam' | 'wave' | 'hit' | 'drink' | 'cheer' | 'pound';
 
 /** Where one card of the player's hand is on the screen, read from the DOM hand every frame. */
@@ -53,6 +55,8 @@ export interface Tavern {
   /** Puts the table into a given state at once, e.g. when switching to 3D in the middle of a game. */
   sync(backs: readonly number[], trick: readonly { seat: Seat; card: Card }[]): void;
   shake(): void;
+  /** The camera leans in for a moment; 'tout' also slows the cards down. The game keeps these rare. */
+  moment(m: Moment, seat: Seat): void;
   /**
    * A rare big moment: the figure at `seat` pounds the table with both fists, the camera jolts and everything
    * on the table jumps and lands again. Resolves when it has settled.

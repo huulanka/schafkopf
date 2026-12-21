@@ -30,7 +30,7 @@ import { assessBid, assessPlay } from '../training/trainer';
 import { type Replay, replayOf } from '../training/replay';
 import { recordGame } from '../stats/stats';
 import { portrait } from '../art/portraits';
-import { $, esc, eur, eurPlain, cls, sleep } from './dom';
+import { $, esc, eur, eurPlain, cls, sleep, getSpeed } from './dom';
 import { S, KONTO, STATS, PARAMS, saveKonto, saveStats, loadDeal, saveDeal } from './state';
 import { cardSVG } from '../art/cards';
 import { SND, vibrate } from './sound';
@@ -77,6 +77,7 @@ import { replayDialog } from './replay';
 import { showWirt, hideWirt } from './wirt';
 import { activeTour, afterGame, pts, ptsPlain, roundEnd, tablePoints, tourChars, tourTable } from './turnier';
 import { tavern } from './view3d';
+import type { Moment } from '../three/api';
 import type { Tournament } from '../tournament';
 import type { Host, SeatAction } from '../net';
 import type { Character } from '../characters';
@@ -337,6 +338,20 @@ async function pound(seat: Seat): Promise<void> {
   await sleep(600);
 }
 
+/**
+ * A cinematic camera moment in 3D. At most one per deal, and a mere knock only every few deals; none for people
+ * who asked for less motion or play at a fast tempo.
+ */
+let momentAt = -POUND_EVERY;
+function moment(m: Moment, seat: Seat): void {
+  const t = tavern();
+  if (!t || getSpeed() < 0.6 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // The four cards of a Tout's last trick are one moment.
+  if (m !== 'tout' && dealsShown - momentAt < (m === 'klopf' ? POUND_EVERY : 1)) return;
+  momentAt = dealsShown;
+  t.moment(m, seat);
+}
+
 export interface DealShow {
   /** Money everybody paid into the Stock when the cards were thrown in. */
   paid: number[] | null;
@@ -374,6 +389,7 @@ export async function present(events: TableEvent[], refresh: () => void, st: Dea
             say(0, '*klopf klopf*');
             vibrate([20, 60, 20]);
           } else {
+            moment('klopf', e.seat);
             tavern()?.gesture(e.seat, 'slam');
             quip(e.seat, 'klopf', 1, 'smug');
             await sleep(900);
@@ -468,6 +484,8 @@ export async function present(events: TableEvent[], refresh: () => void, st: Dea
             ? (playedFrom ?? seatRect(0))
             : rectOf($('#backs' + s), ...(cardSize().map(x => x * 0.5) as [number, number]));
         playedFrom = null;
+        if (R.game!.tout && O!.tricks.length === R.perHand - 1) moment('tout', s);
+        else if (e.revealed) moment('rufsau', s);
         await playAnim(s, c, from, slam);
         // ---- Reactions ----
         if (e.revealed) {

@@ -184,9 +184,11 @@ stays as an invisible layer that takes clicks, drags, keys and screen readers; t
 cards turn over when they are picked up, moved cards tilt, and a played card flies to the table from exactly where it
 was let go. Upright phones and the classic table keep the flat hand.
 
-### 4.5 Next
+### 4.5 Camera moments: done
 
-The camera director's cinematic moments.
+`three/director.ts` leans the camera in for a moment: towards somebody who knocks, onto the called ace when it falls,
+and onto the last trick of a Tout, whose cards also fly in slow motion. At most one moment per deal, a knock only every
+third deal; off for `prefers-reduced-motion` and at the fast tempo.
 
 ## Order of work
 
