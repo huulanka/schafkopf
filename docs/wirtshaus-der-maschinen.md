@@ -1,8 +1,9 @@
 # Wirtshaus der Maschinen
 
 Status: **concept v2**, first drafted on 2026-12-17 and challenged against the code and the literature on
-2026-12-18. Stages 0–2 are done (spike, reference evaluator, lab core, pilot); the main study is frozen and awaits
-its pre-registration. The current state is summarised in the [README](../README.md#status); the reports are in
+2026-12-18. Stages 0–2 are done (spike, reference evaluator, lab core, pilot); the main study `main-v1` was
+withdrawn before its first run ([why](lab/main-v1-review.md)); its successor is
+[Stammtisch-Drift](lab/stammtisch-drift.md). The current state is summarised in the [README](../README.md#status); the reports are in
 [`docs/lab/`](lab/).
 
 > A lab in which large language models play Schafkopf against classic AI – reproducible, graded decision by decision,
@@ -253,15 +254,15 @@ measure their effect.
 
 ## Stages
 
-| Stage                      | Content                                                                                | Done when                                                                                                                                                                              |
-| -------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **0 Spike**                | LLM controller, prompt, logs, OpenRouter client; a few cheap models, 20 deals each     | Go/no-go report: illegal or unparsable answers below 10 % with a legal-move list; cost per deal known and extrapolated to paper 1; at least one model measurably different from random |
-| **1a Reference evaluator** | Double-dummy solver, exact sampling, DD-PIMC grades, bid grading, honest posterior     | Validation report: convergence, grade predicts outcome, DD-PIMC beats Profi in duplicate                                                                                               |
-| **1b Lab core**            | Anchor format with duplicate seeds, belief probes, analysis pipeline, Actions workflow | An anchor run can be re-analysed completely from its logs                                                                                                                              |
-| **2 Pilot**                | 3–4 inexpensive models                                                                 | Sample sizes from a power analysis; protocol frozen and pre-registered                                                                                                                 |
-| **3 Main study**           | 6–8 models, RQ1–RQ3                                                                    | Dataset v1 with DOI                                                                                                                                                                    |
-| **4 Paper 1**              | Paper, arXiv, workshop submission                                                      | Public and citable                                                                                                                                                                     |
-| Later                      | RQ4 cross-play, RQ5 communication (paper 2), show and broadcast                        | –                                                                                                                                                                                      |
+| Stage                      | Content                                                                                   | Done when                                                                                                                                                                              |
+| -------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **0 Spike**                | LLM controller, prompt, logs, OpenRouter client; a few cheap models, 20 deals each        | Go/no-go report: illegal or unparsable answers below 10 % with a legal-move list; cost per deal known and extrapolated to paper 1; at least one model measurably different from random |
+| **1a Reference evaluator** | Double-dummy solver, exact sampling, DD-PIMC grades, bid grading, honest posterior        | Validation report: convergence, grade predicts outcome, DD-PIMC beats Profi in duplicate                                                                                               |
+| **1b Lab core**            | Anchor format with duplicate seeds, belief probes, analysis pipeline, Actions workflow    | An anchor run can be re-analysed completely from its logs                                                                                                                              |
+| **2 Pilot**                | 3–4 inexpensive models                                                                    | Sample sizes from a power analysis; protocol frozen and pre-registered                                                                                                                 |
+| **3 Main study**           | Withdrawn ([why](lab/main-v1-review.md)); now [Stammtisch-Drift](lab/stammtisch-drift.md) | Dataset v1 with DOI                                                                                                                                                                    |
+| **4 Paper 1**              | Paper, arXiv, workshop submission                                                         | Public and citable                                                                                                                                                                     |
+| Later                      | RQ4 cross-play, RQ5 communication (paper 2), show and broadcast                           | –                                                                                                                                                                                      |
 
 ## Risks
 

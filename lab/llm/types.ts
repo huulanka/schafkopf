@@ -1,6 +1,8 @@
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
   content: string;
+  /** End of a prefix that later requests repeat: put a cache breakpoint here (providers that need explicit ones). */
+  cache?: boolean;
 }
 
 export interface ChatRequest {

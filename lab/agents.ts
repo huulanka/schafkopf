@@ -15,6 +15,8 @@ export interface AgentSpec {
   reasoning: { effort: 'low' | 'medium' | 'high' } | null;
   /** Mark the rules text for prompt caching (providers that need explicit cache breakpoints, e.g. Anthropic). */
   cacheRules: boolean;
+  /** `flex`: the same model at a lower price and lower priority (OpenRouter `service_tier`). Unset: standard. */
+  serviceTier?: 'flex';
 }
 
 /**
@@ -31,6 +33,15 @@ export const AGENTS: Record<string, AgentSpec> = {
   'deepseek-v4.1-flash': { ...base, model: 'deepseek/deepseek-v4.1-flash-1214', provider: 'fireworks' },
   'qwen4-35b': { ...base, model: 'qwen/qwen4-35b-a3b', provider: 'alibaba' },
   'qwen4-35b-low': { ...base, model: 'qwen/qwen4-35b-a3b', provider: 'alibaba', reasoning: { effort: 'low' } },
+  // Stammtisch-Drift: chosen by use and lab, see docs/lab/stammtisch-drift.md.
+  'gpt-6-luna': { ...base, model: 'openai/gpt-6-luna', provider: 'openai', serviceTier: 'flex' },
+  'glm-5.3-flash': { ...base, model: 'z-ai/glm-5.3-flash', provider: 'fireworks', serviceTier: 'flex' },
+  'deepseek-v4.1-flash-flex': {
+    ...base,
+    model: 'deepseek/deepseek-v4.1-flash-1214',
+    provider: 'fireworks',
+    serviceTier: 'flex',
+  },
 };
 
 export function agentSpec(name: string): AgentSpec {

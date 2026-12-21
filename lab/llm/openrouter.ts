@@ -19,6 +19,8 @@ export interface OpenRouterOptions {
   cacheSystem?: boolean;
   /** Passed through as OpenRouter's `reasoning` parameter, e.g. `{ effort: 'low' }`. */
   reasoning?: Record<string, unknown>;
+  /** OpenRouter `service_tier`: `flex` is cheaper and slower. */
+  serviceTier?: 'flex';
   timeoutMs?: number;
   /** Retries after the first attempt for timeouts, network errors, 408, 429 and 5xx. */
   retries?: number;
@@ -68,6 +70,7 @@ export class OpenRouterModel implements ChatModel {
       maxTokens: o.maxTokens ?? 16384,
       reasoning: o.reasoning ?? null,
       cacheSystem: o.cacheSystem ?? false,
+      ...(o.serviceTier ? { serviceTier: o.serviceTier } : {}),
     };
     this.fetch = o.fetch ?? fetch;
     this.sleep = o.sleep ?? (ms => new Promise(r => setTimeout(r, ms)));
@@ -77,18 +80,17 @@ export class OpenRouterModel implements ChatModel {
   body(req: ChatRequest): Record<string, unknown> {
     const b: Record<string, unknown> = {
       model: this.o.model,
-      messages: this.o.cacheSystem
-        ? req.messages.map(m =>
-            m.role === 'system'
-              ? { role: m.role, content: [{ type: 'text', text: m.content, cache_control: { type: 'ephemeral' } }] }
-              : m,
-          )
-        : req.messages,
+      messages: req.messages.map(({ role, content, cache }) =>
+        this.o.cacheSystem && (role === 'system' || cache)
+          ? { role, content: [{ type: 'text', text: content, cache_control: { type: 'ephemeral' } }] }
+          : { role, content },
+      ),
       temperature: this.o.temperature ?? 0,
       max_tokens: this.o.maxTokens ?? 16384,
       usage: { include: true },
     };
     if (this.o.provider) b.provider = { order: [this.o.provider], allow_fallbacks: false };
+    if (this.o.serviceTier) b.service_tier = this.o.serviceTier;
     if (this.o.reasoning) b.reasoning = this.o.reasoning;
     return b;
   }

@@ -1,5 +1,7 @@
 # Pre-registration: Wirtshaus der Maschinen, main study (main-v1)
 
+> **Withdrawn on 2026-12-21, before submission and before the first run.** [Why](main-v1-review.md). Kept as a record.
+
 Draft for OSF ("OSF Preregistration" template), 2026-12-18. To be submitted **before the first run** of study
 `main-v1`. Everything referred to here is fixed in the repository at the commit that adds this file and checked
 by a test against the fingerprint in `lab/studies/main-v1.json`.
