@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { Card, Seat } from '../engine';
 import { fullDeck } from '../engine/cards';
 import type { CreateTavern, Tavern, TavernOptions } from './api';
-import { CardTable } from './cards';
+import { type CardPose, CardTable } from './cards';
+import { Hand3D } from './hand';
 import { People } from './people';
 import { serveFigureJobs, setWorkerScript } from './figure/meshes';
 import { createPost } from './post';
@@ -73,6 +74,7 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
 
   let disposed = false;
   let post: ReturnType<typeof createPost> | null = null;
+  let hand: Hand3D | null = null;
   let room: Awaited<ReturnType<typeof buildRoom>> | null = null;
 
   const resize = () => {
@@ -87,7 +89,21 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
     camera.fov = f.fov;
     camera.updateProjectionMatrix();
     post?.setSize(w, h);
+    hand?.resize(w, h);
     shadowFrames = 3;
+  };
+  /** The place in the room, close to the camera, that looks exactly like the card did in the hand. */
+  const fromHand = (c: Card): CardPose | null => {
+    const at = hand?.take(c);
+    if (!at) return null;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const DEPTH = 0.5;
+    const perPx = (2 * DEPTH * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / h;
+    const pos = new THREE.Vector3((at.x - w / 2) * perPx, (h / 2 - at.y) * perPx, -DEPTH);
+    camera.updateMatrixWorld();
+    const roll = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -at.roll);
+    return { pos: camera.localToWorld(pos), q: camera.quaternion.clone().multiply(roll), width: at.w * perPx };
   };
   const ro = new ResizeObserver(resize);
   ro.observe(canvas);
@@ -144,6 +160,7 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
       post.render();
       watchSpeed(dt);
     }
+    if (!document.hidden) hand?.update(dt, mouseNow);
     // Keep tweens running (and the game going) while the tab is in the background.
     if (document.hidden) setTimeout(frame, 50);
     else requestAnimationFrame(frame);
@@ -155,6 +172,8 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
 
   const ready = (async () => {
     await cards.init();
+    if (opts.hand && !disposed)
+      hand = new Hand3D(opts.hand.canvas, opts.hand.spots, c => cards.front(c), cards.backTexture);
     // The room is the first part of the loading bar, the people the rest (see setPeople).
     room = await buildRoom(renderer, opts.quality, p => opts.progress?.(p * ROOM_SHARE));
     if (disposed) return;
@@ -167,7 +186,7 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
     await renderer.compileAsync(room.scene, camera);
     cards.preload(fullDeck());
     if (import.meta.env.DEV)
-      Object.assign(window, { __tavern: { renderer, camera, scene: room.scene, cards, people, pose } });
+      Object.assign(window, { __tavern: { renderer, camera, scene: room.scene, cards, people, pose, hand } });
     frame();
   })();
 
@@ -176,7 +195,7 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
     deal: (order: readonly Seat[], perPacket: number, pass: 0 | 1) => cards.deal(order, perPacket, pass),
     play: (seat: Seat, card: Card, slam: boolean) => {
       people.gesture(seat, slam ? 'slam' : 'play');
-      return cards.play(seat, card, slam);
+      return cards.play(seat, card, slam, seat === 0 ? () => fromHand(card) : undefined);
     },
     collect: (w: Seat) => {
       if (Math.random() < 0.3) people.gesture(w, 'wave');
@@ -218,6 +237,7 @@ export const createTavern: CreateTavern = (canvas: HTMLCanvasElement, opts: Tave
       ro.disconnect();
       window.removeEventListener('pointermove', onMove);
       post?.dispose();
+      hand?.dispose();
       room?.scene.traverse(o => {
         const m = o as THREE.Mesh;
         m.geometry?.dispose();

@@ -163,7 +163,10 @@ export function renderHand(R: Round, interactive: boolean): void {
 export function renderHandCards(list: Card[]): void {
   const n = list.length;
   $('#hand').innerHTML = list
-    .map((c, i) => `<div class="card" data-c="${c}" style="--rot:${(i - (n - 1) / 2) * 2.6}deg">${cardSVG(c)}</div>`)
+    .map(
+      (c, i) =>
+        `<div class="card" data-c="${c}" aria-label="${esc(cardName(c))}" style="--rot:${(i - (n - 1) / 2) * 2.6}deg">${cardSVG(c)}</div>`,
+    )
     .join('');
 }
 
