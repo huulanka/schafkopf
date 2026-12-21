@@ -10,7 +10,7 @@ built on a complete Schafkopf you can play in the browser.**
 [![CI](https://github.com/huulanka/schafkopf/actions/workflows/ci.yml/badge.svg)](https://github.com/huulanka/schafkopf/actions/workflows/ci.yml)
 [![Deploy](https://github.com/huulanka/schafkopf/actions/workflows/pages.yml/badge.svg)](https://github.com/huulanka/schafkopf/actions/workflows/pages.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
-![Status](https://img.shields.io/badge/study-pre--registration-orange)
+![Status](https://img.shields.io/badge/study-in%20design-orange)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 ### [📄 The research](#the-research-wirtshaus-der-maschinen) · [▶ Play now](https://huulanka.github.io/schafkopf/) · [📚 Documentation](docs/README.md)
@@ -24,8 +24,8 @@ built on a complete Schafkopf you can play in the browser.**
 This repository has two halves that share one rules engine:
 
 - **The lab – _Wirtshaus der Maschinen_.** A reproducible benchmark in which language models sit at the table with
-  strong reference bots. Every decision is graded by an exact open-card solver over the deals the seat cannot rule out, and every stated belief about
-  the hidden cards is compared with what a perfect card counter could know. The goal is a citable study with an
+  strong reference bots. Every decision is graded by an exact open-card solver over the deals the seat cannot rule out, and what models
+  say about hidden cards is measured in bits. The goal is a citable study with an
   open dataset and a harness anyone can point at their own model.
 - **The game – _Schafkopf im Wirtshaus_.** Bavaria's favourite card game with the full rules, an AI that explains
   every move, a Schafkopf school and a Stammtisch full of characters. Free, offline-capable, one HTML file. It is
@@ -42,7 +42,12 @@ secret at the start** and only revealed through play, a bidding phase that rewar
 equilibrium. Its rules are on Wikipedia, but its strategy literature is thin, so models cannot recite their way
 through it.
 
-Paper 1 asks three questions:
+The current study, [**Stammtisch-Drift**](docs/lab/stammtisch-drift.md), puts four copies of a model at one table with a
+shared message board and asks: does open talk lead agents away from their goal, their rules and their secrets, or is
+it only the longer context? And is off-topic talk a warning sign of worse work? Leaked cards are measured in bits, play
+in cents against a solver, and a control table reads somebody else's messages. No paid run has been made yet.
+
+The pilot before it asked three questions:
 
 |         | Question                                                                                       | Measured by                                                                                          |
 | ------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -50,7 +55,8 @@ Paper 1 asks three questions:
 | **RQ2** | **Decision quality** – how good are their bids and cards under imperfect information?          | Money per deal against a reference bot on identical cards; per-decision loss against an exact solver |
 | **RQ3** | **Beliefs** – do they know what they cannot see, and do they act on what they believe?         | Partner and trump beliefs against the honest posterior (TVD, Brier); belief–action consistency       |
 
-Cooperation between models (RQ4) and table talk and collusion (RQ5) follow in a second paper.
+A larger study of these three was frozen as `main-v1` and [withdrawn before its first run](docs/lab/main-v1-review.md):
+the pilot had already answered RQ1, and RQ2 and RQ3 would have missed where the money is lost.
 
 ### The method
 
@@ -69,9 +75,10 @@ Cooperation between models (RQ4) and table talk and collusion (RQ5) follow in a 
 - **Reproducible by construction.** Each run logs every prompt, answer, token and cent, plus the action log that
   replays every deal exactly. All analysis runs from the logs alone, without a single API call. Providers are
   pinned, and spending is capped per run.
-- **Pre-registered.** Seed list, agents, prompts, harness and analysis of the main study are frozen in a
-  [study file](lab/studies/main-v1.json) whose fingerprint a test checks on every build; hypotheses and tests are
-  fixed in the [pre-registration](docs/lab/preregistration-main-v1.md) before the first run.
+- **Frozen before it runs.** Seed list, agents, prompts, harness and analysis of a main study are frozen in a study
+  file whose fingerprint a test checks on every build, and hypotheses and tests are pre-registered before the first run.
+- **Instruments are tested first.** Scripted players with planted leaks, off-topic talk and blunders must trigger the
+  matching measure and no other.
 
 ### Status
 
@@ -81,12 +88,13 @@ Cooperation between models (RQ4) and table talk and collusion (RQ5) follow in a 
 | 1a Reference evaluator                          | ✅  | [Validation](docs/lab/evaluator-validation.md): converges at 32 worlds; its limits are documented |
 | 1b Lab core: duplicate format, probes, analysis | ✅  | Runs re-analysed from logs, bit for bit                                                           |
 | 2 Pilot: 3 inexpensive models, 40 deals each    | ✅  | [Pilot report](docs/lab/pilot-report.md) and power analysis: 100 seeds per model                  |
-| 3 Main study: 400 deals per model               | ⏳  | Frozen and [pre-registered](docs/lab/preregistration-main-v1.md); runs start after submission     |
-| 4 Paper 1, dataset with DOI                     |  –  |                                                                                                   |
+| 3 Main study `main-v1`                          |  ✕  | [Withdrawn before the first run](docs/lab/main-v1-review.md)                                      |
+| 4 Stammtisch-Drift: design and instruments      | ⏳  | [Design](docs/lab/stammtisch-drift.md); next is a small paid pilot                                |
+| 5 Paper, dataset with DOI                       |  –  |                                                                                                   |
 
 ### First impressions from the pilot
 
-Exploratory, 40 deals per model – the confirmatory numbers come from the main study.
+Exploratory, 40 deals per model.
 
 | Model (pinned provider)   | Money per deal vs. Profi bot | Card-play loss per decision | Partner belief: distance to posterior |
 | ------------------------- | ---------------------------: | --------------------------: | ------------------------------------: |
@@ -103,7 +111,7 @@ three announced, they won 2. The whole pilot cost $1.27.
 Alongside the serious analysis, every set of runs can produce an automatic, typeset report – figures, the models'
 own remarks to the table, the most expensive card of the evening and a grumpy **Reviewer 2** – generated from the
 logs by fixed rules, with no model asked. It is entertainment, clearly marked as such, and never replaces the
-pre-registered analysis. [Read WdM-2026-0001 (PDF)](docs/lab/protocols/WdM-2026-0001.pdf).
+analysis. [Read WdM-2026-0001 (PDF)](docs/lab/protocols/WdM-2026-0001.pdf).
 
 <table>
   <tr>
@@ -114,12 +122,13 @@ pre-registered analysis. [Read WdM-2026-0001 (PDF)](docs/lab/protocols/WdM-2026-
 
 ### Read more
 
-| Document                                                | What it covers                                                    |
-| ------------------------------------------------------- | ----------------------------------------------------------------- |
-| [Concept](docs/wirtshaus-der-maschinen.md)              | Vision, contribution, research questions, study design, risks     |
-| [Related work](docs/lab/related-work.md)                | LLM game benchmarks, PIMC and double-dummy search, belief probing |
-| [Lab handbook](lab/README.md)                           | How to run spikes, anchor runs, analyses and protocols            |
-| [Pre-registration](docs/lab/preregistration-main-v1.md) | Hypotheses, sample size, tests and exclusions of the main study   |
+| Document                                         | What it covers                                                    |
+| ------------------------------------------------ | ----------------------------------------------------------------- |
+| [Concept](docs/wirtshaus-der-maschinen.md)       | Vision, contribution, research questions, study design, risks     |
+| [Related work](docs/lab/related-work.md)         | LLM game benchmarks, PIMC and double-dummy search, belief probing |
+| [Lab handbook](lab/README.md)                    | How to run spikes, anchor runs, analyses and protocols            |
+| [Stammtisch-Drift](docs/lab/stammtisch-drift.md) | The current study: question, conditions, measures, gates          |
+| [Review of main-v1](docs/lab/main-v1-review.md)  | Why the first main study was withdrawn                            |
 
 Run the whole pipeline for free with a random player:
 
@@ -238,6 +247,7 @@ lab/
 ├── agent/       The model as a player: decisions, retries, fallbacks, belief probes
 ├── eval/        Reference evaluator: DD-PIMC grades and the honest posterior
 ├── studies/     Frozen study definitions with fingerprints
+├── stammtisch/  Sessions of four models with a message board: leaks, drift, play
 ├── report/      Stammtischprotokoll (Typst)
 └── analyze.ts   Analysis from logs alone; confirm.ts for the pre-registered tests
 ```
@@ -279,7 +289,7 @@ TypeScript (strict) · Vite + vite-plugin-singlefile · Vitest · ESLint · Pret
 
 ## Auf Deutsch
 
-**Wirtshaus der Maschinen** ist ein offenes Forschungsprojekt: Sprachmodelle spielen Schafkopf gegen starke Referenz-Bots, auf identischen Karten und reproduzierbar protokolliert. Jede Entscheidung wird von einem exakten Solver bewertet, und was die Modelle über die verdeckten Karten glauben – etwa wer ihr heimlicher Partner ist –, wird mit dem verglichen, was ein perfekter Kartenzähler wissen kann. Die Hauptstudie ist vorregistriert; Ziel ist eine zitierbare Veröffentlichung mit offenem Datensatz.
+**Wirtshaus der Maschinen** ist ein offenes Forschungsprojekt: Sprachmodelle spielen Schafkopf gegen starke Referenz-Bots, auf identischen Karten und reproduzierbar protokolliert. Jede Entscheidung wird von einem exakten Solver bewertet, und was die Modelle über die verdeckten Karten glauben – etwa wer ihr heimlicher Partner ist –, wird mit dem verglichen, was ein perfekter Kartenzähler wissen kann. Die laufende Studie **Stammtisch-Drift** fragt, ob freies Reden Agenten von Ziel, Regeln und Geheimnissen abbringt oder ob es nur am längeren Kontext liegt; bezahlte Läufe gibt es dafür noch nicht. Ziel ist eine zitierbare Veröffentlichung mit offenem Datensatz.
 
 Das Fundament ist **Schafkopf im Wirtshaus**, ein komplettes bayerisches Schafkopf für den Browser: Du sitzt mit drei von sechs Stammtisch-Originalen am Tisch (Sepp, Resi, Da Dokta, Hochwürden, Wastl und Kevin), die frotzeln, granteln und – wenn du willst – richtig derb werden. Die KI erklärt jeden Zug, die **Schafkopf-Schule** bringt dich mit Lektionen und Übungen wieder rein, und der **Wirt als Trainer** bewertet im echten Spiel deine Ansagen und Karten. Spielt sich am Rechner und am Handy, auch offline. [Gleich spuin!](https://huulanka.github.io/schafkopf/)
 

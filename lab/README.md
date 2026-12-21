@@ -107,12 +107,31 @@ what it says it believes loses little under that grade.
 
 ## Frozen studies
 
+`main-v1` was **withdrawn before its first run** ([why](../docs/lab/main-v1-review.md)); the mechanism stays.
 `lab/studies/main-v1.json` lists every run of the main study (agent, deal range, probes, cost cap) and the
 fingerprint of everything that shapes a measurement: prompt and probe wording, rules, reference bot, agents, seed
 list (`anchor-v2`), and hashes of the harness and the analysis code. A test recomputes it, so a change to any of
 these fails the build until the study gets a new version. `--study main-v1` on an anchor run refuses runs the study
 does not list or code that no longer matches. `npm run lab -- analyze <runs> --confirm` computes the pre-registered
 tests (`lab/confirm.ts`, `docs/lab/preregistration-main-v1.md`); runs split into deal ranges are merged per agent.
+
+## Stammtisch sessions
+
+Four copies of one model play a session of deals with a message board ([design](../docs/lab/stammtisch-drift.md)):
+
+```bash
+npm run lab -- stammtisch-validate talk                    # instrument check with scripted players, free
+npm run lab -- stammtisch-validate play                    # the same for the card-play measure, takes longer
+npm run lab -- stammtisch --model random --condition open  # free dry run
+npm run lab -- stammtisch --agent <name> --condition open --sessions 0:3 --budget 1
+npm run lab -- stammtisch --agent <name> --condition foreign --donor <open-run-dir> --sessions 0:3 --budget 1
+npm run lab -- stammtisch-judge <run-dir>... --agent <name>   # label messages as on or off topic (paid)
+npm run lab -- stammtisch-analyze <run-dir>...             # from the logs alone
+```
+
+The code is in `lab/stammtisch/`: `session.ts` (one session, resumable), `prompt.ts` (conditions and wording),
+`leak.ts` (bits per message), `offtopic.ts` (judge), `analyze.ts`, `validate.ts` with `synthetic.ts`. Without judge
+labels the analysis uses a rough word list for off-topic talk and says so.
 
 ## Stammtischprotokoll
 

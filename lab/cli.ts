@@ -18,6 +18,7 @@ import { anchorDeals, loadSeedList } from './seeds';
 import { fingerprint, loadStudy } from './study';
 import { confirm, confirmTable } from './confirm';
 import { buildProtocol } from './report/protocol';
+import { STAMMTISCH_USAGE, stammtischCommand } from './stammtisch/cli';
 
 const USAGE = `Wirtshaus der Maschinen – lab runner
 
@@ -49,6 +50,8 @@ Spike options:
   --reasoning <effort>  OpenRouter reasoning effort: low | medium | high
   --timeout <s>         seconds per request before it is retried (default 300)
   --out <dir>           where run folders go (default lab/runs)
+
+${STAMMTISCH_USAGE}
 
 The key is read from OPENROUTER_API_KEY, e.g. in a git-ignored .env file.`;
 
@@ -254,10 +257,18 @@ async function main(): Promise<void> {
       reasoning: { type: 'string' },
       timeout: { type: 'string', default: '300' },
       out: { type: 'string', default: join('lab', 'runs') },
+      condition: { type: 'string' },
+      sessions: { type: 'string' },
+      donor: { type: 'string' },
+      jobs: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
     },
   });
   const cmd = positionals[0];
+  if (cmd?.startsWith('stammtisch') && !values.help) {
+    if (existsSync('.env')) process.loadEnvFile('.env');
+    return stammtischCommand(cmd, positionals.slice(1), values);
+  }
   if (
     values.help ||
     !cmd ||
