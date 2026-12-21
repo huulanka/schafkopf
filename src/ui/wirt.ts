@@ -1,7 +1,7 @@
 import type { Grade } from '../training/trainer';
 import { $, esc } from './dom';
 
-const NOTE: Record<Grade, [string, string]> = {
+export const NOTE: Record<Grade, [string, string]> = {
   gut: ['✓', 'Guad gspuit'],
   ok: ['~', 'Geht so'],
   fehler: ['✗', 'Des war nix'],

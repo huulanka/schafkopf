@@ -27,6 +27,7 @@ import {
 import { type Strength, type Decision, decide, heuristicPlay } from '../ai';
 import { BANTER, byId, quipFor, type Mood } from '../characters';
 import { assessBid, assessPlay } from '../training/trainer';
+import { type Replay, replayOf } from '../training/replay';
 import { recordGame } from '../stats/stats';
 import { portrait } from '../art/portraits';
 import { $, esc, eur, eurPlain, cls, sleep } from './dom';
@@ -72,6 +73,7 @@ import {
 import { askYesNo, humanBid } from './panel';
 import { humanPlay } from './input';
 import { dlg, type ReasonEntry } from './dialogs';
+import { replayDialog } from './replay';
 import { showWirt, hideWirt } from './wirt';
 import { activeTour, afterGame, pts, ptsPlain, roundEnd, tablePoints, tourChars, tourTable } from './turnier';
 import { tavern } from './view3d';
@@ -94,6 +96,8 @@ export const live = {
   R: null as Round | null,
   /** Why each card of the current and last trick was played. */
   reasons: new Map<string, ReasonEntry>(),
+  /** The table's log up to the end of the last deal, for looking back at it; null if there is nothing to see. */
+  replay: null as Replay | null,
   autoplay: PARAMS.has('autoplay'),
   rng: (SEED != null ? mulberry32(SEED) : Math.random) as Rng,
 };
@@ -103,8 +107,9 @@ const aggrOf = (s: Seat): number => charAt(s).aggr + (strengthOf(s) === 'anfaeng
 const auto = () => live.autoplay;
 
 /** Close a result dialog automatically in demo mode. */
-function autoClose(ms: number): void {
-  if (auto()) setTimeout(() => document.querySelector<HTMLElement>('#dlg-box .unten .bt:last-child')?.click(), ms);
+function autoClose(ms: number): number {
+  if (!auto()) return 0;
+  return window.setTimeout(() => document.querySelector<HTMLElement>('#dlg-box .unten .bt:last-child')?.click(), ms);
 }
 
 /** The session table, kept across games as long as it matches the stored balance. */
@@ -589,6 +594,7 @@ async function abrechnung(T: Table, before: string, tour: Tournament | null): Pr
   const r = T.last!;
   const g = R.game!;
   const total = totalDeltas(r);
+  live.replay = replayOf(T.save());
   if (tour) {
     // Tournament games count points, not money; the money balance and its statistics stay untouched.
     afterGame(tour, total, T.dealer);
@@ -610,6 +616,7 @@ async function abrechnung(T: Table, before: string, tour: Tournament | null): Pr
     rules: T.rules,
     standing: tour ? tablePoints(tour) : online.host ? T.balances : KONTO.bal,
     tour,
+    replay: live.replay,
   });
   if (tour) {
     if (tour.roundOver) await roundEnd(tour, autoClose);
@@ -622,7 +629,7 @@ async function abrechnung(T: Table, before: string, tour: Tournament | null): Pr
  */
 export async function settlementDialog(
   r: Settlement,
-  o: { tarif: Tarif; rules: RuleOptions; standing: number[]; tour?: Tournament | null },
+  o: { tarif: Tarif; rules: RuleOptions; standing: number[]; tour?: Tournament | null; replay?: Replay | null },
 ): Promise<void> {
   const R = live.R!;
   const g = R.game!;
@@ -739,9 +746,15 @@ export async function settlementDialog(
     : '';
   if (spr?.[1]) say(spr[0], spr[1], 4000);
   await sleep(r.schneider || r.schwarz ? 1200 : 300);
-  autoClose(2600);
-  await dlg(`<h2>${title}</h2><div class="kreide">${lines.map(l => `<div>${l}</div>`).join('')}</div>${tbl}${sprHtml}
-<div class="unten"><button class="bt" type="button" data-v="weiter">${tour ? 'Nächstes Spiel' : 'Nächste Runde'}</button></div>`);
+  const html = `<h2>${title}</h2><div class="kreide">${lines.map(l => `<div>${l}</div>`).join('')}</div>${tbl}${sprHtml}
+<div class="unten">${o.replay ? '<button class="bt grau" type="button" data-v="replay">Nomoi oschaun</button>' : ''}<button class="bt" type="button" data-v="weiter">${tour ? 'Nächstes Spiel' : 'Nächste Runde'}</button></div>`;
+  for (;;) {
+    const timer = autoClose(2600);
+    const v = await dlg(html);
+    clearTimeout(timer);
+    if (v !== 'replay' || !o.replay) return;
+    await replayDialog(o.replay);
+  }
 }
 
 const s0 = (seats: Seat[]) => seats.length === 1 && seats[0] === 0;

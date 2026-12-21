@@ -30,6 +30,7 @@ import {
   stammtischDialog,
   menuHTML,
 } from './dialogs';
+import { replayDialog } from './replay';
 import { openSchool } from './school';
 import { banner } from './anim';
 import { live, runde, tipp, resumeDeal, online } from './game';
@@ -120,7 +121,7 @@ function tourLabel(): string | undefined {
 
 async function menu(inGame: boolean, resumed = false): Promise<void> {
   for (;;) {
-    const v = await dlg(menuHTML(inGame, tourLabel(), resumed), { wide: true });
+    const v = await dlg(menuHTML(inGame, tourLabel(), resumed, !!live.replay), { wide: true });
     if (v === 'spielen' || v === 'zu') return;
     if (v === 'online') {
       if (isGuest()) banner('Online', 'Du bist scho an am Tisch', 2000);
@@ -150,6 +151,7 @@ async function menu(inGame: boolean, resumed = false): Promise<void> {
       await stammtischDialog();
       if (!live.R) seatCurrent();
     }
+    if (v === 'replay' && live.replay) await replayDialog(live.replay);
     if (v === 'statistik') await dlg(statsHTML(), { wide: true });
     if (v === 'einst') await settingsDialog(syncSettings);
     if (v === 'regeln') await dlg(rulesHTML());

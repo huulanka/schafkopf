@@ -44,7 +44,7 @@ export function assessPlay(
       Math.abs(best.winRate - chosen.winRate) >= 0.1
         ? `damit gewinnt deine Partei in ${pct(best.winRate)} der Fälle, mit ${cardName(card)} nur in ${pct(chosen.winRate)}`
         : `damit holt deine Partei im Schnitt ${Math.round(best.avgPoints)} Augen, mit ${cardName(card)} nur ${Math.round(chosen.avgPoints)}`;
-    text = `${grade === 'fehler' ? 'Des war nix.' : 'Geht, aber'} Besser: ${cardName(best.card)} – ${cmp}.${reason}`;
+    text = `${grade === 'fehler' ? 'Des war nix. Besser' : 'Geht, aber besser'}: ${cardName(best.card)} – ${cmp}.${reason}`;
   }
   return { grade, chosen, best, ranking, text };
 }

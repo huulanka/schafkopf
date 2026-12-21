@@ -87,6 +87,8 @@ UI shows the reasons in the _Warum?_ panel and the trainer reuses them for its f
   quiz kinds, optional games to draw questions from, optional practice game).
 - `quiz.ts` – generators for eight exercise kinds (points, trump, trump count, trick winner,
   following suit, called-ace rules, bidding, scoring). Each question carries its explanation.
+- `replay.ts` – takes the last deal apart from `Table.save()`: every step with open hands, plus seat 0's decisions with
+  the view it had then, so the verdicts never use hidden cards; `ui/replay.ts` shows it
 - `trainer.ts` – grades a played card by Monte-Carlo evaluation of all legal moves
   (_gut_ / _ok_ / _Fehler_ by utility gap) and a bid by comparing it with the AI's choice.
 

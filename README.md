@@ -156,6 +156,7 @@ and enjoying** Schafkopf alone or with friends:
 | 🍺 **Wirtshaus 3D**         | The same game in a 3D tavern made entirely in code: room, furniture, beer and the Originale are sculpted and textured procedurally, with moods, lip movement and gestures. Loads on demand; the classic table stays one small file. |
 | 🌐 **Mit Freind spuin**     | Open a table and send the link (or show the QR code): friends join from their browser over WebRTC – no server, no account. Free seats are played by the Stammtisch; nobody sees another hand.                                       |
 | 🏆 **Preisschafkopf**       | A tournament with 24 players at six tables: points instead of money, a new draw every round, a live ranking and a prize table – from the Geschenkkorb to the consolation pack of cards.                                             |
+| 🔁 **Replay**               | Step through the last game card by card with all hands open; the landlord marks where you had a better move, judged only by what you knew at the time.                                                                              |
 | 📈 **Statistics**           | Balance curve, win rate by role and game type, trainer accuracy, highlights.                                                                                                                                                        |
 | 📱 **Everywhere, offline**  | Responsive down to phone portrait, touch drag & drop, keyboard play, installable PWA that works offline.                                                                                                                            |
 | 📦 **One file**             | The production build is a single self-contained `index.html` (~215 KB, no images, no runtime dependencies).                                                                                                                         |
@@ -231,7 +232,7 @@ Handy URL parameters while developing: `?seed=42` (reproducible deal), `?autopla
 src/
 ├── engine/      Pure game rules: cards, games, legal moves, round state machine, scoring
 ├── ai/          Bots with reasons, Monte-Carlo search, the double-dummy solver and world sampling
-├── training/    Lessons, quiz generators and the move/bid trainer
+├── training/    Lessons, quiz generators, the move/bid trainer and the replay
 ├── characters/  Roster, sayings per character and event, banter between characters
 ├── three/       3D tavern (loaded on demand): room, cards, drinks, post-processing
 ├── net/         Online tables: transports, checked protocol, authoritative host, thin guest
