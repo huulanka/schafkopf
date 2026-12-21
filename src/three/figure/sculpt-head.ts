@@ -155,7 +155,8 @@ const comb =
     depth * (Math.sin(Math.atan2(x - cx, z - cz) * n) * 0.6 + Math.sin(Math.atan2(x - cx, z - cz) * n * 2.3 + 1) * 0.4);
 
 function planHair(l: Look, woman: boolean): Sculpt | null {
-  const hair = paint(l.hair);
+  // Never quite black: the combed strands have to catch some light, or dark hair reads as a helmet.
+  const hair = paint(mixHex(l.hair, '#8a5a5a', 0.2));
   const s = new Sculpt(hair);
   const hatted = !!l.hat && l.hat !== 'pileolus';
   let any = false;

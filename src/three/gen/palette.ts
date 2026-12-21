@@ -26,12 +26,20 @@ export const PAL = {
   // Light.
   lamp: '#ffb46a',
   ember: '#ff7a2a',
-  rim: '#ffc98a',
+  rim: '#ffa59a',
   dusk: '#6f84c4',
   duskDeep: '#26304f',
-  fillSky: '#3a2a40',
-  fillGround: '#1a0d05',
-  fog: '#1a0e07',
+  // The evening sky through the window, from the top down, and the neon on the wall.
+  skyHigh: '#3a2470',
+  skyMid: '#d2407e',
+  skyLow: '#ff8a3a',
+  sun: '#ffd27a',
+  neon: '#ff3d8b',
+  /** Second light: the lamps over the bar behind the player. */
+  bar: '#ffe3cc',
+  fillSky: '#7d70b8',
+  fillGround: '#6a3f3a',
+  fog: '#2c1420',
   night: '#0b0604',
 } as const;
 

@@ -190,6 +190,30 @@ was let go. Upright phones and the classic table keep the flat hand.
 and onto the last trick of a Tout, whose cards also fly in slow motion. At most one moment per deal, a knock only every
 third deal; off for `prefers-reduced-motion` and at the fast tempo.
 
+### 4.6 "Abendrot": sharper, cheaper, one design language: done
+
+The tavern used most of a laptop's GPU even while nobody moved. Measured first (`npm run measure:3d`, M1 Pro, window
+1512 × 860 at DPR 2, seed 7), then rebuilt: pictures only when something moves, one drawing of the scene per picture, an
+own post pipeline, merged room, reflections only on glossy materials.
+
+| Load                   | canvas before | canvas after | GPU ms/s before → after | draws per picture | thousand triangles |
+| ---------------------- | ------------- | ------------ | ----------------------- | ----------------- | ------------------ |
+| _hoch_, table is still | 1890 × 1075   | 3024 × 1720  | 720 → 174 (−76 %)       | 543 → 192         | 1774 → 698         |
+| _hoch_, play           | 1890 × 1075   | 3024 × 1720  | 702 → 411 (−41 %)       | 733 → 274         | 2265 → 1094        |
+| _mittel_, still        | 2268 × 1290   | 1778 × 1011  | 463 → 112 (−76 %)       | 287 → 188         | 551 → 509          |
+| _mittel_, play         | 2268 × 1290   | 1778 × 1011  | 433 → 279 (−36 %)       | 467 → 267         | 923 → 772          |
+
+A hidden tab costs nothing, before and after. On _hoch_ the old version could not hold its own resolution and showed a
+blurrier picture; now it is drawn at full size, 2.6 times as many pixels. _Mittel_ saves partly by drawing fewer pixels.
+
+The budget went into the look, and the whole game now follows it: sunset, neon and lacquer in the tavern, a HUD without
+boxes, and the same theme for menus, school, tournament, online table, portraits and the classic table. Rules in
+[art-direction.md](art-direction.md).
+
+| Before                                                                 | After                                                              |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| ![The tavern before: dark, blue window, boxes](images/look-before.jpg) | ![The tavern after: sunset, neon, slim HUD](images/look-after.jpg) |
+
 ## Order of work
 
 | Stage | Content                                                    | Depends on |

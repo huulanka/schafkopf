@@ -42,7 +42,7 @@
   font-size: clamp(30px, 5vw, 44px);
   line-height: 1.05;
   margin: 0 40px 10px 0;
-  color: #f3d48a;
+  color: var(--gold);
 }
 #dlg h3 {
   font-family: var(--kreide);
@@ -76,10 +76,10 @@
   text-align: right;
 }
 #dlg .pos {
-  color: #c7f0b8;
+  color: #8dffb0;
 }
 #dlg .neg {
-  color: #ffb3a8;
+  color: #ff9d9d;
 }
 #dlg .zu {
   position: absolute;
@@ -106,7 +106,7 @@
   align-items: center;
   font-style: italic;
   font-size: 17px;
-  color: #f3d48a;
+  color: var(--gold);
   margin: 12px 0 0;
 }
 #dlg .spruch .bild {
@@ -115,7 +115,7 @@
   border-radius: 50%;
   overflow: hidden;
   flex: none;
-  border: 3px solid #c9a35a;
+  border: 3px solid var(--orange);
 }
 #dlg .karten {
   display: flex;
@@ -132,7 +132,7 @@
 }
 #dlg .karten figcaption small {
   display: block;
-  color: #d9c3a0;
+  color: var(--matt);
   font-size: 12.5px;
   line-height: 1.25;
   margin-top: 2px;
@@ -149,7 +149,7 @@
   margin: 10px 0 0;
   font-family: var(--kreide);
   font-size: 18px;
-  color: #f3d48a;
+  color: var(--gold);
   border-bottom: 1px dashed #ffffff33;
 }
 #dlg select,
@@ -167,7 +167,7 @@
 #dlg input[type='checkbox'] {
   width: 22px;
   height: 22px;
-  accent-color: #c9a35a;
+  accent-color: var(--orange);
 }
 .start-karten {
   display: flex;
@@ -209,7 +209,7 @@
 .weisheit b {
   font-family: var(--kreide);
   font-size: 18px;
-  color: #f3d48a;
+  color: var(--gold);
   display: block;
 }
 /* Stammtisch-Auswahl */
@@ -241,7 +241,7 @@
   height: 84px;
   border-radius: 50%;
   overflow: hidden;
-  border: 3px solid #c9a35a;
+  border: 3px solid var(--orange);
 }
 .figur .bild svg {
   width: 100%;
@@ -250,7 +250,7 @@
 }
 .figur b {
   font-size: 17px;
-  color: #f3d48a;
+  color: var(--gold);
 }
 .figur .tag {
   display: inline-block;
@@ -263,7 +263,7 @@
 .figur .stil {
   grid-column: 1 / -1;
   font-style: italic;
-  color: #d9c3a0;
+  color: var(--matt);
 }
 /* Statistik */
 .kacheln {
@@ -282,7 +282,7 @@
   display: block;
   font-family: var(--kreide);
   font-size: 26px;
-  color: #f3d48a;
+  color: var(--gold);
 }
 .balken {
   display: grid;
@@ -481,7 +481,7 @@
 }
 .rp-hand .card.besser {
   transform: translateY(-8px);
-  filter: drop-shadow(0 0 7px #ffe08a) drop-shadow(0 3px 4px #0008);
+  filter: drop-shadow(0 0 7px #ffb070) drop-shadow(0 3px 4px #0008);
 }
 .rp-stich {
   grid-area: stich;
@@ -508,7 +508,7 @@
   align-self: center;
 }
 .rp-stich .card.sticht {
-  filter: drop-shadow(0 0 7px #ffe08a) drop-shadow(0 3px 4px #0008);
+  filter: drop-shadow(0 0 7px #ffb070) drop-shadow(0 3px 4px #0008);
 }
 #dlg .rp-text {
   margin: 8px 0 0;
@@ -528,7 +528,7 @@
 }
 #dlg .rp-wirt.ok,
 .rp-zug.ok {
-  border-color: #e9b923;
+  border-color: var(--gold);
 }
 #dlg .rp-wirt.fehler,
 .rp-zug.fehler {
@@ -543,7 +543,7 @@
   flex: 1;
   min-width: 0;
   min-height: 44px;
-  accent-color: #c9a35a;
+  accent-color: var(--orange);
 }
 .rp-leiste .bt {
   min-width: 52px;

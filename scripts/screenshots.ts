@@ -64,22 +64,26 @@ async function gif(browser: Browser, base: string): Promise<void> {
   rmSync(VIDEO, { recursive: true, force: true });
   const ctx = await browser.newContext({ viewport: DESKTOP, recordVideo: { dir: VIDEO, size: DESKTOP } });
   const page = await ctx.newPage();
-  await page.goto(`${base}/?seed=11&autoplay=1`);
-  await wait(16_000);
+  const start = Date.now();
+  await page.goto(`${base}/?ansicht=3d&qualitaet=mittel&seed=11&autoplay=1`);
+  await page.waitForFunction(() => document.body.classList.contains('d3'), null, { timeout: 60_000 });
+  // Skip loading and the camera's opening move.
+  const from = (Date.now() - start) / 1000 + 5;
+  await wait(20_000);
   await ctx.close();
   const file = readdirSync(VIDEO).find(f => f.endsWith('.webm'));
   if (!file) throw new Error('no video recorded');
   renameSync(join(VIDEO, file), join(VIDEO, 'game.webm'));
   const filter =
-    'fps=10,scale=680:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=4';
+    'fps=8,scale=600:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=none:diff_mode=rectangle';
   execFileSync('ffmpeg', [
     '-y',
     '-loglevel',
     'error',
     '-ss',
-    '2',
+    String(from),
     '-t',
-    '13',
+    '11',
     '-i',
     join(VIDEO, 'game.webm'),
     '-vf',
@@ -105,12 +109,14 @@ async function main(): Promise<void> {
   const base = 'http://localhost:4179';
   // WebGL for the 3D shot: the GPU through ANGLE, with SwiftShader as the fallback.
   const browser = await chromium.launch({
+    channel: 'chromium',
     args: ['--use-angle=metal', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
   });
   try {
     console.log('Screenshots:');
+    // `npm run screenshots -- tavern` takes only the 3D shot, `-- gif` only the GIF.
+    if (process.argv.includes('gif')) return await gif(browser, base);
     await tavern(browser, base);
-    // `npm run screenshots -- tavern` takes only the 3D shot.
     if (process.argv.includes('tavern')) return;
     await icons(browser);
 
@@ -119,12 +125,12 @@ async function main(): Promise<void> {
     await wait(600);
     await shot(p, 'menu');
 
-    p = await open(browser, base, '?seed=7&autoplay=1&tempo=schnell');
+    p = await open(browser, base, '?ansicht=klassisch&seed=7&autoplay=1&tempo=schnell');
     await p.waitForFunction(() => document.querySelectorAll('#hand .card').length <= 6, null, { timeout: 60_000 });
     await untilTrick(p, 3);
     await shot(p, 'table');
 
-    p = await open(browser, base, '?seed=4&autoplay=1&tempo=schnell');
+    p = await open(browser, base, '?ansicht=klassisch&seed=4&autoplay=1&tempo=schnell');
     await p.waitForFunction(() => document.querySelectorAll('#protokoll-liste li').length >= 10, null, {
       timeout: 60_000,
     });
@@ -148,7 +154,7 @@ async function main(): Promise<void> {
     await wait(400);
     await shot(p, 'quiz');
 
-    p = await open(browser, base, '?seed=5&autoplay=1&tempo=schnell', MOBILE, true);
+    p = await open(browser, base, '?ansicht=klassisch&seed=5&autoplay=1&tempo=schnell', MOBILE, true);
     await untilTrick(p, 2);
     await shot(p, 'mobile');
 

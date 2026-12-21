@@ -46,7 +46,8 @@ export function mats(hoch: boolean): Mats {
       rim: 0.15,
     }),
     table: toon({
-      ...surfaceParams(wood(size, { planks: 4, base: PAL.woodLight, light: PAL.woodPale, seed: 3, rings: 7 })),
+      // The table fills the lower half of the picture: twice the texels of everything else.
+      ...surfaceParams(wood(size * 2, { planks: 5, base: '#7d5138', light: '#b58a62', seed: 3, rings: 6 })),
       rim: 0.1,
     }),
     chair: toon({
@@ -62,6 +63,9 @@ export function mats(hoch: boolean): Mats {
     brass: toon({ ...surfaceParams(brass(size)), metalness: 1, rim: 0.2 }),
     ember: toon({ color: '#3a1004', emissive: PAL.ember, emissiveIntensity: 2.2, roughness: 1, rim: 0 }),
   };
+  // Lacquer on the table: it mirrors the window, the neon and the lamp in long soft streaks.
+  m.table.roughness = 0.46;
+  for (const k of ['table', 'tiles'] as const) m[k].userData.glossy = true;
   byTier.set(hoch, m);
   return m;
 }

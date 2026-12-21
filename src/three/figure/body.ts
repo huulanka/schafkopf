@@ -39,8 +39,8 @@ export interface FigureQuality {
   body: number;
   hand: number;
 }
-export const FIGURE_HIGH: FigureQuality = { head: 0.0032, body: 0.0065, hand: 0.0028 };
-export const FIGURE_MEDIUM: FigureQuality = { head: 0.0042, body: 0.0085, hand: 0.0036 };
+export const FIGURE_HIGH: FigureQuality = { head: 0.0044, body: 0.0072, hand: 0.0036 };
+export const FIGURE_MEDIUM: FigureQuality = { head: 0.005, body: 0.0095, hand: 0.004 };
 
 export const SEAT_Y = 0.5;
 const UPPER = 0.25;
@@ -117,7 +117,6 @@ function trims(l: Look, chest: THREE.Bone, j: Joints): void {
   const local = (x: number, y: number, z: number) => new THREE.Vector3(x, y - j.chest[1], z - j.chest[2]);
   const add = (m: THREE.Mesh, p: THREE.Vector3) => {
     m.position.copy(p);
-    m.castShadow = true;
     chest.add(m);
   };
   if (l.outfit === 'janker') {
@@ -226,7 +225,7 @@ export function* figureSteps(l: Look, q: FigureQuality): Generator<void, Rig> {
   }
   const collar = planCollar(l, j);
   if (collar) {
-    const m = new THREE.Mesh(toGeometry(yield* collar.steps(q.hand, { ao: 0.012 })), clothMat);
+    const m = new THREE.Mesh(toGeometry(yield* collar.steps(q.hand * 0.6, { ao: 0.012 })), clothMat);
     m.castShadow = true;
     m.receiveShadow = true;
     chest.add(m);

@@ -36,17 +36,38 @@ function weissR(y: number): number {
 
 export class Drinks {
   private glass = new THREE.MeshStandardMaterial({
-    color: '#dfe9e2',
+    color: '#b9c8be',
     // Not mirror-smooth: soft highlights read better in the stylised light and never sparkle in the bloom.
     roughness: 0.2,
     metalness: 0.1,
     transparent: true,
-    opacity: 0.3,
+    opacity: 0.24,
   });
   private beer: Record<'hell' | 'dunkel' | 'weiss', THREE.Material> = {
-    hell: new THREE.MeshStandardMaterial({ color: '#e59a1c', roughness: 0.2, transparent: true, opacity: 0.92 }),
-    dunkel: new THREE.MeshStandardMaterial({ color: '#3b1806', roughness: 0.25, transparent: true, opacity: 0.97 }),
-    weiss: new THREE.MeshStandardMaterial({ color: '#e8a83e', roughness: 0.55, transparent: true, opacity: 0.94 }),
+    hell: new THREE.MeshStandardMaterial({
+      color: '#e08a10',
+      emissive: '#8a4400',
+      emissiveIntensity: 0.35,
+      roughness: 0.2,
+      transparent: true,
+      opacity: 0.92,
+    }),
+    dunkel: new THREE.MeshStandardMaterial({
+      color: '#4a1e08',
+      emissive: '#4a1400',
+      emissiveIntensity: 0.3,
+      roughness: 0.55,
+      transparent: true,
+      opacity: 0.97,
+    }),
+    weiss: new THREE.MeshStandardMaterial({
+      color: '#e09a30',
+      emissive: '#8a5000',
+      emissiveIntensity: 0.3,
+      roughness: 0.55,
+      transparent: true,
+      opacity: 0.94,
+    }),
   };
   private foam = new THREE.MeshStandardMaterial({ color: '#e8dcc6', roughness: 0.95 });
   private darkFoam = new THREE.MeshStandardMaterial({ color: '#d6bf98', roughness: 0.95 });
@@ -63,6 +84,8 @@ export class Drinks {
   ]);
 
   constructor(coaster: THREE.Texture) {
+    for (const m of Object.values(this.beer)) m.vertexColors = true;
+    for (const m of [this.glass, ...Object.values(this.beer)]) m.userData.glossy = true;
     const edge = new THREE.MeshStandardMaterial({ color: '#e8dcc0', roughness: 1 });
     this.coasterMats = [edge, new THREE.MeshStandardMaterial({ map: coaster, roughness: 1 }), edge];
   }
@@ -86,6 +109,20 @@ export class Drinks {
     return g;
   }
 
+  /** Beer is deep amber at the bottom and light under the foam: painted into the vertices. */
+  private shade(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+    geo.computeBoundingBox();
+    const { min, max } = geo.boundingBox!;
+    const pos = geo.getAttribute('position');
+    const col = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      const k = (pos.getY(i) - min.y) / (max.y - min.y || 1);
+      col.set([0.62 + 0.38 * k, 0.42 + 0.58 * k, 0.25 + 0.75 * k], i * 3);
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    return geo;
+  }
+
   private handle(g: THREE.Group, mat: THREE.Material, r: number, x: number, y: number): void {
     const h = new THREE.Mesh(new THREE.TorusGeometry(r, 0.011, 10, 24, Math.PI), mat);
     h.rotation.z = -Math.PI / 2;
@@ -96,10 +133,11 @@ export class Drinks {
   private mass(g: THREE.Group, kind: 'hell' | 'dunkel', level: number): void {
     g.add(new THREE.Mesh(this.massGeo, this.glass));
     const h = 0.17 * level;
-    const beer = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.053, h, 32), this.beer[kind]);
+    // Thick glass bends the light: from outside the beer seems to reach almost to the outer wall.
+    const beer = new THREE.Mesh(this.shade(new THREE.CylinderGeometry(0.0605, 0.0595, h, 40, 6)), this.beer[kind]);
     beer.position.y = 0.02 + h / 2;
     const foam = new THREE.Mesh(
-      new THREE.SphereGeometry(0.055, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.SphereGeometry(0.0608, 32, 10, 0, Math.PI * 2, 0, Math.PI / 2),
       kind === 'dunkel' ? this.darkFoam : this.foam,
     );
     foam.scale.y = 0.35;
@@ -127,7 +165,7 @@ export class Drinks {
       beerPts.push([weissR(y) - 0.004, y]);
     }
     beerPts.push([0, top]);
-    g.add(new THREE.Mesh(lathe(beerPts, 28), this.beer.weiss));
+    g.add(new THREE.Mesh(this.shade(lathe(beerPts, 28)), this.beer.weiss));
     const rTop = weissR(top) - 0.004;
     const head = new THREE.Mesh(new THREE.CylinderGeometry(rTop + 0.001, rTop, 0.035, 28), this.foam);
     head.position.y = top + 0.0175;

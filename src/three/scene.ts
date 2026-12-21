@@ -5,9 +5,11 @@ import { TABLE_TOP } from './cards';
 import { type Drink, Drinks } from './drinks';
 import { canvasTexture, coasterTexture } from './gen/canvas';
 import { roomEnvironment } from './gen/env';
-import { stylizeAll } from './gen/stylize';
+import { PAL } from './gen/palette';
+import { mergeStatic } from './gen/shapes';
+import { reflect, stylizeAll } from './gen/stylize';
 import { chair, stammtisch } from './props/furniture';
-import { geweih, herrgottswinkel, standuhr, stammtischSchild } from './props/decor';
+import { geweih, herrgottswinkel, neonring, standuhr, stammtischSchild, wandlampe } from './props/decor';
 import { mats } from './props/materials';
 import { kachelofen } from './props/stove';
 import { butzenfenster } from './props/window';
@@ -22,12 +24,13 @@ export interface Room {
   scene: THREE.Scene;
   /** Each seat's beer, standing on its Bierfilzl (index = seat). */
   mugs: THREE.Group[];
-  update(t: number, dt: number): void;
+  update(t: number): void;
 }
 
 const ROOM = { w: 7, d: 7, h: 3 };
-const LAMP = 11;
-const GLOW = 0.7;
+const LAMP = 12;
+const WALL = 0.95;
+const NEON = 0.5;
 const SEAT_DIR = [
   [0, 1],
   [-1, 0],
@@ -131,8 +134,8 @@ export async function buildRoom(
   };
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#0b0604');
-  scene.fog = new THREE.FogExp2('#1a0e07', 0.09);
+  scene.background = new THREE.Color(PAL.night);
+  scene.fog = new THREE.FogExp2(PAL.fog, 0.045);
 
   // ---- materials, baked from noise at load (see gen/textures.ts) ----
   await step(0.1);
@@ -155,7 +158,6 @@ export async function buildRoom(
   for (let i = -3; i <= 3; i++) {
     const beam = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.26, ROOM.d), beamMat);
     beam.position.set(i * 1.05, ROOM.h - 0.13, 0);
-    beam.castShadow = true;
     scene.add(beam);
   }
   const walls: [number, number, number, number][] = [
@@ -188,10 +190,33 @@ export async function buildRoom(
   const stove = kachelofen(m);
   stove.root.position.set(2.2, 0, -ROOM.d / 2);
   scene.add(stove.root);
-  const moon = new THREE.SpotLight('#7f9cff', 9, 9, 0.6, 0.9, 1.6);
-  moon.position.set(-1.25, 1.7, -ROOM.d / 2 + 0.2);
-  moon.target.position.set(0.2, 0.6, 0.4);
-  scene.add(moon, moon.target);
+  // The last sun through the window: a magenta edge on whatever faces it, against the warm lamp. It comes in
+  // dead level, so it never tints the table.
+  const sunset = new THREE.SpotLight(PAL.skyMid, 0.95, 0, 0.46, 0.6, 0);
+  sunset.position.set(-1.25, 1.5, -ROOM.d / 2);
+  sunset.target.position.set(0.1, 1.1, 0.4);
+  scene.add(sunset, sunset.target);
+  // The beam itself, hanging in the smoky air from the window down towards the table.
+  const beam = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      uniforms: { uFrom: { value: new THREE.Color(PAL.skyLow) }, uTo: { value: new THREE.Color(PAL.skyMid) } },
+      vertexShader: `varying vec2 vUv;
+void main(){ vUv = uv; vec3 a = mix( vec3( -1.8, 2.15, -3.4 ), vec3( -0.7, 1.05, -3.4 ), uv.y );
+vec3 b = mix( vec3( -0.55, 1.7, 0.1 ), vec3( 1.25, 0.1, 0.1 ), uv.y );
+gl_Position = projectionMatrix * viewMatrix * vec4( mix( a, b, uv.x ), 1.0 ); }`,
+      fragmentShader: `varying vec2 vUv; uniform vec3 uFrom; uniform vec3 uTo;
+void main(){ float side = smoothstep( 0.0, 0.3, vUv.y ) * smoothstep( 1.0, 0.7, vUv.y );
+float bars = 0.72 + 0.28 * sin( vUv.y * 26.0 );
+gl_FragColor = vec4( mix( uFrom, uTo, vUv.x ) * side * bars * pow( max( 0.0, 1.0 - vUv.x ), 1.5 ) * 0.2, 1.0 ); }`,
+    }),
+  );
+  beam.frustumCulled = false;
+  scene.add(beam);
 
   // ---- the Stammtisch and its chairs ----
   scene.add(stammtisch(m, TABLE_TOP));
@@ -207,6 +232,12 @@ export async function buildRoom(
   const antlers = geweih(m);
   antlers.position.set(0, 1.72, -ROOM.d / 2 + 0.02);
   scene.add(antlers);
+  const ring = neonring(m);
+  ring.position.set(0, 2.08, -ROOM.d / 2 + 0.01);
+  scene.add(ring);
+  const neon = new THREE.PointLight(PAL.neon, NEON, 3.2, 1.5);
+  neon.position.set(0, 2.1, -ROOM.d / 2 + 0.6);
+  scene.add(neon);
   const clock = standuhr(m);
   clock.root.position.set(0.95, 0, -ROOM.d / 2);
   scene.add(clock.root);
@@ -229,11 +260,10 @@ export async function buildRoom(
   const lampY = ROOM.h - 0.4;
 
   // ---- environment light from a procedural stand-in of the room (no HDRI) ----
-  scene.environment = roomEnvironment(renderer);
-  scene.environmentIntensity = 0.35;
+  const env = roomEnvironment(renderer);
 
   // ---- lamp light ----
-  const lamp = new THREE.SpotLight('#ffb26a', LAMP, 7, 0.6, 0.65, 1.7);
+  const lamp = new THREE.SpotLight('#ffd2a6', LAMP, 7, 0.62, 0.7, 1.7);
   lamp.position.set(0, lampY, 0);
   lamp.target.position.set(0, TABLE_TOP, 0);
   lamp.castShadow = true;
@@ -245,11 +275,23 @@ export async function buildRoom(
   lamp.shadow.camera.near = 0.8;
   lamp.shadow.camera.far = 4;
   scene.add(lamp, lamp.target);
-  const glow = new THREE.PointLight('#ff9a4a', GLOW, 6, 1.6);
-  glow.position.set(0, lampY + 0.1, 0);
-  scene.add(glow);
-  const fill = new THREE.HemisphereLight('#3a2a40', '#1a0d05', 0.35);
-  scene.add(fill);
+  // Two wall lamps: they light the room behind the table and give the wall its warm pools.
+  const wallLights = [-2.45, 1.52].map(x => {
+    const w = wandlampe(m);
+    w.position.set(x, 1.95, -ROOM.d / 2);
+    scene.add(w);
+    const l = new THREE.PointLight('#ffcf9e', WALL, 4.5, 1.4);
+    l.position.set(x, 2.1, -ROOM.d / 2 + 0.45);
+    scene.add(l);
+    return l;
+  });
+  // The second light, from the bar behind the player: it draws the sides of the people that face the viewer.
+  // Wide and without a shadow, so it never competes with the lamp.
+  const bar = new THREE.DirectionalLight(PAL.bar, 0.95);
+  bar.position.set(0.8, 2.3, 3);
+  bar.target.position.set(0, 0.9, -0.4);
+  scene.add(bar, bar.target);
+  scene.add(new THREE.HemisphereLight(PAL.fillSky, PAL.fillGround, 1.25));
 
   // ---- Maßkrüge on Bierfilzl ----
   const filz = coasterTexture();
@@ -316,7 +358,7 @@ gl_FragColor = vec4(uColor * f * h * n * 0.065, 1.); }`,
   cone.position.y = TABLE_TOP + coneH / 2;
   scene.add(cone);
 
-  const DUST = quality === 'hoch' ? 300 : 140;
+  const DUST = quality === 'hoch' ? 130 : 70;
   const dustPos = new Float32Array(DUST * 3);
   for (let i = 0; i < DUST; i++) {
     const y = Math.random();
@@ -337,9 +379,9 @@ gl_FragColor = vec4(uColor * f * h * n * 0.065, 1.); }`,
     dustGeo,
     new THREE.PointsMaterial({
       map: mote,
-      size: 0.012,
+      size: 0.008,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.4,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       color: '#ffd9a0',
@@ -362,12 +404,12 @@ gl_FragColor = vec4(uColor * f * h * n * 0.065, 1.); }`,
     }
   });
   const smoke: { s: THREE.Sprite; v: number; base: THREE.Vector3 }[] = [];
-  for (let i = 0; i < (quality === 'hoch' ? 14 : 7); i++) {
+  for (let i = 0; i < (quality === 'hoch' ? 5 : 3); i++) {
     const m = new THREE.SpriteMaterial({
       map: puff,
-      color: '#c9b49a',
+      color: '#e8c49a',
       transparent: true,
-      opacity: 0.12,
+      opacity: 0.045,
       depthWrite: false,
       rotation: Math.random() * Math.PI,
     });
@@ -381,6 +423,9 @@ gl_FragColor = vec4(uColor * f * h * n * 0.065, 1.); }`,
 
   // Everything standard-shaded gets the house look: soft toon ramp and warm rim.
   stylizeAll(scene);
+  reflect(scene, env, 0.6);
+  // Only what stands near the lamp's cone can throw a shadow into it.
+  mergeStatic(scene, new Set<THREE.Object3D>([...mugs, clock.moving]), c => c.y < 2.4 && Math.hypot(c.x, c.z) < 1.7);
   await step(1);
 
   const coneMat = cone.material;
@@ -401,7 +446,7 @@ gl_FragColor = vec4(uColor * f * h * n * 0.065, 1.); }`,
       // The flame flickers a little.
       const flick = 1 + Math.sin(t * 13) * 0.015 + Math.sin(t * 7.3) * 0.02 + Math.sin(t * 23.1) * 0.01;
       lamp.intensity = LAMP * flick;
-      glow.intensity = GLOW * flick;
+      for (const l of wallLights) l.intensity = WALL * (2 - flick);
     },
   };
 }

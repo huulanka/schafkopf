@@ -189,7 +189,7 @@ function sparkline(values: number[]): string {
   const last = values[values.length - 1]!;
   return `<svg class="verlauf" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Kontoverlauf, aktuell ${eurPlain(last)}">
 <line x1="10" x2="${w - 10}" y1="${y(0)}" y2="${y(0)}" stroke="#ffffff44" stroke-dasharray="4 4"/>
-<polyline points="${pts}" fill="none" stroke="${last >= 0 ? '#9fd08a' : '#ffb3a8'}" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+<polyline points="${pts}" fill="none" stroke="${last >= 0 ? '#8dffb0' : '#ff9d9d'}" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
 export function statsHTML(): string {

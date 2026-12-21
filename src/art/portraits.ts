@@ -188,11 +188,11 @@ export function portrait(l: Look, mood: Mood = 'neutral'): string {
     ? `<circle cx="32" cy="58" r="2.2" fill="#e9b923"/><circle cx="68" cy="58" r="2.2" fill="#e9b923"/>`
     : '';
   return `<svg viewBox="0 0 100 100" aria-hidden="true" class="portrait stimmung-${mood}">
-<rect width="100" height="100" fill="${l.bg}"/><rect width="100" height="100" fill="url(#vignette)"/>
-${hairBack(l)}${outfit(l)}
+<rect width="100" height="100" fill="url(#abendhimmel)"/><rect width="100" height="100" fill="${l.bg}" opacity=".42"/><rect width="100" height="100" fill="url(#vignette)"/>
+${hairBack(l)}${outfit(l)}<path d="M10 100Q14 77 50 74Q86 77 90 100Z" fill="url(#kante)"/>
 <path d="M44 66H56V76Q50 79 44 76Z" fill="${l.skin}"/><path d="M44 72Q50 76 56 72" stroke="#00000022" stroke-width="2" fill="none"/>
 <ellipse cx="${50 - rx}" cy="53" rx="3.8" ry="5" fill="${l.skin}"/><ellipse cx="${50 + rx}" cy="53" rx="3.8" ry="5" fill="${l.skin}"/>
-<ellipse cx="50" cy="51" rx="${rx}" ry="${ry}" fill="${l.skin}"/><ellipse cx="50" cy="51" rx="${rx}" ry="${ry}" fill="url(#gesicht)"/>
+<ellipse cx="50" cy="51" rx="${rx}" ry="${ry}" fill="${l.skin}"/><ellipse cx="50" cy="51" rx="${rx}" ry="${ry}" fill="url(#gesicht)"/><ellipse cx="50" cy="51" rx="${rx}" ry="${ry}" fill="url(#kante)"/>
 <g class="rot"><ellipse cx="50" cy="51" rx="${rx}" ry="${ry}" fill="#e03020" opacity="0"/></g>
 ${wrinkles}<circle cx="39" cy="58" r="3.6" fill="${l.cheeks}" opacity=".45"/><circle cx="61" cy="58" r="3.6" fill="${l.cheeks}" opacity=".45"/>
 ${eyes(l, mood)}${brows(l, mood)}
@@ -202,6 +202,8 @@ ${mouth(mood)}${facialHair(l)}${hairFront(l)}${glasses(l)}${hat(l)}${earrings}${
 }
 
 /** Shared SVG defs used by portraits. */
-export const PORTRAIT_DEFS = `<radialGradient id="vignette" cx=".5" cy=".42" r=".7"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>
-<radialGradient id="gesicht" cx=".38" cy=".35" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#5a2a10" stop-opacity=".22"/></radialGradient>
+export const PORTRAIT_DEFS = `<linearGradient id="abendhimmel" x1=".3" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#3a2470"/><stop offset=".55" stop-color="#d2407e"/><stop offset="1" stop-color="#ff8a3a"/></linearGradient>
+<linearGradient id="kante" x1="0" x2="1"><stop offset="0" stop-color="#ffc48a" stop-opacity=".3"/><stop offset=".3" stop-color="#ffc48a" stop-opacity="0"/><stop offset=".72" stop-color="#ff3d8b" stop-opacity="0"/><stop offset="1" stop-color="#ff3d8b" stop-opacity=".62"/></linearGradient>
+<radialGradient id="vignette" cx=".5" cy=".42" r=".7"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>
+<radialGradient id="gesicht" cx=".38" cy=".35" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#4a1440" stop-opacity=".28"/></radialGradient>
 <pattern id="karo" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#b3122a"/><rect width="4" height="8" fill="#fff" opacity=".35"/><rect width="8" height="4" fill="#fff" opacity=".35"/></pattern>`;

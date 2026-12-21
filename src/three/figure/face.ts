@@ -219,16 +219,21 @@ export function* faceSteps(l: Look, q: FaceQuality): Generator<void, Face> {
   const skinMat = toon({ vertexColors: true, roughness: 0.58, rim: 0.45 });
   (skinMat.userData as { surf?: boolean }).surf = true;
   const skin = skinMesh(p, yield* p.skin.steps(cell, { ao: 0.022, aoStrength: 1.1 }), skinMat);
+  skin.castShadow = true;
   head.add(skin);
 
   if (p.hair) {
-    const hairMat = toon({ vertexColors: true, roughness: 0.72, rim: 0.6 });
-    head.add(new THREE.Mesh(toGeometry(yield* p.hair.steps(cell * 1.1, { ao: 0.016, aoStrength: 1.3 })), hairMat));
+    const hairMat = toon({ vertexColors: true, roughness: 0.5, rim: 0.8 });
+    const hair = new THREE.Mesh(toGeometry(yield* p.hair.steps(cell * 1.1, { ao: 0.016, aoStrength: 1.3 })), hairMat);
+    hair.castShadow = true;
+    head.add(hair);
   }
   if (p.hat) {
     const hatMat = toon({ vertexColors: true, roughness: 0.85, rim: 0.5 });
     (hatMat.userData as { surf?: boolean }).surf = true;
-    head.add(new THREE.Mesh(toGeometry(yield* p.hat.steps(cell, { ao: 0.02 })), hatMat));
+    const hat = new THREE.Mesh(toGeometry(yield* p.hat.steps(cell * 0.65, { ao: 0.02 })), hatMat);
+    hat.castShadow = true;
+    head.add(hat);
   }
 
   // Eyes.
@@ -314,8 +319,5 @@ export function* faceSteps(l: Look, q: FaceQuality): Generator<void, Face> {
   if (l.hat === 'tirolerhut') yield* gamsbart(head);
   glasses(l, head, p.eyeL[1], p.eyeL[0]);
 
-  head.traverse(o => {
-    if ((o as THREE.Mesh).isMesh) o.castShadow = true;
-  });
   return { head, mouth: skin, lids, lidClosed, lower: lowers, brows, eyes, browY };
 }

@@ -154,15 +154,18 @@ export function wood(size: number, o: WoodOptions = {}): Surface {
       const ringT = (pu + off) * rings + warp + bend * 0.15;
       const ring = Math.pow(Math.abs(Math.sin(ringT * Math.PI)), 4);
       const streak = fbm(pu * 24 + off, v * 2, 3, 32, 4, seed + 3);
-      let c = mix(base, light, streak * 0.45);
-      c = mix(c, dark, ring * 0.28 + knot * 0.6);
+      // Fibres and pores: the fine grain that keeps the wood crisp when it is close.
+      const fibre = noise2(u * size * 0.45, v * 14, size * 0.45, 14, seed + 6);
+      const pore = smoothstep(0.78, 0.95, noise2(u * size * 0.3, v * 40, size * 0.3, 40, seed + 8));
+      let c = mix(base, light, streak * 0.5 + fibre * 0.16);
+      c = mix(c, dark, ring * 0.2 + knot * 0.6 + pore * 0.13);
       c = shade(c, tone[p]!);
-      let h = 0.5 - ring * 0.15 - knot * 0.2 + streak * 0.1;
+      let h = 0.5 - ring * 0.12 - knot * 0.2 + streak * 0.1 - pore * 0.05;
       let rough = 0.62 + ring * 0.12;
       if (planks > 0) {
         // Seams between the planks, slightly bevelled.
         const e = Math.min(pu, 1 - pu);
-        const seam = smoothstep(0.035, 0.0, e);
+        const seam = smoothstep(0.016, 0.004, e);
         c = mix(c, shade(dark, 0.45), seam);
         h -= seam * 0.6;
         rough += seam * 0.3;

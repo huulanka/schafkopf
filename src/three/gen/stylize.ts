@@ -42,7 +42,33 @@ const RIM = /* glsl */ `
 		float fres = pow( 1.0 - saturate( dot( normal, geometryViewDir ) ), 3.0 );
 		float top = 0.35 + 0.65 * saturate( dot( normal, up ) * 0.5 + 0.5 );
 		reflectedLight.directDiffuse += uRimColor * uRim * fres * top * diffuseColor.rgb;
+		#ifdef TOON_SURF
+		// The nap of wool catches light at a slant: a soft bright edge that shows the form of a dark jacket.
+		float nap = pow( 1.0 - saturate( dot( normal, geometryViewDir ) ), 1.6 ) * vSurf.y;
+		reflectedLight.directDiffuse += uRimColor * nap * ( 0.35 + 0.65 * top ) * ( diffuseColor.rgb * 0.22 + 0.006 );
+		#endif
 	}`;
+
+/** Cloth, worked out in the figure's rest pose so it moves with the body: a mottled wool tone and its weave. */
+const CLOTH_PARS = /* glsl */ `varying vec2 vSurf;
+varying vec3 vRest;
+float hash3( vec3 p ){ p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+float wool( vec3 x ){
+	vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
+	return mix( mix( mix( hash3( i ), hash3( i + vec3( 1, 0, 0 ) ), f.x ), mix( hash3( i + vec3( 0, 1, 0 ) ), hash3( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
+		mix( mix( hash3( i + vec3( 0, 0, 1 ) ), hash3( i + vec3( 1, 0, 1 ) ), f.x ), mix( hash3( i + vec3( 0, 1, 1 ) ), hash3( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z );
+}`;
+const CLOTH = /* glsl */ `
+	#ifdef TOON_SURF
+	if ( vSurf.y > 0.01 ) {
+		vec3 thread = vRest * 1500.0;
+		// The weave fades out before it could shimmer.
+		float near = 1.0 - smoothstep( 0.6, 2.0, length( fwidth( thread ) ) );
+		float weave = sin( thread.x + thread.z ) * sin( thread.y + thread.z * 0.4 );
+		float tone = wool( vRest * 38.0 ) * 0.65 + wool( vRest * 130.0 ) * 0.35;
+		diffuseColor.rgb *= 1.0 + vSurf.y * ( weave * near * 0.16 + ( tone - 0.5 ) * 0.42 ) * ( 1.0 - 0.75 * diffuseColor.g );
+	}
+	#endif`;
 
 let patchedChunk: string | null = null;
 function lightsChunk(): string {
@@ -79,14 +105,18 @@ export function stylize<M extends THREE.MeshStandardMaterial>(mat: M, opts: Toon
     if (mat.userData.surf) {
       shader.defines = { ...shader.defines, TOON_SURF: '' };
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec2 surf;\nvarying vec2 vSurf;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = surf;');
+        .replace(
+          '#include <common>',
+          '#include <common>\nattribute vec2 surf;\nvarying vec2 vSurf;\nvarying vec3 vRest;',
+        )
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = surf;\nvRest = position;');
     }
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform vec3 uRimColor;\nuniform float uRim;\n#ifdef TOON_SURF\nvarying vec2 vSurf;\n#endif',
+        '#include <common>\nuniform vec3 uRimColor;\nuniform float uRim;\n#ifdef TOON_SURF\n' + CLOTH_PARS + '\n#endif',
       )
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + CLOTH)
       .replace('#include <lights_physical_pars_fragment>', lightsChunk())
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + RIM);
   };
@@ -109,6 +139,23 @@ export function stylizeAll(root: THREE.Object3D): void {
     if (!m.isMesh) return;
     for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
       if ((mat as THREE.MeshStandardMaterial).isMeshStandardMaterial) stylize(mat as THREE.MeshStandardMaterial);
+    }
+  });
+}
+
+/**
+ * Gives the shining materials below `root` the room to reflect: metal, glass, glaze. Wood, plaster and cloth are lit
+ * by the lights alone; looking up reflections nobody can see on them would cost a quarter of the frame.
+ */
+export function reflect(root: THREE.Object3D, env: THREE.Texture, intensity: number): void {
+  root.traverse(o => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    for (const mat of (Array.isArray(m.material) ? m.material : [m.material]) as THREE.MeshStandardMaterial[]) {
+      if (!mat.isMeshStandardMaterial || (mat.metalness < 0.3 && !mat.userData.glossy)) continue;
+      mat.envMap = env;
+      mat.envMapIntensity = intensity;
+      mat.needsUpdate = true;
     }
   });
 }

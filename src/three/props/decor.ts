@@ -122,7 +122,7 @@ export function herrgottswinkel(m: Mats): THREE.Group {
 }
 
 /** A grandfather clock with a brass face and a swinging pendulum. Origin on the floor at the wall. */
-export function standuhr(m: Mats): { root: THREE.Group; update(t: number): void } {
+export function standuhr(m: Mats): { root: THREE.Group; moving: THREE.Group; update(t: number): void } {
   const g = new THREE.Group();
   const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number) => {
     const o = new THREE.Mesh(geo, mat);
@@ -138,8 +138,7 @@ export function standuhr(m: Mats): { root: THREE.Group; update(t: number): void 
   crown.lineTo(0.26, 0);
   crown.quadraticCurveTo(0.2, 0.2, 0, 0.18);
   crown.quadraticCurveTo(-0.2, 0.2, -0.26, 0);
-  const top = add(extrude(crown, 0.3, 0.008), m.furniture, 0, 1.88, 0.16);
-  top.castShadow = true;
+  add(extrude(crown, 0.3, 0.008), m.furniture, 0, 1.88, 0.16);
   // The face: brass ring, painted dial, two hands.
   const dial = canvasTexture(256, 256, c => {
     c.fillStyle = '#f2e6c8';
@@ -164,8 +163,7 @@ export function standuhr(m: Mats): { root: THREE.Group; update(t: number): void 
     0.312,
   );
   face.receiveShadow = true;
-  const ring = add(new THREE.TorusGeometry(0.155, 0.012, 8, 40), m.brass, 0, 1.64, 0.312);
-  ring.castShadow = true;
+  add(new THREE.TorusGeometry(0.155, 0.012, 8, 40), m.brass, 0, 1.64, 0.312);
   const handMat = toon({ color: '#1a1410', roughness: 0.5 });
   const hour = add(new THREE.BoxGeometry(0.012, 0.08, 0.004), handMat, 0, 1.64, 0.318);
   const minute = add(new THREE.BoxGeometry(0.008, 0.12, 0.004), handMat, 0, 1.64, 0.32);
@@ -199,12 +197,16 @@ export function standuhr(m: Mats): { root: THREE.Group; update(t: number): void 
   bob.rotation.x = Math.PI / 2;
   bob.position.y = -0.62;
   pend.add(rod, bob);
-  g.add(pend);
+  // Hands and pendulum: the only parts of the room that move on their own.
+  const moving = new THREE.Group();
+  moving.add(pend, hour, minute);
+  g.add(moving);
   shadows(g);
   const now = new Date();
   const base = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
   return {
     root: g,
+    moving,
     update(t) {
       pend.rotation.z = Math.sin(t * Math.PI) * 0.12;
       const sec = base + t;
@@ -212,6 +214,73 @@ export function standuhr(m: Mats): { root: THREE.Group; update(t: number): void 
       hour.rotation.z = -((sec / 43200) % 1) * Math.PI * 2;
     },
   };
+}
+
+/** A ring of neon on little brass clips, for behind the antlers. Faces +z, origin at its centre on the wall. */
+export function neonring(m: Mats, r = 0.44): THREE.Group {
+  const g = new THREE.Group();
+  const tubeMat = toon({ color: '#401020', emissive: PAL.neon, emissiveIntensity: 3.2, roughness: 0.4, rim: 0 });
+  // The tube is open at the bottom, where the plaque hangs.
+  const gap = 0.5;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.0085, 10, 96, Math.PI * 2 - gap), tubeMat);
+  ring.rotation.z = -Math.PI / 2 + gap / 2;
+  ring.position.z = 0.045;
+  g.add(ring);
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + gap / 2 + ((Math.PI * 2 - gap) * (i + 0.5)) / 5;
+    const clip = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.01, 0.045, 10), m.brass);
+    clip.rotation.x = Math.PI / 2;
+    clip.position.set(Math.cos(a) * r, Math.sin(a) * r, 0.022);
+    g.add(clip);
+  }
+  return g;
+}
+
+/** A wall lamp: a brass arm with a frosted tulip shade, lit. Origin at the wall. */
+export function wandlampe(m: Mats): THREE.Group {
+  const g = new THREE.Group();
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.02, 24), m.brass);
+  plate.rotation.x = Math.PI / 2;
+  plate.position.z = 0.01;
+  const arm = new THREE.Mesh(
+    tube([v3(0, 0, 0.02), v3(0, -0.05, 0.08), v3(0, -0.03, 0.15), v3(0, 0.03, 0.16)], 0.008, 20),
+    m.brass,
+  );
+  const cup = new THREE.Mesh(
+    lathe([
+      [0, 0],
+      [0.02, 0.002],
+      [0.032, 0.02],
+      [0.03, 0.028],
+    ]),
+    m.brass,
+  );
+  cup.position.set(0, 0.03, 0.16);
+  // Bright enough for a glow, not so bright that the shade loses its colour.
+  const shade = new THREE.Mesh(
+    lathe(
+      [
+        [0.026, 0],
+        [0.055, 0.03],
+        [0.062, 0.07],
+        [0.05, 0.11],
+        [0.058, 0.135],
+      ],
+      28,
+      16,
+    ),
+    toon({
+      color: '#4a2c14',
+      emissive: '#ffb45c',
+      emissiveIntensity: 1.35,
+      roughness: 0.6,
+      rim: 0,
+      side: THREE.DoubleSide,
+    }),
+  );
+  shade.position.set(0, 0.05, 0.16);
+  g.add(plate, arm, cup, shade);
+  return shadows(g, false);
 }
 
 /** The wrought-iron Stammtisch sign that stands on the table: scrolls, a post and a painted plate. */
@@ -256,10 +325,10 @@ export function stammtischSchild(m: Mats): THREE.Group {
     c.lineWidth = 10;
     c.strokeRect(10, 10, 492, 172);
     c.fillStyle = '#2a1a10';
-    c.font = 'bold italic 92px Georgia, serif';
+    c.font = 'bold italic 78px Georgia, serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText('Stammtisch', 256, 100);
+    c.fillText('Stammtisch', 256, 100, 440);
   });
   const board = new THREE.Mesh(new RoundedBoxGeometry(0.26, 0.1, 0.008, 2, 0.003), [
     iron,

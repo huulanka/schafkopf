@@ -266,6 +266,10 @@ export class Animator {
     return this.gestures.length > 0;
   }
 
+  get talking(): boolean {
+    return this.t < this.talkUntil;
+  }
+
   update(dt: number): void {
     this.t += dt;
     const t = this.t;
@@ -327,7 +331,7 @@ export class Animator {
       const from = r.neck.position.clone().add(new THREE.Vector3(0, 0.15, 0));
       const d = local.sub(from);
       yaw = THREE.MathUtils.clamp(Math.atan2(d.x, d.z), -0.9, 0.9);
-      pitch = THREE.MathUtils.clamp(-Math.atan2(d.y, Math.hypot(d.x, d.z)), -0.35, 0.45);
+      pitch = THREE.MathUtils.clamp(-Math.atan2(d.y, Math.hypot(d.x, d.z)), -0.35, 0.34);
     }
     this.yaw += (yaw - this.yaw) * ease(4);
     this.pitch += (pitch - this.pitch) * ease(4);
@@ -362,7 +366,7 @@ export class Animator {
     for (const l of r.face.lids) l.rotation.x = open + (r.face.lidClosed - open) * lid;
     for (const l of r.face.lower) l.rotation.x = -this.squintW * 0.5;
 
-    const talking = t < this.talkUntil ? Math.max(0, Math.sin(t * 17) * 0.5 + Math.sin(t * 7.3) * 0.3) : 0;
+    const talking = this.talking ? Math.max(0, Math.sin(t * 17) * 0.5 + Math.sin(t * 7.3) * 0.3) : 0;
     const infl = r.face.mouth.morphTargetInfluences!;
     MOUTH.forEach((k, i) => {
       let v = Math.max(m.mouth[k] ?? 0, mouthAdd[k] ?? 0);
@@ -374,12 +378,14 @@ export class Animator {
     this.browR += (m.brow[1] - this.browR) * ease(10);
     this.tiltL += (m.tilt[0] - this.tiltL) * ease(10);
     this.tiltR += (m.tilt[1] - this.tiltR) * ease(10);
+    // Seen from the front, a face bent over its cards looks grim: the brows go up with it, as real ones do.
+    const down = Math.max(0, this.pitch);
     // Faces are mirrored: brows[0] is on the figure's right (-x), brows[1] on its left.
     const [bR, bL] = r.face.brows;
-    bR!.position.y = r.face.browY + this.browR;
-    bL!.position.y = r.face.browY + this.browL;
+    bR!.position.y = r.face.browY + this.browR + down * 0.02;
+    bL!.position.y = r.face.browY + this.browL + down * 0.02;
     // Positive tilt lowers the inner end (a frown).
-    bR!.rotation.z = -this.tiltR;
-    bL!.rotation.z = this.tiltL;
+    bR!.rotation.z = down * 1.3 - this.tiltR;
+    bL!.rotation.z = this.tiltL - down * 1.3;
   }
 }

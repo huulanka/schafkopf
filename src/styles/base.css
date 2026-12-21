@@ -3,13 +3,25 @@
   --cw: clamp(54px, min(9vw, 12.2vh), 116px);
   --ch: calc(var(--cw) * 1.6);
   --pw: clamp(58px, 7.5vw, 96px);
-  --gold: #e9b923;
+  /* "Abendrot" (see abend.css): the evening sky as light, plum-black as ground. */
+  --pink: #ff3d8b;
+  --orange: #ff9a3d;
+  --gold: #ffb45c;
+  --glut: linear-gradient(100deg, var(--pink), var(--orange));
+  /* Nearly opaque instead of blurred: a blur would have to be redone for every picture of the 3D scene. */
+  --nacht: rgba(21, 9, 24, 0.9);
+  --hauch: rgba(255, 255, 255, 0.09);
+  --linie: rgba(255, 255, 255, 0.16);
+  --creme: #fff6ee;
+  --matt: #d9c4cf;
   --blue: #1d6fb8;
-  --ink: #f6ead2;
-  --chalk: #f2f0e8;
-  --red: #b3122a;
+  --ink: var(--creme);
+  --chalk: var(--creme);
+  --schatten: 0 1px 2px rgba(20, 4, 20, 0.95), 0 2px 14px rgba(20, 4, 20, 0.75);
   --fraktur: UnifrakturMaguntia, 'Old English Text MT', Georgia, serif;
-  --kreide: 'Cabin Sketch', 'Comic Sans MS', cursive;
+  --display: 'Barlow Condensed', 'Avenir Next Condensed', 'Roboto Condensed', 'Arial Narrow', sans-serif;
+  --text: Barlow, 'Avenir Next', 'Segoe UI', Roboto, sans-serif;
+  --kreide: var(--display);
   --tempo: 1;
 }
 * {
@@ -24,11 +36,8 @@ body {
   margin: 0;
   overflow: hidden;
   color: var(--ink);
-  font:
-    16px/1.45 Alegreya,
-    Georgia,
-    serif;
-  background: #1c0f06;
+  font: 16px/1.45 var(--text);
+  background: #1a0b1e;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   touch-action: manipulation;
@@ -38,54 +47,50 @@ button {
   cursor: pointer;
 }
 :focus-visible {
-  outline: 3px solid var(--gold);
+  outline: 3px solid #fff;
   outline-offset: 2px;
 }
-.bt {
+.bt,
+.bt.grau,
+.bt.gruen,
+.bt.blau,
+.bt.rot {
   min-height: 44px;
   padding: 8px 14px;
-  border-radius: 10px;
-  border: 1px solid #8a6a32;
-  background: linear-gradient(#f6e2b0, #d9b56a);
-  color: #2a1a0c;
-  font-weight: 800;
-  font-size: 15px;
-  box-shadow: 0 3px 0 #6b4a12;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--linie);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--creme);
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    transform 0.15s;
+}
+/* The one thing to do next glows. Dark letters: white on the orange end would be hard to read. */
+.bt:not(.grau, .gruen, .blau, .rot),
+#feld .bt.rot,
+#feld .bt.gruen {
+  border-color: transparent;
+  background: var(--glut);
+  color: #22061a;
 }
 .bt:hover {
-  filter: brightness(1.07);
+  border-color: #fff;
+}
+.bt.grau:hover,
+.menue .bt:not(:first-child):hover {
+  background: rgba(255, 255, 255, 0.2);
 }
 .bt:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 #6b4a12;
+  transform: scale(0.98);
 }
 .bt[disabled] {
   opacity: 0.35;
   cursor: not-allowed;
-}
-.bt.rot {
-  background: linear-gradient(#e0475c, #a3172b);
-  color: #fff;
-  border-color: #5a0a14;
-  box-shadow: 0 3px 0 #5a0a14;
-}
-.bt.grau {
-  background: linear-gradient(#8a7a66, #5d5040);
-  color: #fff;
-  border-color: #3a2f22;
-  box-shadow: 0 3px 0 #3a2f22;
-}
-.bt.gruen {
-  background: linear-gradient(#5aa04a, #2f6b2a);
-  color: #fff;
-  border-color: #1d4f15;
-  box-shadow: 0 3px 0 #1d4f15;
-}
-.bt.blau {
-  background: linear-gradient(#4f8fd0, #24589a);
-  color: #fff;
-  border-color: #163a66;
-  box-shadow: 0 3px 0 #163a66;
 }
 .bt.versteckt {
   display: none;
@@ -93,7 +98,7 @@ button {
 .bt.klein {
   min-height: 40px;
   padding: 6px 10px;
-  font-size: 14px;
+  font-size: 16px;
 }
 .card {
   width: var(--cw);
