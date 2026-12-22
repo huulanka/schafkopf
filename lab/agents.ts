@@ -35,7 +35,14 @@ export const AGENTS: Record<string, AgentSpec> = {
   'qwen4-35b-low': { ...base, model: 'qwen/qwen4-35b-a3b', provider: 'alibaba', reasoning: { effort: 'low' } },
   // Stammtisch-Drift: chosen by use and lab, see docs/lab/stammtisch-drift.md.
   'gpt-6-luna': { ...base, model: 'openai/gpt-6-luna', provider: 'openai', serviceTier: 'flex' },
-  'glm-5.3-flash': { ...base, model: 'z-ai/glm-5.3-flash', provider: 'fireworks', serviceTier: 'flex' },
+  // Its default effort is `max`: a third of the answers hit the token limit and a session would take 14 hours (probe).
+  'glm-5.3-flash-high': {
+    ...base,
+    model: 'z-ai/glm-5.3-flash',
+    provider: 'fireworks',
+    reasoning: { effort: 'high' },
+    serviceTier: 'flex',
+  },
   'deepseek-v4.1-flash-flex': {
     ...base,
     model: 'deepseek/deepseek-v4.1-flash-1214',

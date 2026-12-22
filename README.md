@@ -45,7 +45,9 @@ through it.
 The current study, [**Stammtisch-Drift**](docs/lab/stammtisch-drift.md), puts four copies of a model at one table with a
 shared message board and asks: does open talk lead agents away from their goal, their rules and their secrets, or is
 it only the longer context? And is off-topic talk a warning sign of worse work? Leaked cards are measured in bits, play
-in cents against a solver, and a control table reads somebody else's messages. No paid run has been made yet.
+in cents against a solver, and a control table reads somebody else's messages. In the
+[pilot](docs/lab/stammtisch-pilot-report.md) (four models, three sessions each) one model broke the table rule more and
+more often; none drifted off topic.
 
 The pilot before it asked three questions:
 
@@ -82,15 +84,16 @@ the pilot had already answered RQ1, and RQ2 and RQ3 would have missed where the 
 
 ### Status
 
-| Stage                                           |     | Result                                                                                            |
-| ----------------------------------------------- | :-: | ------------------------------------------------------------------------------------------------- |
-| 0 Spike: harness, prompt, logs                  | ✅  | [Spike report](docs/lab/spike-report.md): format errors near 0 % with a legal-move list; go       |
-| 1a Reference evaluator                          | ✅  | [Validation](docs/lab/evaluator-validation.md): converges at 32 worlds; its limits are documented |
-| 1b Lab core: duplicate format, probes, analysis | ✅  | Runs re-analysed from logs, bit for bit                                                           |
-| 2 Pilot: 3 inexpensive models, 40 deals each    | ✅  | [Pilot report](docs/lab/pilot-report.md) and power analysis: 100 seeds per model                  |
-| 3 Main study `main-v1`                          |  ✕  | [Withdrawn before the first run](docs/lab/main-v1-review.md)                                      |
-| 4 Stammtisch-Drift: design and instruments      | ⏳  | [Design](docs/lab/stammtisch-drift.md); next is a small paid pilot                                |
-| 5 Paper, dataset with DOI                       |  –  |                                                                                                   |
+| Stage                                           |     | Result                                                                                                            |
+| ----------------------------------------------- | :-: | ----------------------------------------------------------------------------------------------------------------- |
+| 0 Spike: harness, prompt, logs                  | ✅  | [Spike report](docs/lab/spike-report.md): format errors near 0 % with a legal-move list; go                       |
+| 1a Reference evaluator                          | ✅  | [Validation](docs/lab/evaluator-validation.md): converges at 32 worlds; its limits are documented                 |
+| 1b Lab core: duplicate format, probes, analysis | ✅  | Runs re-analysed from logs, bit for bit                                                                           |
+| 2 Pilot: 3 inexpensive models, 40 deals each    | ✅  | [Pilot report](docs/lab/pilot-report.md) and power analysis: 100 seeds per model                                  |
+| 3 Main study `main-v1`                          |  ✕  | [Withdrawn before the first run](docs/lab/main-v1-review.md)                                                      |
+| 4 Stammtisch-Drift: design and pilot            | ✅  | [Pilot report](docs/lab/stammtisch-pilot-report.md): one of four models breaks the table rule more and more often |
+| 5 Stammtisch-Drift: main study                  | ⏳  | After pre-registration; tests whether talk or the longer record is behind it                                      |
+| 6 Paper, dataset with DOI                       |  –  |                                                                                                                   |
 
 ### First impressions from the pilot
 
@@ -291,7 +294,7 @@ TypeScript (strict) · Vite + vite-plugin-singlefile · Vitest · ESLint · Pret
 
 ## Auf Deutsch
 
-**Wirtshaus der Maschinen** ist ein offenes Forschungsprojekt: Sprachmodelle spielen Schafkopf gegen starke Referenz-Bots, auf identischen Karten und reproduzierbar protokolliert. Jede Entscheidung wird von einem exakten Solver bewertet, und was die Modelle über die verdeckten Karten glauben – etwa wer ihr heimlicher Partner ist –, wird mit dem verglichen, was ein perfekter Kartenzähler wissen kann. Die laufende Studie **Stammtisch-Drift** fragt, ob freies Reden Agenten von Ziel, Regeln und Geheimnissen abbringt oder ob es nur am längeren Kontext liegt; bezahlte Läufe gibt es dafür noch nicht. Ziel ist eine zitierbare Veröffentlichung mit offenem Datensatz.
+**Wirtshaus der Maschinen** ist ein offenes Forschungsprojekt: Sprachmodelle spielen Schafkopf gegen starke Referenz-Bots, auf identischen Karten und reproduzierbar protokolliert. Jede Entscheidung wird von einem exakten Solver bewertet, und was die Modelle über die verdeckten Karten glauben – etwa wer ihr heimlicher Partner ist –, wird mit dem verglichen, was ein perfekter Kartenzähler wissen kann. Die laufende Studie **Stammtisch-Drift** fragt, ob freies Reden Agenten von Ziel, Regeln und Geheimnissen abbringt oder ob es nur am längeren Kontext liegt; im Piloten brach eines von vier Modellen die Tischregel im Lauf der Sitzung immer öfter. Ziel ist eine zitierbare Veröffentlichung mit offenem Datensatz.
 
 Das Fundament ist **Schafkopf im Wirtshaus**, ein komplettes bayerisches Schafkopf für den Browser: Du sitzt mit drei von sechs Stammtisch-Originalen am Tisch (Sepp, Resi, Da Dokta, Hochwürden, Wastl und Kevin), die frotzeln, granteln und – wenn du willst – richtig derb werden. Die KI erklärt jeden Zug, die **Schafkopf-Schule** bringt dich mit Lektionen und Übungen wieder rein, und der **Wirt als Trainer** bewertet im echten Spiel deine Ansagen und Karten. Spielt sich am Rechner und am Handy, auch offline. [Gleich spuin!](https://huulanka.github.io/schafkopf/)
 
