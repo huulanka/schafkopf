@@ -44,6 +44,20 @@ describe('quiz generators', () => {
     void legalMoves;
   });
 
+  it('the beginner questions leave trumps out', () => {
+    const rng = mulberry32(8);
+    const ctx = makeCtx({ type: 'sau' });
+    for (let i = 0; i < 60; i++)
+      for (const kind of ['einfach', 'zugeben'] as const) {
+        const q = makeQuestion(kind, rng);
+        expect([...q.cards!, ...(q.shown ?? []).map(s => s.card)].some(c => ctx.isTrump(c))).toBe(false);
+        if (kind === 'zugeben')
+          expect([...q.answer].sort()).toEqual(
+            legalMoves(q.cards!, [q.shown![0]!.card], { type: 'sau', suit: 'E' }, ctx, true).sort(),
+          );
+      }
+  });
+
   it('every lesson has content and valid quiz kinds', () => {
     for (const l of LESSONS) {
       expect(l.sections.length).toBeGreaterThan(0);

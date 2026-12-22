@@ -22,6 +22,49 @@ export interface Lesson {
 
 export const LESSONS: Lesson[] = [
   {
+    id: 'stich',
+    title: 'Einstieg 1 · Was ist ein Stich?',
+    teaser: 'Für alle, die noch nie Karten gespielt haben.',
+    sections: [
+      {
+        heading: 'Eine Karte von jedem',
+        body: 'Einer spielt eine Karte aus, die anderen legen reihum je eine dazu. Diese vier Karten sind ein **Stich**. Wer die höchste Karte gelegt hat, bekommt ihn und spielt die nächste Karte aus.',
+      },
+      {
+        heading: 'Die erste Karte bestimmt die Farbe',
+        body: 'Liegt zuerst eine Gras-Karte [[G9]] auf dem Tisch, müssen alle Gras zugeben, solange sie Gras haben. Das heißt **bedienen**. Wer kein Gras hat, darf eine andere Karte legen.',
+      },
+      {
+        heading: 'Wer ist höher?',
+        body: 'In einer Farbe gilt von oben nach unten: [[GA,G10,GK,G9,G8,G7]] Achtung: Der Zehner ist höher als der Kini. Eine Karte in einer anderen Farbe gewinnt nie, auch keine Sau. Nur Trumpf kann das, und der kommt im zweiten Einstieg.',
+      },
+    ],
+    quiz: ['einfach', 'zugeben'],
+    questions: 6,
+  },
+  {
+    id: 'stechen',
+    title: 'Einstieg 2 · Was Trumpf bedeutet',
+    teaser: 'Karten, die alle anderen stechen.',
+    sections: [
+      {
+        heading: 'Stärker als jede Farbe',
+        body: 'Ein **Trumpf** schlägt jede Karte, die kein Trumpf ist. Der Herz-Siebener [[H7]] gewinnt also gegen die Eichel-Sau [[EA]]. Das heißt **stechen**. Es geht nur, wenn du die ausgespielte Farbe nicht hast.',
+      },
+      {
+        heading: 'Welche Karten sind das?',
+        body: 'Im normalen Spiel, dem Sauspiel, sind es alle **Ober**, alle **Unter** und alle **Herz**. Einen Ober erkennst du am Zeichen oben [[EO]], einen Unter am Zeichen weiter unten [[EU]].',
+      },
+      {
+        heading: 'Zwei gegen zwei',
+        body: 'Im Sauspiel spielen zwei gegen zwei. Gezählt werden nicht die Stiche, sondern die **Augen** auf den Karten. Liegt dein Partner vorn, leg ihm eine Karte mit vielen Augen dazu.',
+      },
+    ],
+    quiz: ['trumpf', 'stich'],
+    games: ['sau'],
+    questions: 6,
+  },
+  {
     id: 'blatt',
     title: '1 · Das Blatt und die Augen',
     teaser: '32 Karten, vier Farben, 120 Augen.',

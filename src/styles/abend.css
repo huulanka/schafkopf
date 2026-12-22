@@ -743,3 +743,163 @@ body.d3 #s2 .gespielt {
     font-size: 12px;
   }
 }
+
+/* The guided first game: the Wirt explains, and everybody's cards lie open. */
+#offen {
+  display: none;
+}
+#offen.an {
+  display: block;
+  position: absolute;
+  z-index: 6;
+  top: 92px;
+  left: 24px;
+  font-family: var(--display);
+  color: var(--creme);
+  text-shadow: var(--schatten);
+}
+#offen h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--matt);
+}
+#offen .reihe {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 5px;
+}
+#offen b {
+  font-size: 17px;
+  line-height: 1.1;
+}
+#offen small {
+  margin-left: 8px;
+  font-size: 14px;
+  color: var(--gold);
+}
+#offen .mini {
+  margin: 0;
+  min-height: 48px;
+}
+#offen .card {
+  --cw: 30px;
+  width: 30px;
+  height: 48px;
+}
+#offen .card + .card {
+  margin-left: -8px;
+}
+body.gefuehrt #tafel,
+body.gefuehrt #protokoll {
+  display: none;
+}
+/* On the right, so the hand and the trick stay free. */
+#wirt.lehrt {
+  left: auto;
+  right: 24px;
+  top: 200px;
+  bottom: auto;
+  /* Above the speech bubbles, which would hide the text. */
+  z-index: 25;
+  width: min(340px, 27vw);
+  background: #1a0b1e;
+  border-left-color: var(--gold);
+  padding: 14px 16px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+#wirt.lehrt > div {
+  width: 100%;
+}
+#wirt.lehrt b {
+  display: inline;
+  font-size: inherit;
+}
+#wirt.lehrt > div > b {
+  display: block;
+  font-family: var(--display);
+  font-size: 23px;
+  line-height: 1.1;
+}
+#wirt.lehrt p {
+  margin: 6px 0 10px;
+}
+#wirt.lehrt .mini .card {
+  --cw: 30px;
+  width: 30px;
+  height: 48px;
+}
+#wirt.lehrt .reihe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+#wirt .ende {
+  margin-left: auto;
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--matt);
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* At the classic table the open cards take the place of the card backs. */
+body.gefuehrt .sitz .backs {
+  display: none;
+}
+@media (min-width: 701px) {
+  body:not(.d3) #offen.an {
+    top: 112px;
+    left: 52px;
+  }
+  body:not(.d3) #offen h3 {
+    display: none;
+  }
+  body:not(.d3) #wirt.lehrt {
+    right: 52px;
+  }
+}
+@media (max-width: 700px), (orientation: portrait) and (max-width: 820px) {
+  #wirt.lehrt .ende:only-child {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+  }
+  #offen.an {
+    top: 74px;
+    left: 12px;
+  }
+  #offen h3 {
+    display: none;
+  }
+  #offen .card {
+    --cw: 22px;
+    width: 22px;
+    height: 35px;
+  }
+  #offen .mini {
+    min-height: 35px;
+  }
+  #offen .card + .card {
+    margin-left: -7px;
+  }
+  #offen b {
+    font-size: 14px;
+  }
+  #wirt.lehrt {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: calc(var(--ch) + 30px);
+    width: auto;
+    padding: 10px 12px;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+}

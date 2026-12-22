@@ -100,6 +100,8 @@ export const live = {
   /** The table's log up to the end of the last deal, for looking back at it; null if there is nothing to see. */
   replay: null as Replay | null,
   autoplay: PARAMS.has('autoplay'),
+  /** The guided first game was asked for; it starts before the next deal. */
+  guided: false,
   rng: (SEED != null ? mulberry32(SEED) : Math.random) as Rng,
 };
 

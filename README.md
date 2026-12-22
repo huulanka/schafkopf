@@ -150,19 +150,19 @@ Real models go through [OpenRouter](https://openrouter.ai) with your own key in 
 The lab needed a correct, fast rules engine and strong bots. Around them grew a game that is built for **learning
 and enjoying** Schafkopf alone or with friends:
 
-|                             |                                                                                                                                                                                                                                     |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🧠 **Explainable AI**       | Every AI move comes with a reason in plain Bavarian German – _"Schmieren: Der Partner hat den Stich sicher, also Schelln-Zehner mit 10 Augen drauf."_ Open the **Warum?** panel at any time.                                        |
-| 🎓 **Schafkopf school**     | Eight short lessons (cards & points, trump, following suit, the called ace, solos, bidding, scoring, Ramsch), each with generated exercises. Unlimited free practice.                                                               |
-| 👨‍🏫 **Trainer at the table** | Optional: the landlord grades your bids and every card you play by Monte-Carlo analysis – and tells you what would have been better and why.                                                                                        |
-| 🍺 **A real Stammtisch**    | Six characters with backstories, moods, animated portraits and hundreds of situational sayings (switchable _derb_ / _zahm_). Pick your three opponents.                                                                             |
-| 🍺 **Wirtshaus 3D**         | The same game in a 3D tavern made entirely in code: room, furniture, beer and the Originale are sculpted and textured procedurally, with moods, lip movement and gestures. Loads on demand; the classic table stays one small file. |
-| 🌐 **Mit Freind spuin**     | Open a table and send the link (or show the QR code): friends join from their browser over WebRTC – no server, no account. Free seats are played by the Stammtisch; nobody sees another hand.                                       |
-| 🏆 **Preisschafkopf**       | A tournament with 24 players at six tables: points instead of money, a new draw every round, a live ranking and a prize table – from the Geschenkkorb to the consolation pack of cards.                                             |
-| 🔁 **Replay**               | Step through the last game card by card with all hands open; the landlord marks where you had a better move, judged only by what you knew at the time.                                                                              |
-| 📈 **Statistics**           | Balance curve, win rate by role and game type, trainer accuracy, highlights.                                                                                                                                                        |
-| 📱 **Everywhere, offline**  | Responsive down to phone portrait, touch drag & drop, keyboard play, installable PWA that works offline.                                                                                                                            |
-| 📦 **One file**             | The production build is a single self-contained `index.html` (~215 KB, no images, no runtime dependencies).                                                                                                                         |
+|                             |                                                                                                                                                                                                                                                                  |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🧠 **Explainable AI**       | Every AI move comes with a reason in plain Bavarian German – _"Schmieren: Der Partner hat den Stich sicher, also Schelln-Zehner mit 10 Augen drauf."_ Open the **Warum?** panel at any time.                                                                     |
+| 🎓 **Schafkopf school**     | Never played? A guided first game with open cards explains every step. Then ten short lessons (what a trick is, cards & points, trump, following suit, the called ace, solos, bidding, scoring, Ramsch), each with generated exercises. Unlimited free practice. |
+| 👨‍🏫 **Trainer at the table** | Optional: the landlord grades your bids and every card you play by Monte-Carlo analysis – and tells you what would have been better and why.                                                                                                                     |
+| 🍺 **A real Stammtisch**    | Six characters with backstories, moods, animated portraits and hundreds of situational sayings (switchable _derb_ / _zahm_). Pick your three opponents.                                                                                                          |
+| 🍺 **Wirtshaus 3D**         | The same game in a 3D tavern made entirely in code: room, furniture, beer and the Originale are sculpted and textured procedurally, with moods, lip movement and gestures. Loads on demand; the classic table stays one small file.                              |
+| 🌐 **Mit Freind spuin**     | Open a table and send the link (or show the QR code): friends join from their browser over WebRTC – no server, no account. Free seats are played by the Stammtisch; nobody sees another hand.                                                                    |
+| 🏆 **Preisschafkopf**       | A tournament with 24 players at six tables: points instead of money, a new draw every round, a live ranking and a prize table – from the Geschenkkorb to the consolation pack of cards.                                                                          |
+| 🔁 **Replay**               | Step through the last game card by card with all hands open; the landlord marks where you had a better move, judged only by what you knew at the time.                                                                                                           |
+| 📈 **Statistics**           | Balance curve, win rate by role and game type, trainer accuracy, highlights.                                                                                                                                                                                     |
+| 📱 **Everywhere, offline**  | Responsive down to phone portrait, touch drag & drop, keyboard play, installable PWA that works offline.                                                                                                                                                         |
+| 📦 **One file**             | The production build is a single self-contained `index.html` (~245 KB, no images, no runtime dependencies).                                                                                                                                                      |
 
 ### Screenshots
 
@@ -215,18 +215,18 @@ npm install
 npm run dev        # the game at http://localhost:5173 with hot reload
 ```
 
-| Command                           | What it does                                                                           |
-| --------------------------------- | -------------------------------------------------------------------------------------- |
-| `npm run build`                   | Type-check and build the single-file game into `dist/index.html`                       |
-| `npm test`                        | Unit tests, the lab's pipeline and a 1 500-game AI self-play rules check (Vitest)      |
-| `npm run e2e`                     | Browser tests of the build: a whole deal, the 3D room, an online table (Playwright)    |
-| `npm run measure:3d`              | What the 3D tavern costs on the real GPU: load, frames, draw calls (macOS)             |
-| `npm run lint` / `npm run format` | ESLint (typescript-eslint) and Prettier                                                |
-| `npm run check`                   | Everything CI runs: lint, types, tests, build                                          |
-| `npm run lab -- <command>`        | The research lab: `spike`, `anchor`, `analyze`, `protocol` (see [lab/](lab/README.md)) |
-| `npm run lab:validate`            | Validation runs of the reference evaluator                                             |
-| `npm run simulate`                | Benchmark AI strengths and update the table below                                      |
-| `npm run screenshots`             | Re-create the README images and GIF with Playwright (needs ffmpeg)                     |
+| Command                           | What it does                                                                                         |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `npm run build`                   | Type-check and build the single-file game into `dist/index.html`                                     |
+| `npm test`                        | Unit tests, the lab's pipeline and a 1 500-game AI self-play rules check (Vitest)                    |
+| `npm run e2e`                     | Browser tests of the build: the guided game, a whole deal, the 3D room, an online table (Playwright) |
+| `npm run measure:3d`              | What the 3D tavern costs on the real GPU: load, frames, draw calls (macOS)                           |
+| `npm run lint` / `npm run format` | ESLint (typescript-eslint) and Prettier                                                              |
+| `npm run check`                   | Everything CI runs: lint, types, tests, build                                                        |
+| `npm run lab -- <command>`        | The research lab: `spike`, `anchor`, `analyze`, `protocol` (see [lab/](lab/README.md))               |
+| `npm run lab:validate`            | Validation runs of the reference evaluator                                                           |
+| `npm run simulate`                | Benchmark AI strengths and update the table below                                                    |
+| `npm run screenshots`             | Re-create the README images and GIF with Playwright (needs ffmpeg)                                   |
 
 Handy URL parameters while developing: `?seed=42` (reproducible deal), `?autoplay=1` (AI plays your seat), `?tempo=schnell`, `?open=schule`, `?open=lektion:trumpf`, `?open=stammtisch`, `?open=statistik`.
 

@@ -20,4 +20,38 @@ export function showWirt(grade: Grade, text: string, ms = 7000): void {
 }
 export function hideWirt(): void {
   $('#wirt').className = '';
+  $('#wirt').onclick = null;
+}
+
+/**
+ * The landlord explains a step of the guided game (`html` is trusted markup). The card stays until the next one.
+ * `buttons` are `[value, label]`; the promise resolves with the value of the one that is pressed, and without
+ * buttons at once.
+ */
+export function tellWirt(
+  title: string,
+  html: string,
+  o: { buttons?: [string, string][]; quit: () => void },
+): Promise<string> {
+  clearTimeout(t);
+  const w = $('#wirt');
+  const buttons = o.buttons ?? [];
+  w.className = 'an lehrt';
+  w.innerHTML = `<div><b>${esc(title)}</b><p>${html}</p><div class="reihe">${buttons
+    .map(([v, l]) => `<button class="bt klein" type="button" data-w="${esc(v)}">${esc(l)}</button>`)
+    .join('')}<button class="ende" type="button" data-w="quit">Beenden</button></div></div>`;
+  if (!buttons.length) {
+    w.onclick = e => {
+      if ((e.target as HTMLElement).closest('[data-w="quit"]')) o.quit();
+    };
+    return Promise.resolve('');
+  }
+  w.querySelector<HTMLButtonElement>('[data-w]')!.focus({ preventScroll: true });
+  return new Promise(res => {
+    w.onclick = e => {
+      const v = (e.target as HTMLElement).closest<HTMLElement>('[data-w]')?.dataset.w;
+      if (v === 'quit') o.quit();
+      else if (v) res(v);
+    };
+  });
 }

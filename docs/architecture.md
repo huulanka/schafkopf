@@ -83,10 +83,12 @@ UI shows the reasons in the _Warum?_ panel and the trainer reuses them for its f
 
 ## Training
 
-- `lessons.ts` – eight lessons as data (text with `**bold**` and inline cards `[[EO,GO]]`,
+- `lessons.ts` – ten lessons as data, two of them for absolute beginners (text with `**bold**` and inline cards `[[EO,GO]]`,
   quiz kinds, optional games to draw questions from, optional practice game).
-- `quiz.ts` – generators for eight exercise kinds (points, trump, trump count, trick winner,
+- `quiz.ts` – generators for ten exercise kinds (tricks without trumps, points, trump, trump count, trick winner,
   following suit, called-ace rules, bidding, scoring). Each question carries its explanation.
+- `guided.ts` – the guided first game: a fixed deal, which ace can be called and why, and what the landlord explains
+  before each trick; `ui/guided.ts` plays it with open hands, outside the money and statistics
 - `replay.ts` – takes the last deal apart from `Table.save()`: every step with open hands, plus seat 0's decisions with
   the view it had then, so the verdicts never use hidden cards; `ui/replay.ts` shows it
 - `trainer.ts` – grades a played card by Monte-Carlo evaluation of all legal moves

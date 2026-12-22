@@ -77,9 +77,69 @@ describe('classic table', () => {
     const errors: string[] = [];
     const p = await page(ctx, errors);
     await p.goto(`${BASE}/`);
-    await p.waitForSelector('#dlg.an');
-    await p.click('[data-v="schule"]');
-    await p.waitForFunction(() => /Lektion|Übung/.test(document.body.innerText));
+    // The very first start asks whether the player knows the game; after that the menu comes at once.
+    await p.click('#dlg.an [data-v="kann"]');
+    await p.waitForSelector('#dlg.an [data-v="spielen"]');
+    await p.reload();
+    await p.click('#dlg.an [data-v="schule"]');
+    await p.waitForFunction(() => /Einstieg 1/.test(document.body.innerText));
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+});
+
+describe('guided first game', () => {
+  const start = async (viewport: { width: number; height: number }, errors: string[]) => {
+    const ctx = await browser.newContext({ viewport });
+    const p = await page(ctx, errors);
+    await p.goto(`${BASE}/?ansicht=klassisch&tempo=schnell`);
+    await p.click('#dlg.an [data-v="neu"]');
+    return { ctx, p };
+  };
+
+  it.each([
+    ['a desktop', { width: 1280, height: 800 }],
+    ['a phone', { width: 390, height: 844 }],
+  ])('leads from the first start to the end of the game on %s', async (_name, viewport) => {
+    const errors: string[] = [];
+    const { ctx, p } = await start(viewport, errors);
+    for (let i = 0; i < 4; i++) await p.click('#wirt [data-w="next"]');
+    // A wrong ace is explained, the right one is called.
+    await p.click('#wirt [data-w="S"]');
+    await p.waitForFunction(() => /hast du selbst/.test(document.getElementById('wirt')!.innerText));
+    await p.click('#wirt [data-w="G"]');
+    await p.click('#wirt [data-w="next"]');
+    await p.click('#wirt [data-w="next"]:text("Los geht")');
+    for (let n = 1; n <= 8; n++) {
+      await p.waitForFunction(k => document.getElementById('wirt')!.innerText.includes(`Stich ${k} von 8`), n);
+      expect(await p.locator('#offen .card').count()).toBeGreaterThanOrEqual(3 * (8 - n));
+      // Nothing may cover the cards the player has to click.
+      await p.locator('#hand .card.ok').first().click();
+      // The Wirt may ask whether that was meant.
+      const sure = p.locator('#wirt [data-w="y"]');
+      const done = p.waitForFunction(k => document.querySelectorAll('#hand .card').length === 8 - k, n);
+      await Promise.race([done, sure.click().then(() => done)]);
+      if (n < 8) await p.click('#wirt [data-w="next"]');
+    }
+    await p.waitForFunction(() => /120|Augen, die Gegner/.test(document.getElementById('dlg-box')!.innerText));
+    await p.click('#dlg.an [data-v="schule"]');
+    await p.waitForSelector('#schule.an');
+    // The balance is untouched, and the question does not come again.
+    expect(await p.evaluate(() => localStorage.getItem('schafkopf.konto.v2'))).toBeNull();
+    await p.reload();
+    await p.waitForSelector('#dlg.an [data-v="spielen"]');
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+
+  it('can be left at any time', async () => {
+    const errors: string[] = [];
+    const { ctx, p } = await start({ width: 1280, height: 800 }, errors);
+    await p.click('#wirt [data-w="quit"]');
+    // The normal game follows, with hidden cards.
+    await p.waitForFunction(() => !document.body.classList.contains('gefuehrt'));
+    await p.waitForFunction(() => /Runde/.test(document.getElementById('tafel')!.innerText));
+    expect(await p.locator('#offen .card').count()).toBe(0);
     expect(errors).toEqual([]);
     await ctx.close();
   });
@@ -96,6 +156,7 @@ describe('3D tavern', () => {
     await p.waitForTimeout(3000);
     expect(await p.locator('canvas#szene').count()).toBe(1);
     // The own hand is drawn in 3D, while its DOM cards stay there for clicks, keys and screen readers.
+    await p.click('[data-v="kann"]');
     await p.click('[data-v="spielen"]');
     await p.waitForFunction(() => document.querySelectorAll('#hand .card').length >= 4, null, { timeout: 60_000 });
     await p.waitForFunction(() => document.body.classList.contains('hand3d'));
@@ -114,7 +175,7 @@ describe('online table', () => {
     const errors: string[] = [];
     const host = await page(ctx, errors);
     await host.goto(`${BASE}/?ansicht=klassisch&netz=lokal&tempo=schnell`);
-    await host.waitForSelector('#dlg.an');
+    await host.click('#dlg.an [data-v="kann"]');
     await host.click('[data-v="online"]');
     await host.fill('#online-name', 'Wirtin');
     await host.click('[data-v="los"]');
