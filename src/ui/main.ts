@@ -4,7 +4,7 @@ import { CARD_DEFS, cardSVG } from '../art/cards';
 import { PORTRAIT_DEFS } from '../art/portraits';
 import { FENSTER, GEWEIH, HERRGOTTSWINKEL } from '../art/props';
 import { $, setSpeed, sleep } from './dom';
-import { S, SPEED, PARAMS, saveSettings } from './state';
+import { S, SPEED, PARAMS, firstStartDone, isFirstStart, saveSettings } from './state';
 import { SND, ambience } from './sound';
 import {
   setBacks,
@@ -32,6 +32,7 @@ import {
 } from './dialogs';
 import { replayDialog } from './replay';
 import { openSchool } from './school';
+import { askFirstTime, guidedGame } from './guided';
 import { banner } from './anim';
 import { live, runde, tipp, resumeDeal, online } from './game';
 import { guestLoop, isGuest, joinTable, openTable, resumeHosting, roomFromLink } from './online';
@@ -118,6 +119,37 @@ function tourLabel(): string | undefined {
   return `${t.s.format.label}: Runde ${t.s.round + 1}, Platz ${t.myPlace}`;
 }
 
+/** Opens the school. Resolves when the player wants to play: a practice game or the guided first one. */
+function school(inGame: boolean, view?: string): Promise<void> {
+  return new Promise(res =>
+    openSchool(
+      () => {
+        S.trainer = true;
+        saveSettings();
+        banner('Übungsspiel', "Da Wirt schaut dir über d'Schulter", 2200);
+        res();
+      },
+      view,
+      online.host || isGuest()
+        ? null
+        : () => {
+            live.guided = true;
+            if (inGame) banner('Geführtes Spiel', 'Es beginnt nach diesem Spiel', 2200);
+            res();
+          },
+    ),
+  );
+}
+
+/** At the very first start: who has never played gets the guided game, who is rusty the school. */
+async function firstStart(): Promise<void> {
+  const v = await askFirstTime();
+  firstStartDone();
+  if (v === 'neu') live.guided = true;
+  else if (v === 'schule') await school(false);
+  else await menu(false);
+}
+
 async function menu(inGame: boolean, resumed = false): Promise<void> {
   for (;;) {
     const v = await dlg(menuHTML(inGame, tourLabel(), resumed, !!live.replay), { wide: true });
@@ -137,15 +169,7 @@ async function menu(inGame: boolean, resumed = false): Promise<void> {
       }
       if (!live.R) seatCurrent();
     }
-    if (v === 'schule')
-      return new Promise(res =>
-        openSchool(() => {
-          S.trainer = true;
-          saveSettings();
-          banner('Übungsspiel', "Da Wirt schaut dir über d'Schulter", 2200);
-          res();
-        }),
-      );
+    if (v === 'schule') return school(inGame);
     if (v === 'stammtisch') {
       await stammtischDialog();
       if (!live.R) seatCurrent();
@@ -155,6 +179,15 @@ async function menu(inGame: boolean, resumed = false): Promise<void> {
     if (v === 'einst') await settingsDialog(syncSettings);
     if (v === 'regeln') await dlg(rulesHTML());
   }
+}
+
+/** The guided first game, as often as wanted, and then the school or the Stammtisch. */
+async function guided(): Promise<void> {
+  live.guided = false;
+  let next = await guidedGame();
+  while (next === 'nochmal') next = await guidedGame();
+  seatCurrent();
+  if (next === 'schule') await school(false);
 }
 
 function wireButtons(): void {
@@ -210,11 +243,13 @@ async function main(): Promise<void> {
     // Demo mode shows the AI's reasoning, unless the screen is too small for it.
     if (matchMedia('(min-width: 700px)').matches) $('#protokoll').classList.add('an');
   } else if (view === 'schule' || view?.startsWith('lektion:')) {
-    await new Promise<void>(res => openSchool(res, view));
+    await school(false, view);
   } else if (view === 'stammtisch') {
     await stammtischDialog();
   } else if (view === 'statistik') {
     await dlg(statsHTML(), { wide: true });
+  } else if (isFirstStart()) {
+    await firstStart();
   } else {
     await menu(false, resumed);
   }
@@ -225,6 +260,7 @@ async function main(): Promise<void> {
   await sleep(800);
   for (;;) {
     try {
+      if (live.guided && !online.host) await guided();
       await runde();
     } catch (e) {
       console.error(e);

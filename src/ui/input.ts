@@ -16,19 +16,27 @@ let idleT = 0;
 
 export const waitingForHuman = (): boolean => pending !== null;
 
-/** Wait for the human to click (or drag) a legal card. */
-export function humanPlay(R: Round): Promise<HumanMove> {
+/** Wait for the human to click (or drag) a legal card. With `nag`, the others get impatient after a while. */
+export function humanPlay(R: Round, nag = true): Promise<HumanMove> {
   current = R;
   renderHand(R, true);
   $<HTMLButtonElement>('#kn-tipp').disabled = false;
   return new Promise(res => {
     pending = res;
-    const nag = () => {
+    if (!nag) return;
+    const push = () => {
       quip(randomSeat(), 'idle', 1, 'angry');
-      idleT = window.setTimeout(nag, 25000);
+      idleT = window.setTimeout(push, 25000);
     };
-    idleT = window.setTimeout(nag, 20000);
+    idleT = window.setTimeout(push, 20000);
   });
+}
+
+/** Nobody waits for a card any more (the guided game was left). */
+export function cancelPlay(): void {
+  pending = null;
+  clearTimeout(idleT);
+  $<HTMLButtonElement>('#kn-tipp').disabled = true;
 }
 
 /** Play the card programmatically (autoplay demo, tests). */

@@ -121,7 +121,7 @@ async function main(): Promise<void> {
     await icons(browser);
 
     let p = await open(browser, base, '');
-    await p.waitForSelector('#dlg.an');
+    await p.click('#dlg.an [data-v="kann"]');
     await wait(600);
     await shot(p, 'menu');
 

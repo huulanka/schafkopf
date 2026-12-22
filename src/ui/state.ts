@@ -81,7 +81,18 @@ const K = {
   p: 'schafkopf.lernen.v1',
   t: 'schafkopf.turnier.v1',
   d: 'schafkopf.tisch.v1',
+  a: 'schafkopf.start.v1',
 };
+
+/** Nobody has played, learned or changed a setting in this browser, and the first question was not asked yet. */
+export function isFirstStart(): boolean {
+  try {
+    return ![K.a, K.s, K.k, K.p, K.t, K.d].some(k => localStorage.getItem(k));
+  } catch {
+    return false;
+  }
+}
+export const firstStartDone = (): void => store.set(K.a, { done: true });
 
 export const S: Settings = store.get(K.s, structuredClone(DEFAULTS));
 export const KONTO: Konto = store.get<Konto>(K.k, { bal: [0, 0, 0, 0], runde: 0, hist: [], dealer: 3 });

@@ -60,11 +60,13 @@ _Status: done. Three formats (2 × 8, 3 × 16, 3 × 32 games); background tables
 The school starts at zero: someone who has never played a card game. On first launch the game asks
 _„Kennst di aus mit Schafkopf?“_ and offers the beginner path.
 
-- **Guided first game.** An interactive tutorial at the real table with open cards. The Wirt explains every step
+- **Guided first game (done).** An interactive tutorial at the real table with open cards. The Wirt explains every step
   (dealing, bidding, leading, following suit, trump, counting), the player makes the moves, mistakes are corrected
   gently and explained. Scripted deals so every concept shows up at the right moment.
-- **Learning path with levels.** From _Zuagroasta_ to _Stammtischkönig_. New level-0 lessons (what is a trick, following
-  suit, what trump means), the existing eight lessons, and new ones for Kurzer, Bock and Stock, the tournament and
+  Built in `training/guided.ts` and `ui/guided.ts`: one fixed deal, a Sauspiel on the Gras-Sau, advice for the first
+  five tricks and then the player alone. Two beginner lessons (what is a trick, what trump means) come with it.
+- **Learning path with levels.** From _Zuagroasta_ to _Stammtischkönig_. The two beginner lessons, the existing
+  eight, and new ones for Kurzer, Bock and Stock, the tournament and
   advanced tactics (Schmieren, Abspatzen, Davonlaufen, card counting). Badges per level.
 - **Mistakes come back.** The trainer stores the player's real mistakes; they return as review exercises built from the
   same situations.

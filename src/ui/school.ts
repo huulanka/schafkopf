@@ -11,6 +11,7 @@ import { SND } from './sound';
 const root = () => $('#schule');
 const rng = mulberry32(Date.now() & 0xffffffff);
 let onPractice: (() => void) | null = null;
+let onGuided: (() => void) | null = null;
 
 const stars = (score: number | undefined) =>
   score == null ? '☆☆☆' : score >= 0.95 ? '★★★' : score >= 0.8 ? '★★☆' : score >= 0.5 ? '★☆☆' : '☆☆☆';
@@ -20,8 +21,10 @@ function frame(title: string, body: string, back = true): void {
   root().scrollTop = 0;
 }
 
-export function openSchool(practice: () => void, view?: string): void {
+/** `guided` starts the guided first game; without it (online) the school does not offer it. */
+export function openSchool(practice: () => void, view?: string, guided: (() => void) | null = null): void {
   onPractice = practice;
+  onGuided = guided;
   setPaused(true);
   root().classList.add('an');
   root().onclick = onClick;
@@ -39,7 +42,8 @@ function overview(): void {
   const w = SAYINGS[Math.floor(Math.random() * SAYINGS.length)]!;
   frame(
     'Schafkopf-Schule',
-    `<p class="lesetext">Seit Jahren nimmer gspuit? Kein Problem. Acht kurze Lektionen mit Übungen bringen di wieder an Stammtisch – und da Wirt schaut dir danach beim Spuin über d'Schulter.</p>
+    `<p class="lesetext">Seit Jahren nimmer gspuit? Kein Problem. Kurze Lektionen mit Übungen bringen di wieder an Stammtisch – und da Wirt schaut dir danach beim Spuin über d'Schulter.</p>
+${onGuided ? '<button class="bt gruen" type="button" data-s="gefuehrt">Ganz neu? Geführtes erstes Spiel</button>' : ''}
 <div class="fortschritt" title="${done} von ${LESSONS.length} Lektionen"><i style="width:${(done / LESSONS.length) * 100}%"></i></div>
 <div class="lektionen">${LESSONS.map(
       l =>
@@ -185,7 +189,10 @@ function onClick(e: MouseEvent): void {
   if (!s) return;
   if (s === 'zu') close();
   else if (s === 'uebersicht') overview();
-  else if (s === 'praxis') {
+  else if (s === 'gefuehrt') {
+    close();
+    onGuided?.();
+  } else if (s === 'praxis') {
     close();
     onPractice?.();
   } else if (s.startsWith('lektion:')) showLesson(s.slice(8));

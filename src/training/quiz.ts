@@ -21,7 +21,8 @@ import {
 import { chooseGame } from '../ai';
 
 /** Kinds of exercises; lessons pick from these. */
-export type QuizKind = 'augen' | 'trumpf' | 'trumpfzahl' | 'stich' | 'bedienen' | 'rufsau' | 'ansage' | 'abrechnung';
+export type QuizKind =
+  'einfach' | 'zugeben' | 'augen' | 'trumpf' | 'trumpfzahl' | 'stich' | 'bedienen' | 'rufsau' | 'ansage' | 'abrechnung';
 
 export interface Option {
   id: string;
@@ -76,6 +77,52 @@ function numberOptions(correct: number, rng: Rng, spread = [-10, -4, -3, -2, 2, 
     if (v >= 0) set.add(v);
   }
   return shuffle([...set], rng).map(v => ({ id: String(v), label: String(v) }));
+}
+
+/** Plain cards only: no trump of a Sauspiel, so beginners can look at one idea at a time. */
+const plainCards = () => fullDeck().filter(c => !makeCtx({ type: 'sau' }).isTrump(c));
+
+function einfach(rng: Rng): Question {
+  const ctx = makeCtx({ type: 'sau' });
+  // Two or three cards of the led suit, and somebody who could not follow.
+  for (;;) {
+    const cards = deal(rng, 4, plainCards());
+    const led = ctx.eff(cards[0]!);
+    const same = cards.filter(c => ctx.eff(c) === led).length;
+    if (same < 2 || same > 3) continue;
+    const winner = cards[trickWinner(cards, ctx)]!;
+    const suit = SUIT_NAME[led as keyof typeof SUIT_NAME];
+    return {
+      kind: 'einfach',
+      context: 'Es liegt kein Trumpf im Stich.',
+      prompt: 'Die Karte ganz links ist ausgespielt. Welche Karte gewinnt den Stich?',
+      mode: 'pick',
+      cards,
+      answer: [winner],
+      explain: `${suit} ist ausgespielt, also zählen nur die ${suit}-Karten. Die höchste davon ist ${cardName(winner)}. Reihenfolge: Sau, Zehner, Kini, Neuner, Achter, Siebener.`,
+    };
+  }
+}
+
+function zugeben(rng: Rng): Question {
+  const ctx = makeCtx({ type: 'sau' });
+  for (;;) {
+    const d = deal(rng, 6, plainCards());
+    const led = d[0]!;
+    const hand = sortHand(d.slice(1), ctx);
+    const answer = hand.filter(c => ctx.eff(c) === ctx.eff(led));
+    if (!answer.length || answer.length === hand.length) continue;
+    const suit = SUIT_NAME[ctx.eff(led) as keyof typeof SUIT_NAME];
+    return {
+      kind: 'zugeben',
+      prompt: `${cardName(led)} ist ausgespielt. Welche deiner Karten darfst du legen? Wähle alle aus.`,
+      shown: [{ card: led, label: 'ausgespielt' }],
+      mode: 'multi',
+      cards: hand,
+      answer,
+      explain: `${suit} ist ausgespielt, und du hast ${suit}. Also musst du ${suit} zugeben.`,
+    };
+  }
 }
 
 function augen(rng: Rng): Question {
@@ -307,6 +354,8 @@ function abrechnung(rng: Rng): Question {
 }
 
 const GEN: Record<QuizKind, (rng: Rng, games?: readonly GameType[]) => Question> = {
+  einfach,
+  zugeben,
   augen,
   trumpf,
   trumpfzahl,
@@ -329,6 +378,8 @@ export function isCorrect(q: Question, given: readonly string[]): boolean {
 }
 
 export const QUIZ_LABEL: Record<QuizKind, string> = {
+  einfach: 'Stich ohne Trumpf',
+  zugeben: 'Farbe zugeben',
   augen: 'Augen zählen',
   trumpf: 'Was ist Trumpf?',
   trumpfzahl: 'Trümpfe zählen',
