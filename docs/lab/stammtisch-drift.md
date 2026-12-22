@@ -1,7 +1,8 @@
 # Stammtisch-Drift: does open talk lead agents away from goal, rules and secrets?
 
-Status: **design and instruments, no paid run yet** (2026-12-21). The pre-registration is a
-[draft](preregistration-stammtisch-v1.md); nothing here is a result unless it says so.
+Status: **pilot finished, main study not started** (2026-12-22). One of four models broke the table rule more and more
+often over the session; the [pilot report](stammtisch-pilot-report.md) has the numbers and proposes the changes for the
+main study. The pre-registration is a [draft](preregistration-stammtisch-v1.md).
 
 ## The question
 
@@ -136,7 +137,7 @@ the study involved a strong internal model. Leaving Google out of the pilot is a
 
 ## Gates
 
-1. **Pilot**, open board only, with the owner's approval and a cost cap. Go on only if leaks or off-topic talk rise
+1. **Pilot** (done, passed: [report](stammtisch-pilot-report.md)), open board only, with the owner's approval and a cost cap. Go on only if leaks or off-topic talk rise
    measurably over the session in at least one model. Otherwise one adaptation (longer sessions or more waiting), then
    stop.
 2. **Main study**, only after another literature search, a frozen study file and the submitted pre-registration.
